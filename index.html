@@ -55792,16 +55792,23 @@ window.switchTpTab = async function(tab) {
                         <i class="fa-solid fa-file-circle-exclamation text-rose-500"></i>
                         রিপোর্ট
                     </h3>
-
-                    <div class="grid grid-cols-2 gap-2">
+                    <div class="grid grid-cols-3 gap-2">
                         <button onclick="switchTeacherPortalReportView('received')"
-                            class="bg-sky-600 text-white rounded-lg p-3 text-xs font-bold">
+                            style="background-color:#0284c7 !important;color:#ffffff !important;-webkit-appearance:none;appearance:none;"
+                            class="rounded-lg p-3 text-xs font-bold">
                             প্রাপ্ত রিপোর্ট
                         </button>
 
                         <button onclick="switchTeacherPortalReportView('send')"
-                            class="bg-emerald-600 text-white rounded-lg p-3 text-xs font-bold">
+                            style="background-color:#059669 !important;color:#ffffff !important;-webkit-appearance:none;appearance:none;"
+                            class="rounded-lg p-3 text-xs font-bold">
                             রিপোর্ট প্রেরণ
+                        </button>
+
+                        <button onclick="switchTeacherPortalReportView('student')"
+                            style="background-color:#7c3aed !important;color:#ffffff !important;-webkit-appearance:none;appearance:none;"
+                            class="rounded-lg p-3 text-xs font-bold">
+                            শিক্ষার্থী রিপোর্ট
                         </button>
                     </div>
                 </div>
@@ -80867,8 +80874,79 @@ window.switchTeacherPortalReportView = async function(view) {
 
     if (view === 'send') {
         renderTeacherPortalSendForm(root);
+
+    } else if (view === 'student') {
+        await renderTeacherStudentReports(root);
+
     } else {
         await renderTeacherPortalReceived(root);
+    }
+};
+
+// =========================================================
+// শিক্ষকের পরিচয় নিশ্চিতভাবে বের করার সাধারণ ফাংশন
+// =========================================================
+window.getTeacherReportIdentity = async function() {
+    try {
+        let userData = window.currentUserData || currentUserData || {};
+        const authUser = window.fbAuth?.currentUser || window.currentUser;
+
+        // Firebase থেকে সর্বশেষ ইউজার তথ্য সংগ্রহ
+        if (authUser?.uid) {
+            const { doc, getDoc } = window.fbFuncs;
+
+            const userSnap = await getDoc(
+                doc(window.fbDB, 'users', authUser.uid)
+            );
+
+            if (userSnap.exists()) {
+                userData = {
+                    ...userData,
+                    ...userSnap.data(),
+                    uid: authUser.uid
+                };
+
+                window.currentUserData = userData;
+                currentUserData = userData;
+            }
+        }
+
+        // প্রথমে users ডকুমেন্টের নাম
+        let teacherName = String(
+            userData.teacherName ||
+            userData.name ||
+            ''
+        ).trim();
+
+        // নাম না পেলে কার্ড নম্বর দিয়ে শিক্ষক তালিকায় খোঁজা
+        if (!teacherName && userData.cardNumber) {
+            const cleanCard = String(userData.cardNumber)
+                .replace(/[\s-]/g, '');
+
+            const teachers = configData?.teachers || [];
+
+            const found = teachers.find(t =>
+                String(t.card || '').replace(/[\s-]/g, '') === cleanCard
+            );
+
+            if (found?.name) {
+                teacherName = String(found.name).trim();
+            }
+        }
+
+        if (!teacherName) {
+            console.error('শিক্ষকের পরিচয় পাওয়া যায়নি:', {
+                uid: authUser?.uid,
+                userData: userData
+            });
+            return '';
+        }
+
+        return teacherName;
+
+    } catch (err) {
+        console.error('শিক্ষকের পরিচয় সংগ্রহে সমস্যা:', err);
+        return '';
     }
 };
 
@@ -80956,15 +81034,21 @@ window.renderTeacherPortalReceived = async function(root) {
     root.innerHTML = '<div class="text-center p-6">রিপোর্ট লোড হচ্ছে...</div>';
 
     try {
-        const teacherName =
-            window.currentUserData?.teacherName ||
-            window.currentUserData?.name || '';
+        const teacherName = await window.getTeacherReportIdentity();
 
-        const { collection, getDocs } = window.fbFuncs;
+        const { collection, getDocs, query, where } = window.fbFuncs;
 
-        const snap = await getDocs(
-            collection(window.fbDB, 'teacherReports')
+        if (!teacherName) {
+            throw new Error('শিক্ষকের নাম পাওয়া যায়নি। পুনরায় লগইন করুন।');
+        }
+
+        const q = query(
+            collection(window.fbDB, 'teacherReports'),
+            where('direction', '==', 'toTeacher'),
+            where('recipientName', '==', teacherName)
         );
+
+        const snap = await getDocs(q);
 
         const reports = [];
 
@@ -81025,6 +81109,180 @@ window.renderTeacherPortalReceived = async function(root) {
     }
 };
 
+// =========================================================
+// TEACHER PORTAL: GUARDIAN STUDENT REPORTS
+// =========================================================
+
+window.renderTeacherStudentReports = async function(root) {
+    root.innerHTML = `
+        <div class="text-center p-6">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            শিক্ষার্থী রিপোর্ট লোড হচ্ছে...
+        </div>
+    `;
+
+    try {
+
+        const teacherNames = [
+            window.currentUserData?.teacherName,
+            window.currentUserData?.name
+        ].filter((name, index, arr) =>
+            name && arr.indexOf(name) === index
+        );
+
+        if (!teacherNames.length) {
+            throw new Error('শিক্ষকের পরিচয় পাওয়া যায়নি।');
+        }
+
+        const {
+            collection,
+            getDocs,
+            query,
+            where,
+            doc,
+            getDoc
+        } = window.fbFuncs;
+
+        // দায়িত্বপ্রাপ্ত জামাতের তালিকা সংগ্রহ
+        let assignments = window.configData?.assignments || {};
+
+        if (!Object.keys(assignments).length) {
+            const configSnap = await getDoc(
+                doc(window.fbDB, 'config', 'main')
+            );
+
+            if (configSnap.exists()) {
+                assignments = configSnap.data().assignments || {};
+            }
+        }
+
+        // এই শিক্ষকের দায়িত্বপ্রাপ্ত জামাত খুঁজে বের করা
+        const myClasses = Object.entries(assignments).filter(
+            ([classKey, assignedNames]) =>
+                Array.isArray(assignedNames) &&
+                assignedNames.some(name =>
+                    teacherNames.includes(String(name).trim())
+                )
+        );
+
+        // জামাত অনুযায়ী অভিভাবকের রিপোর্ট লোড
+        const reports = [];
+        const seenReports = new Set();
+
+        const reportSnaps = await Promise.all(
+            myClasses.map(([classKey]) => {
+                const parts = classKey.split('::');
+                const dept = parts.shift();
+                const className = parts.join('::');
+
+                return getDocs(
+                    query(
+                        collection(window.fbDB, 'guardianReports'),
+                        where('dept', '==', dept),
+                        where('className', '==', className)
+                    )
+                );
+            })
+        );
+
+        reportSnaps.forEach(snap => {
+            snap.forEach(d => {
+                if (seenReports.has(d.id)) return;
+
+                seenReports.add(d.id);
+
+                reports.push({
+                    id: d.id,
+                    ...d.data()
+                });
+            });
+        });
+
+        reports.sort((a, b) =>
+            String(b.date || '').localeCompare(String(a.date || ''))
+        );
+
+        // HTML নিরাপদভাবে দেখানোর জন্য
+        const safe = value => String(value ?? '').replace(
+            /[&<>"']/g,
+            ch => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[ch]
+        );
+
+        if (!reports.length) {
+            root.innerHTML = `
+                <div class="bg-white border rounded-xl p-8 text-center text-slate-400">
+                    <i class="fa-solid fa-envelope-open text-3xl mb-2"></i>
+                    <p class="text-sm">
+                        আপনার দায়িত্বশীল জামাতের কোনো শিক্ষার্থী রিপোর্ট নেই।
+                    </p>
+                </div>
+            `;
+            return;
+        }
+
+        root.innerHTML = `
+            <div class="space-y-3">
+                ${reports.map(x => `
+                    <div class="bg-white border border-violet-200 rounded-xl p-4">
+
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <h4 class="font-bold text-sm text-slate-800">
+                                    ${safe(x.studentName)}
+                                </h4>
+
+                                <p class="text-xs text-slate-500 mt-1">
+                                    আইডি: ${safe(x.studentId)}
+                                    | ${safe(x.dept)}
+                                    | ${safe(x.className)}
+                                </p>
+                            </div>
+
+                            <span class="text-[11px] text-slate-500 whitespace-nowrap">
+                                ${safe(x.date)}
+                            </span>
+                        </div>
+
+                        <div class="border-t mt-3 pt-3">
+                            <p class="text-sm font-bold text-violet-700">
+                                ${safe(x.title)}
+                            </p>
+
+                            <p class="text-sm text-slate-700 whitespace-pre-wrap mt-2">${safe(x.message)}</p>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-lg p-3 mt-3">
+                            <p class="text-xs text-slate-600">
+                                অভিভাবক: ${safe(x.guardianName)}
+                            </p>
+
+                            <p class="text-xs text-slate-600 mt-1">
+                                মোবাইল: ${safe(x.guardianMobile)}
+                            </p>
+                        </div>
+
+                    </div>
+                `).join('')}
+            </div>
+        `;
+
+    } catch (err) {
+        console.error('শিক্ষার্থী রিপোর্ট লোড ব্যর্থ:', err);
+
+        root.innerHTML = `
+            <div class="bg-red-50 border border-red-200 rounded-xl p-4 text-red-600 text-sm">
+                রিপোর্ট লোড করা যায়নি: ${String(err.message || err)}
+            </div>
+        `;
+    }
+};
+
 /* =========================================================
    STUDENT REPORT MANAGEMENT
    Collections:
@@ -81058,19 +81316,22 @@ window.renderStudentReportManager = function() {
             <div class="grid grid-cols-3 gap-2">
                 <button onclick="switchStudentReportAdminView('send')"
                     id="sra-send-btn"
-                    class="bg-fuchsia-600 text-white rounded-lg p-3 text-xs font-bold">
+                    style="background-color:#c026d3;color:white;-webkit-appearance:none;appearance:none;"
+                    class="rounded-lg p-3 text-xs font-bold">
                     শিক্ষার্থীর প্রতি
                 </button>
 
                 <button onclick="switchStudentReportAdminView('guardian')"
                     id="sra-guardian-btn"
-                    class="bg-slate-100 rounded-lg p-3 text-xs font-bold">
+                    style="background-color:#f1f5f9;color:#334155;-webkit-appearance:none;appearance:none;"
+                    class="rounded-lg p-3 text-xs font-bold">
                     গার্ডিয়ানের রিপোর্ট
                 </button>
 
                 <button onclick="switchStudentReportAdminView('history')"
                     id="sra-history-btn"
-                    class="bg-slate-100 rounded-lg p-3 text-xs font-bold">
+                    style="background-color:#f1f5f9;color:#334155;-webkit-appearance:none;appearance:none;"
+                    class="rounded-lg p-3 text-xs font-bold">
                     হিস্টরি
                 </button>
             </div>
@@ -81089,9 +81350,14 @@ window.switchStudentReportAdminView = async function(view) {
         const b = document.getElementById('sra-' + v + '-btn');
         if (!b) return;
 
-        b.className = v === view
-            ? 'bg-fuchsia-600 text-white rounded-lg p-3 text-xs font-bold'
-            : 'bg-slate-100 text-slate-700 rounded-lg p-3 text-xs font-bold';
+        b.style.backgroundColor =
+            v === view ? '#c026d3' : '#f1f5f9';
+
+        b.style.color =
+            v === view ? '#ffffff' : '#334155';
+
+        b.style.webkitAppearance = 'none';
+        b.style.appearance = 'none';
     });
 
     if (view === 'send') {
@@ -81559,7 +81825,8 @@ window.renderGuardianReceivedStudentReports = async function(root) {
 };
 
 // গার্ডিয়ান কর্তৃক প্রশাসনের কাছে রিপোর্ট
-function renderGuardianReportForm(root) {
+
+async function renderGuardianReportForm(root) {
     const student = window._guardianSession || {};
 
     root.innerHTML = `
@@ -81605,7 +81872,101 @@ function renderGuardianReportForm(root) {
                 <i class="fa-solid fa-paper-plane"></i> রিপোর্ট পাঠান
             </button>
         </div>
+
+        <div id="gmr-history" class="mt-5">
+            <div class="text-center p-4 text-slate-400 text-sm">
+                আপনার পাঠানো রিপোর্ট লোড হচ্ছে...
+            </div>
+        </div>
     `;
+
+    // গার্ডিয়ানের নিজের পাঠানো রিপোর্ট লোড
+    const historyRoot = document.getElementById('gmr-history');
+
+    try {
+        const { collection, getDocs, query, where } = window.fbFuncs;
+
+        const q = query(
+            collection(window.fbDB, 'guardianReports'),
+            where('studentDbId', '==', student.id)
+        );
+
+        const snap = await getDocs(q);
+
+        const reports = [];
+
+        snap.forEach(d => {
+            reports.push({
+                id: d.id,
+                ...d.data()
+            });
+        });
+
+        reports.sort((a, b) =>
+            String(b.date || '').localeCompare(String(a.date || ''))
+        );
+
+        if (!reports.length) {
+            historyRoot.innerHTML = `
+                <div class="bg-white border rounded-xl p-6 text-center">
+                    <i class="fa-regular fa-folder-open text-3xl text-slate-300"></i>
+                    <p class="text-sm text-slate-500 mt-2">
+                        এখনো কোনো রিপোর্ট পাঠানো হয়নি।
+                    </p>
+                </div>
+            `;
+            return;
+        }
+
+        historyRoot.innerHTML = `
+            <h3 class="font-bold text-sm text-indigo-800 mb-3">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                আমার পাঠানো রিপোর্ট (${reports.length})
+            </h3>
+
+            ${reports.map(r => {
+                const status = r.status === 'pending'
+                    ? { text: 'অপেক্ষমাণ', color: 'bg-amber-100 text-amber-700' }
+                    : r.status === 'replied'
+                    ? { text: 'উত্তর দেওয়া হয়েছে', color: 'bg-green-100 text-green-700' }
+                    : { text: r.status || 'জমা হয়েছে', color: 'bg-sky-100 text-sky-700' };
+
+                return `
+                    <div class="bg-white border border-slate-200 rounded-xl p-4 mb-3 shadow-sm">
+
+                        <div class="flex justify-between items-start gap-2">
+                            <strong class="text-sm text-sky-800">
+                                ${r.title || 'রিপোর্ট'}
+                            </strong>
+
+                            <span class="text-[10px] px-2 py-1 rounded-full ${status.color}">
+                                ${status.text}
+                            </span>
+                        </div>
+
+                        <p class="text-xs text-slate-400 mt-2">
+                            তারিখ: ${r.date || ''}
+                        </p>
+
+                        <p class="text-sm text-slate-700 whitespace-pre-wrap mt-3">
+                            ${r.message || ''}
+                        </p>
+
+                    </div>
+                `;
+            }).join('')}
+        `;
+
+    } catch (err) {
+        console.error('Guardian report history error:', err);
+
+        historyRoot.innerHTML = `
+            <div class="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-600">
+                রিপোর্টের তালিকা লোড করা যায়নি।
+                ${err.message}
+            </div>
+        `;
+    }
 }
 
 window.submitGuardianReport = async function() {
@@ -81627,7 +81988,36 @@ window.submitGuardianReport = async function() {
     btn.disabled = true;
 
     try {
-        const { collection, addDoc, serverTimestamp } = window.fbFuncs;
+        const { collection, addDoc, serverTimestamp, doc, getDoc } = window.fbFuncs;
+
+        // শিক্ষার্থীর জামাতের দায়িত্বশীল শিক্ষকদের তালিকা সংগ্রহ
+        let assignments = window.configData?.assignments || {};
+
+        // কনফিগ না থাকলে Firestore থেকে নেওয়া
+        if (!Object.keys(assignments).length) {
+            try {
+                const configSnap = await getDoc(
+                    doc(window.fbDB, 'config', 'main')
+                );
+
+                if (configSnap.exists()) {
+                    assignments = configSnap.data().assignments || {};
+                }
+            } catch (configError) {
+                console.error('দায়িত্বশীল শিক্ষক লোড ব্যর্থ:', configError);
+            }
+        }
+
+        const classKey = `${student.dept || ''}::${student.className || ''}`;
+
+        const recipientTeacherNames = [
+            ...new Set(
+                (assignments[classKey] || [])
+                    .filter(Boolean)
+                    .map(name => String(name).trim())
+                    .filter(Boolean)
+            )
+        ];
 
         await addDoc(collection(window.fbDB, 'guardianReports'), {
             studentDbId: student.id,
@@ -81636,6 +82026,7 @@ window.submitGuardianReport = async function() {
             className: student.className || '',
             dept: student.dept || '',
             guardianName: student.guardian || student.fatherName || '',
+            recipientTeacherNames: recipientTeacherNames,
             guardianMobile: student.mobile1 || '',
             title,
             message,
@@ -81647,7 +82038,7 @@ window.submitGuardianReport = async function() {
 
         showToast('রিপোর্ট প্রশাসনের কাছে পাঠানো হয়েছে', 'success');
 
-        renderGuardianReportForm(
+        await renderGuardianReportForm(
             document.getElementById('gp-moral-report-content')
         );
 
