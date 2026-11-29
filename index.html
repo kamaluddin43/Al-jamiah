@@ -19,12 +19,13 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
   import { getFirestore, doc, getDoc, setDoc, collection, addDoc, updateDoc, deleteDoc, getDocs, query, where, serverTimestamp, onSnapshot, deleteField, orderBy, limit, increment } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-  import {
-      getMessaging,
-      isSupported,
-      getToken,
-      onMessage
-  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
+    import {
+        getMessaging,
+        isSupported,
+        getToken,
+        onMessage,
+        deleteToken
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCGZM2C4J5L7g1soLweHFvAH9erGVdOodY",
@@ -44,6 +45,7 @@ const firebaseConfig = {
     // ==========================================
 
     let messaging = null;
+    let messagingListenerRegistered = false;
 
     const VAPID_KEY = "BFWW6tL9_qPFQh5_sZ4eo6Wp9OObWWoIxcYt0pBIHgQ0QupQ9UdNlOwcY89fyFx4gkT-FcSiUj_lcyCrSvsTe8Q";
 
@@ -58,19 +60,18 @@ const firebaseConfig = {
 
             messaging = getMessaging(fbApp);
 
-            onMessage(messaging, (payload) => {
-                console.log("FCM Foreground Message:", payload);
-
-                const title = payload.notification?.title || "আল-জামিয়াহ";
-                const body = payload.notification?.body || "নতুন নোটিফিকেশন এসেছে।";
-
-                if (Notification.permission === "granted") {
-                    new Notification(title, {
-                        body: body,
-                        icon: "./logo.png"
-                    });
-                }
-            });
+            
+            if (!messagingListenerRegistered) {
+                onMessage(messaging, (payload) => {
+                    console.log("FCM Foreground Message:", payload);
+                    const title = payload.notification?.title || "আল-জামিয়াহ";
+                    const body = payload.notification?.body || "নতুন নোটিফিকেশন এসেছে।";
+                    if (Notification.permission === "granted") {
+                        new Notification(title, { body, icon: "./logo.png" });
+                    }
+                });
+                messagingListenerRegistered = true;
+            }
 
             console.log("FCM Initialize সফল হয়েছে।");
             return messaging;
@@ -83,8 +84,55 @@ const firebaseConfig = {
 
 
     // ব্যবহারকারীর ক্লিকের মাধ্যমে নোটিফিকেশন চালু
-    async function enableFCMNotifications() {
+    
+    async function toggleFCMNotifications() {
         try {
+            const authUser = window.fbAuth?.currentUser;
+
+            if (!authUser) {
+                alert("আগে Firebase অ্যাকাউন্ট দিয়ে লগইন করুন।");
+                return;
+            }
+
+            const {
+                doc, getDoc, setDoc, updateDoc, serverTimestamp
+            } = window.fbFuncs;
+
+            let deviceId = localStorage.getItem("fcm_device_id");
+
+            // আগে থেকে চালু থাকলে বন্ধ করা হবে
+            if (deviceId) {
+                const tokenRef = doc(
+                    window.fbDB,
+                    "users",
+                    authUser.uid,
+                    "fcmTokens",
+                    deviceId
+                );
+
+                const tokenSnap = await getDoc(tokenRef);
+
+                if (tokenSnap.exists() && tokenSnap.data().enabled === true) {
+
+                    await updateDoc(tokenRef, {
+                        enabled: false,
+                        updatedAt: serverTimestamp()
+                    });
+
+                    const currentMessaging = await initializeFCM();
+
+                    if (currentMessaging) {
+                        await deleteToken(currentMessaging);
+                    }
+
+                    window.updateFCMButtonStates?.(false);
+
+                    alert("এই ডিভাইসে নোটিফিকেশন বন্ধ করা হয়েছে।");
+                    return;
+                }
+            }
+
+            // বন্ধ থাকলে চালু করা হবে
             const currentMessaging = await initializeFCM();
 
             if (!currentMessaging) {
@@ -108,60 +156,97 @@ const firebaseConfig = {
                 serviceWorkerRegistration: registration
             });
 
-            if (token) {
-                const authUser = window.fbAuth?.currentUser;
-
-                // Firebase Auth দিয়ে লগইন না থাকলে
-                if (!authUser) {
-                    alert("এই পোর্টালের Token সংরক্ষণের ব্যবস্থা এখনো যুক্ত হয়নি।");
-                    return;
-                }
-
-                const { doc, setDoc, serverTimestamp } = window.fbFuncs;
-
-                // প্রতিটি ডিভাইসের জন্য আলাদা ID
-                let deviceId = localStorage.getItem("fcm_device_id");
-
-                if (!deviceId) {
-                    deviceId = crypto.randomUUID();
-                    localStorage.setItem("fcm_device_id", deviceId);
-                }
-
-                // Firestore-এ Token সংরক্ষণ
-                await setDoc(
-                    doc(
-                        window.fbDB,
-                        "users",
-                        authUser.uid,
-                        "fcmTokens",
-                        deviceId
-                    ),
-                    {
-                        uid: authUser.uid,
-                        token: token,
-                        role: window.currentUserData?.role || "unknown",
-                        deviceInfo: navigator.userAgent || "",
-                        enabled: true,
-                        updatedAt: serverTimestamp()
-                    },
-                    { merge: true }
-                );
-
-                console.log("FCM Token Firestore-এ সংরক্ষিত হয়েছে।");
-                alert("নোটিফিকেশন চালু ও ডিভাইস নিবন্ধন সফল হয়েছে।");
-
-            } else {
+            if (!token) {
                 alert("FCM Token পাওয়া যায়নি।");
+                return;
             }
 
+            if (!deviceId) {
+                deviceId = crypto.randomUUID();
+                localStorage.setItem("fcm_device_id", deviceId);
+            }
+
+            await setDoc(
+                doc(
+                    window.fbDB,
+                    "users",
+                    authUser.uid,
+                    "fcmTokens",
+                    deviceId
+                ),
+                {
+                    uid: authUser.uid,
+                    token: token,
+                    role: window.currentUserData?.role || "unknown",
+                    deviceInfo: navigator.userAgent || "",
+                    enabled: true,
+                    updatedAt: serverTimestamp()
+                },
+                { merge: true }
+            );
+
+            window.updateFCMButtonStates?.(true);
+
+            console.log("FCM Token Firestore-এ সংরক্ষিত হয়েছে।");
+            alert("নোটিফিকেশন চালু হয়েছে।");
+
         } catch (error) {
-            console.error("FCM Token Error:", error);
-            alert("নোটিফিকেশন চালু করতে সমস্যা হয়েছে।");
+            console.error("FCM Toggle Error:", error);
+            alert("নোটিফিকেশন পরিবর্তন করতে সমস্যা হয়েছে।");
         }
     }
 
-    window.enableFCMNotifications = enableFCMNotifications;
+    window.toggleFCMNotifications = toggleFCMNotifications;
+    window.enableFCMNotifications = toggleFCMNotifications;
 
+    window.updateFCMButtonStates = function(isEnabled) {
+        document.querySelectorAll('[data-fcm-toggle]').forEach(button => {
+
+            if (isEnabled) {
+                button.innerHTML =
+                    '<i class="fa-solid fa-bell-slash mr-1"></i><span>নোটিফিকেশন বন্ধ করুন</span>';
+
+                button.style.backgroundColor = '#fee2e2';
+                button.style.color = '#b91c1c';
+
+            } else {
+                button.innerHTML =
+                    '<i class="fa-solid fa-bell mr-1"></i><span>নোটিফিকেশন চালু করুন</span>';
+
+                button.style.backgroundColor = '';
+                button.style.color = '';
+            }
+
+        });
+    };
+
+    // Firestore থেকে বর্তমান ডিভাইসের অবস্থা যাচাই
+    window.refreshFCMButtonState = async function() {
+        try {
+            const user = window.fbAuth?.currentUser;
+            const deviceId = localStorage.getItem("fcm_device_id");
+
+            if (!user || !deviceId) {
+                window.updateFCMButtonStates(false);
+                return;
+            }
+
+            const tokenRef = window.fbFuncs.doc(
+                window.fbDB, "users", user.uid, "fcmTokens", deviceId
+            );
+
+            const snap = await window.fbFuncs.getDoc(tokenRef);
+
+            window.updateFCMButtonStates(
+                snap.exists() && snap.data().enabled === true
+            );
+
+        } catch (error) {
+            console.error("FCM Status Check Error:", error);
+        }
+    };
+
+    window.refreshFCMButtonState();
     initializeFCM();
 
   // Global expose (script নিচে ব্যবহার করবে)
@@ -4665,7 +4750,8 @@ header button {
         </div>
 
         <button type="button"
-            onclick="window.enableFCMNotifications()"
+            onclick="window.toggleFCMNotifications()"
+            data-fcm-toggle
             class="px-3 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold whitespace-nowrap shadow-sm">
             <i class="fa-solid fa-bell mr-1"></i> চালু করুন
         </button>
@@ -34453,6 +34539,7 @@ window.addEventListener('load', async () => {
                 if (user) {
                     currentUser = user;
                     await handleUserLogin(user);
+                    window.refreshFCMButtonState?.();
                 } else {
                     currentUser = null;
                     currentUserData = null;
@@ -55230,10 +55317,10 @@ window.showTeacherPortal = function() {
                                 </button>
 
                                 <!-- Notification -->
-                                <button onclick="window.enableFCMNotifications(); document.getElementById('teacher-dropdown').classList.add('hidden')"
+                                <button data-fcm-toggle onclick="window.toggleFCMNotifications(); document.getElementById('teacher-dropdown').classList.add('hidden')"
                                     class="w-full text-left px-3 py-2 text-xs font-bold text-sky-700 hover:bg-sky-50 transition-colors flex items-center gap-2 border-t border-slate-100">
                                     <i class="fa-solid fa-bell"></i>
-                                    <span>নোটিফিকেশন চালু</span>
+                                    <span>নোটিফিকেশন চালু করুন</span>
                                 </button>
 
                             </div>
@@ -55389,7 +55476,8 @@ window.showTeacherPortal = function() {
 
     document.body.insertAdjacentHTML('beforeend', portalHTML);
     window.startNoticeLiveListener('teacher');
-    
+    window.refreshFCMButtonState();
+        
     // ইনিশিয়ালি ডাটা লোড করার জন্য
     setTimeout(async () => {
         if (typeof loadStudentsFromFirestore === 'function') {
@@ -59238,10 +59326,10 @@ window.showGuardianPortal = function() {
                                 </button>
 
                                 <!-- Notification -->
-                                <button onclick="window.enableFCMNotifications(); document.getElementById('guardian-dropdown').classList.add('hidden')"
+                                <button data-fcm-toggle onclick="window.toggleFCMNotifications(); document.getElementById('guardian-dropdown').classList.add('hidden')"
                                     class="w-full text-left px-3 py-2 text-xs font-bold text-sky-700 hover:bg-sky-50 transition-colors flex items-center gap-2 border-t border-slate-100">
                                     <i class="fa-solid fa-bell"></i>
-                                    <span>নোটিফিকেশন চালু</span>
+                                    <span>নোটিফিকেশন চালু করুন</span>
                                 </button>
 
                             </div>
@@ -59324,6 +59412,7 @@ window.showGuardianPortal = function() {
 
     document.body.insertAdjacentHTML('beforeend', portalHTML);
     window.startNoticeLiveListener('guardian');
+    window.refreshFCMButtonState();
     switchGpTab('dashboard'); // ★ ডিফল্টভাবে মেইন ড্যাশবোর্ড খুলবে
     loadGpProfileAttendance();
     loadGpProfileResult();
