@@ -47562,7 +47562,13 @@ function buildAdminComplaintCard(c) {
                     <div>
                         <strong class="text-slate-600">শিক্ষার্থী:</strong>
                         <span class="font-bold">${c.studentName || '---'}</span>
-                        <span class="text-slate-500 font-arabic ml-1">(${c.className || '---'})</span>
+                        <span class="text-slate-500 ml-1">
+                            শ্রেণি: ${c.className || '---'}
+                        </span>
+
+                        <span class="text-slate-500 ml-1">
+                            বিভাগ: ${c.dept || '---'}
+                        </span>
                         ${c.studentId ? `<span class="text-slate-500 font-mono ml-1">আইডি: ${c.studentId}</span>` : ''}
                     </div>
                 </div>
@@ -82166,12 +82172,14 @@ window.renderStudentReportList = async function(view, searchText = '') {
                                 শিক্ষার্থী: ${x.studentName || ''}
                                 (${x.studentId || ''})
                             </p>
-
-                            <p class="text-xs text-slate-500">
-                                বিভাগ: ${x.dept || ''}
-                                | গার্ডিয়ান: ${x.guardianName || ''}
+                            <p class="text-xs text-slate-500 mt-1">
+                                বিভাগ: ${x.dept || '---'}
+                                | শ্রেণি: ${x.className || '---'}
                             </p>
 
+                            <p class="text-xs text-slate-500">
+                                গার্ডিয়ান: ${x.guardianName || '---'}
+                            </p>
                             <p class="text-sm text-slate-700 whitespace-pre-wrap mt-3">
                                 ${x.message || ''}
                             </p>
