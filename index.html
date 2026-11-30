@@ -2774,6 +2774,17 @@ header button {
                 </p>
             </div>
 
+            <!-- শিক্ষাবর্ষ নির্বাচন -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">
+                    শিক্ষাবর্ষ নির্বাচন করুন *
+                </label>
+                <select id="sim-academic-year"
+                        class="w-full rounded-lg border-slate-300 border p-2.5 text-sm">
+                    <option value="">-- শিক্ষাবর্ষ নির্বাচন করুন --</option>
+                </select>
+            </div>
+
             <!-- ড্রপডাউন: বিভাগ + জামাত -->
             <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -2938,6 +2949,17 @@ header button {
                         <textarea id="sfm-address" rows="2" class="w-full rounded-lg border-slate-300 border p-2.5 text-sm resize-none"></textarea>
                     </div>
                 </div>
+            </div>
+
+            <!-- শিক্ষাবর্ষ -->
+            <div class="bg-sky-50 rounded-xl p-4 border border-sky-100">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                    শিক্ষাবর্ষ *
+                </label>
+                <select id="sfm-academic-year"
+                        class="w-full rounded-lg border-slate-300 border p-2.5 text-sm">
+                    <option value="">-- শিক্ষাবর্ষ নির্বাচন করুন --</option>
+                </select>
             </div>
 
             <!-- বিভাগ ও জামাত -->
@@ -29847,6 +29869,7 @@ async function loadStudentsFromFirestore() {
 
                         admittedStudents.push({
                             id: 'admission_' + form.id,
+                            academicYear: fd.academicYear || form.academicYear || '',
                             name: fd.name,
                             guardian: fd.guardianName || fd.fatherName,
                             studentId: fd.studentId,
@@ -30060,7 +30083,12 @@ function renderStudentDeptView(container, deptKey, info) {
     // ★ টেবিল সেকশন (আগে যেই টেবিল ছিল সেটাই)
     const tableHTML = buildStudentTableHTML(
         studentsCache.filter(s => String(s.dept).trim() === String(deptKey).trim() && String(s.className).trim() === String(_currentStudentClass).trim()),
-        { deptKey, className: _currentStudentClass, titlePrefix: info.bn }
+        {
+            deptKey,
+            className: _currentStudentClass,
+            titlePrefix: info.bn,
+            filterAcademicYear: true
+        }
     );
 
     container.innerHTML = `
@@ -30142,7 +30170,12 @@ function renderStudentHifzView(container, info) {
 
     const tableHTML = buildStudentTableHTML(
         studentsCache.filter(s => s.dept === 'hifz' && s.className === _currentStudentClass),
-        { deptKey: 'hifz', className: _currentStudentClass, titlePrefix: 'হিফযুল কুরআন' }
+        {
+            deptKey: 'hifz',
+            className: _currentStudentClass,
+            titlePrefix: 'হিফযুল কুরআন',
+            filterAcademicYear: true
+        }
     );
 
     container.innerHTML = `
@@ -30168,11 +30201,24 @@ function renderStudentIDCardView(container, info) {
     if (hifzGroups.length > 0) {
         allClasses.push(...hifzGroups); 
     }
+    const currentYear = getCurrentYear() || '';
+
+    const yearOptions = (academicYears || []).map(y => `
+        <option value="${y.name}"
+            ${currentYear === y.name ? 'selected' : ''}>
+            ${y.name}${y.isCurrent ? ' (বর্তমান)' : ''}
+        </option>
+    `).join('');
     container.innerHTML = `
         <div class="space-y-4">
             <!-- ফিল্টার বার -->
             <div class="bg-pink-50 border border-pink-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 no-print">
                 <div class="flex items-center gap-2">
+                    <label class="text-xs font-bold text-pink-900">শিক্ষাবর্ষ:</label>
+                    <select id="idcard-year-filter" onchange="renderIDCardGrid()" class="rounded-lg border-pink-300 border p-2 text-sm bg-white">
+                        <option value="">-- শিক্ষাবর্ষ নির্বাচন --</option>
+                        ${yearOptions}
+                    </select>
                     <label class="text-xs font-bold text-pink-900">জামাত:</label>
                     <select id="idcard-class-filter" onchange="renderIDCardGrid()" class="rounded-lg border-pink-300 border p-2 text-sm font-arabic bg-white">
                         <option value="">-- সব জামাত --</option>
@@ -30207,6 +30253,7 @@ window.renderIDCardGrid = function() {
     if (!gridWrap) return;
 
     const filterClass = document.getElementById('idcard-class-filter')?.value || '';
+    const filterYear = document.getElementById('idcard-year-filter')?.value || '';
 
     let baseList = studentsCache;
     if (currentUserData?.role === 'teacher') {
@@ -30214,6 +30261,16 @@ window.renderIDCardGrid = function() {
         baseList = baseList.filter(s => allowed.includes(s.dept + '::' + s.className));
     }
 
+    // শিক্ষাবর্ষ অনুযায়ী শিক্ষার্থী ফিল্টার
+    if (filterYear) {
+        baseList = baseList.filter(s =>
+            String(s.academicYear || '').trim() === String(filterYear).trim()
+        );
+    } else {
+        baseList = [];
+    }
+
+    // জামাত অনুযায়ী ফিল্টার
     if (filterClass) {
         baseList = baseList.filter(s => s.className === filterClass);
     }
@@ -30253,7 +30310,7 @@ window.renderIDCardGrid = function() {
                 </div>
 
                 <!-- ২. সবুজ কার্ভ শেপ (একটু নিচে নামানো হয়েছে যাতে লেখা ঢাকে না) -->
-                <div style="height: 18px; background: #10b981; border-radius: 50% 50% 0 0 / 100% 100% 0 0; margin-top: -12px; z-index: 1; position: relative; width: 100%;"></div>
+                <div style="height: 18px; background: #10b981; border-radius: 0; margin-top: -12px; margin-left: -1px; z-index: 1; position: relative; width: calc(100% + 2px);"></div>
 
                 <!-- ৩. ছবির বক্স (কার্ভের উপরে ওভারল্যাপ করা) -->
                 <div style="margin-top: -28px; display: flex; justify-content: center; z-index: 10; position: relative;">
@@ -30289,7 +30346,7 @@ window.renderIDCardGrid = function() {
                         <div style="display: flex; margin-bottom: 2px;">
                             <span style="width: 45px; font-weight: 700; color: #334155;">শ্রেণি</span>
                             <span style="width: 10px; font-weight: 700; color: #334155;">:</span>
-                            <span style="flex: 1; font-weight: 700; color: #1e293b; font-family: 'Amiri', serif; font-size: 9px; line-height: 1.2; text-align: right;" dir="rtl">${s.className || '---'}</span>
+                            <span style="flex: 1; font-weight: 700; color: #1e293b; font-family: 'Amiri', serif; font-size: 9px; line-height: 2; text-align: left;" dir="rtl">${s.className || '---'}</span>
                         </div>
 
                         <div style="display: flex; margin-bottom: 2px;">
@@ -30299,9 +30356,9 @@ window.renderIDCardGrid = function() {
                         </div>
                         
                         <div style="display: flex; margin-bottom: 2px;">
-                            <span style="width: 45px; font-weight: 700; color: #334155;">সেশন</span>
+                            <span style="width: 45px; font-weight: 700; color: #334155;">শিক্ষাবর্ষ</span>
                             <span style="width: 10px; font-weight: 700; color: #334155;">:</span>
-                            <span style="flex: 1; font-weight: 700; color: #1e293b;">${session}</span>
+                            <span style="flex: 1; font-weight: 700; color: #1e293b;">${s.academicYear || '---'}</span>
                         </div>
 
                     </div>
@@ -30507,7 +30564,10 @@ function renderStudentAllView(container, info) {
     `;
 
     const tableHTML = buildStudentTableHTML(filtered, {
-        deptKey: 'all', className: 'সকল', titlePrefix: 'সকল শিক্ষার্থী'
+        deptKey: 'all',
+        className: 'সকল',
+        titlePrefix: 'সকল শিক্ষার্থী',
+        filterAcademicYear: true
     });
 
     container.innerHTML = `
@@ -30558,7 +30618,8 @@ function renderStudentRemarkView(container, info, remarkTypes) {
     const tableHTML = buildStudentTableHTML(filtered, {
         deptKey: 'all', className: 'remarks',
         titlePrefix: info.bn,
-        showClass: true
+        showClass: true,
+        filterAcademicYear: true
     });
 
     container.innerHTML = `
@@ -30738,19 +30799,80 @@ window.saveStudentRemark = async function () {
     }
 };
 
+// ═══════════════════════════════════════════════════
+// মূল শিক্ষার্থী তালিকার শিক্ষাবর্ষ ফিল্টার
+// ═══════════════════════════════════════════════════
+
+let _studentListAcademicYear = '';
+
+function buildStudentAcademicYearFilterHTML() {
+    if (!_studentListAcademicYear) {
+        _studentListAcademicYear = getCurrentYear() || '';
+    }
+
+    const years = (academicYears || []).map(y => `
+        <option value="${y.name}"
+            ${_studentListAcademicYear === y.name ? 'selected' : ''}>
+            ${y.name}${y.isCurrent ? ' (বর্তমান)' : ''}
+        </option>
+    `).join('');
+
+    return `
+        <div class="flex items-center gap-2 flex-wrap">
+            <label class="text-xs font-bold text-sky-900">
+                <i class="fa-solid fa-calendar-days"></i>
+                শিক্ষাবর্ষ:
+            </label>
+            <select
+                id="student-list-academic-year"
+                onchange="onStudentListAcademicYearChange(this.value)"
+                class="rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs font-bold text-sky-900">
+                <option value="">-- শিক্ষাবর্ষ নির্বাচন --</option>
+                ${years}
+            </select>
+        </div>
+    `;
+}
+
+window.onStudentListAcademicYearChange = function(year) {
+    _studentListAcademicYear = year;
+    renderStudentDetailContent();
+};
+
 // ═══════════════════════════════════════════════════════════════
 // ★★★ শিক্ষার্থী — টেবিল বিল্ডার (মূল) ★★★
 // ═══════════════════════════════════════════════════════════════
-
 function buildStudentTableHTML(students, opts = {}) {
-    const { deptKey = '', className = '', titlePrefix = '', showClass = false } = opts;
+    const {
+        deptKey = '',
+        className = '',
+        titlePrefix = '',
+        showClass = false,
+        filterAcademicYear = false
+    } = opts;
 
-    if (students.length === 0) {
+    const yearFilterHTML = filterAcademicYear
+        ? buildStudentAcademicYearFilterHTML()
+        : '';
+
+    const displayStudents = filterAcademicYear
+        ? (_studentListAcademicYear
+            ? students.filter(s =>
+                String(s.academicYear || '').trim() ===
+                String(_studentListAcademicYear).trim()
+            )
+            : [])
+        : students;
+
+    if (displayStudents.length === 0) {
         return `
-            <div class="text-center py-16 bg-white rounded-xl border border-slate-200">
-                <i class="fa-solid fa-user-slash text-5xl mb-3 text-slate-300"></i>
-                <p class="text-sm font-bold text-slate-600">কোন শিক্ষার্থী নেই</p>
-                <p class="text-xs mt-1 text-slate-500">এডমিন প্যানেল থেকে ছাত্র যোগ করুন।</p>
+            <div class="space-y-3">
+                ${yearFilterHTML}
+                <div class="text-center py-16 bg-white rounded-xl border border-slate-200">
+                    <i class="fa-solid fa-user-slash text-5xl mb-3 text-slate-300"></i>
+                    <p class="text-sm font-bold text-slate-600">এই শিক্ষাবর্ষে কোনো শিক্ষার্থী নেই</p>
+                    <p class="text-xs mt-1 text-slate-500">অন্য শিক্ষাবর্ষ নির্বাচন করে দেখুন।</p>
+                </div>
             </div>`;
     }
 
@@ -30764,7 +30886,7 @@ function buildStudentTableHTML(students, opts = {}) {
 
     // ★ টেবিল row
     let rowsHTML = '';
-    students.forEach((s, i) => {
+    displayStudents.forEach((s, i) => {
         const remark = (s.remark?.type || '').trim();
         const remarkReason = (s.remark?.reason || '').trim();
         const colorSet = remark ? (remarkColors[remark] || null) : null;
@@ -30778,7 +30900,7 @@ function buildStudentTableHTML(students, opts = {}) {
             : `<span class="text-slate-400 italic text-xs">— ক্লিক করুন —</span>`;
 
         rowsHTML += `
-            <tr class="border-b hover:bg-slate-50 transition" style="${rowStyle}">
+            <tr class="border-b border-sky-100 odd:bg-white even:bg-sky-50 hover:bg-sky-100 transition" style="${rowStyle}">
                 <td class="p-2 text-xs text-center font-bold" style="${colorSet ? 'color:' + colorSet.text : ''}">${i + 1}</td>
                 ${showClass ? `<td class="p-2 text-[10px] whitespace-nowrap">
                     <span class="badge bg-emerald-100 text-emerald-800">${s.dept === 'shariah' ? 'শরীয়াহ' : s.dept === 'noorani' ? 'নূরানী' : s.dept === 'non_res' ? 'অনাবাসিক' : s.dept === 'hifz' ? 'হিফয' : s.dept || '-'}</span>
@@ -30793,6 +30915,7 @@ function buildStudentTableHTML(students, opts = {}) {
                 <td class="p-2 text-xs whitespace-nowrap">${s.guardian || '-'}</td>
                 <td class="p-2 text-xs font-mono text-center">${s.studentId || '-'}</td>
                 <td class="p-2 text-xs text-center whitespace-nowrap">${s.dob || '-'}</td>
+                <td class="p-2 text-xs text-center whitespace-nowrap font-semibold">${s.academicYear || '-'}</td>
                 <td class="p-2 text-xs font-mono whitespace-nowrap">${s.mobile1 || '-'}</td>
                 <td class="p-2 text-xs font-mono whitespace-nowrap">${s.mobile2 || '-'}</td>
                 <td class="p-2 text-xs" style="min-width:180px;max-width:280px;">${s.address || '-'}</td>
@@ -30827,10 +30950,10 @@ function buildStudentTableHTML(students, opts = {}) {
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
             
             <!-- ★ অ্যাকশন বার -->
-            <div class="bg-slate-50 px-3 py-2 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2 no-print">
+            <div class="bg-slate-50 px-3 py-2 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2 no-print">${yearFilterHTML}
                 <div class="flex items-center gap-2 text-xs text-slate-600">
                     <i class="fa-solid fa-users"></i>
-                    <span>মোট <strong class="text-emerald-700">${students.length}</strong> জন ছাত্র</span>
+                    <span>মোট <strong class="text-emerald-700">${displayStudents.length}</strong> জন ছাত্র</span>
                 </div>
                 <div class="flex gap-2 flex-wrap">
                     <button onclick="printStudentTable('${tableId}','${titlePrefix.replace(/'/g, "\\'")}','${className.replace(/'/g, "\\'")}')"
@@ -30846,25 +30969,26 @@ function buildStudentTableHTML(students, opts = {}) {
 
             <!-- ★ টেবিল -->
             <div class="overflow-x-auto" id="${tableId}" data-title="${titlePrefix}" data-class="${className}">
-                <table class="w-full text-left text-sm border-collapse" style="min-width:1200px;">
-                    <thead class="bg-slate-100 sticky top-0">
+                <table class="w-full text-left text-sm border-collapse border border-sky-200 [&_tbody_td]:border [&_tbody_td]:border-sky-200" style="min-width:1200px;">
+                    <thead class="bg-sky-100 text-sky-900 sticky top-0">
                         <tr>
-                            <th class="p-2 text-[11px] font-bold text-slate-700 text-center border-b-2 border-slate-300 w-10">#</th>
-                            ${showClass ? `<th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300 whitespace-nowrap">বিভাগ / জামাত</th>` : ''}
-                            <th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300 whitespace-nowrap">ছাত্রের নাম</th>
-                            <th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300 whitespace-nowrap">অভিভাবকের নাম</th>
-                            <th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300 text-center whitespace-nowrap">আইডি</th>
-                            <th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300 text-center whitespace-nowrap">জন্ম তারিখ</th>
-                            <th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300 whitespace-nowrap">মোবাইল-০১</th>
-                            <th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300 whitespace-nowrap">মোবাইল-০২</th>
-                            <th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300">পূর্ণ ঠিকানা</th>
-                            <th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300 text-center whitespace-nowrap">ভর্তি ফি</th>
-                            <th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300 text-center whitespace-nowrap">১ম মাসের খোরাকি</th>
-                            <th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300 text-center whitespace-nowrap">সেশন ফি</th>
-                            <th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300 text-center whitespace-nowrap">মাসিক খোরাকি</th>
-                            <th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300 text-center whitespace-nowrap">আবাসন ফি</th>
-                            <th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300 text-center whitespace-nowrap">মাসিক বেতন</th>
-                            <th class="p-2 text-[11px] font-bold text-slate-700 border-b-2 border-slate-300 text-center whitespace-nowrap">মন্তব্য</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 text-center border border-sky-200 w-10">#</th>
+                            ${showClass ? `<th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200 whitespace-nowrap">বিভাগ / জামাত</th>` : ''}
+                            <th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200 whitespace-nowrap">ছাত্রের নাম</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200 whitespace-nowrap">অভিভাবকের নাম</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200 text-center whitespace-nowrap">আইডি</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200 text-center whitespace-nowrap">জন্ম তারিখ</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 text-center border border-sky-200 whitespace-nowrap">শিক্ষাবর্ষ</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200 whitespace-nowrap">মোবাইল-০১</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200 whitespace-nowrap">মোবাইল-০২</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200">পূর্ণ ঠিকানা</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200 text-center whitespace-nowrap">ভর্তি ফি</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200 text-center whitespace-nowrap">১ম মাসের খোরাকি</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200 text-center whitespace-nowrap">সেশন ফি</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200 text-center whitespace-nowrap">মাসিক খোরাকি</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200 text-center whitespace-nowrap">আবাসন ফি</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200 text-center whitespace-nowrap">মাসিক বেতন</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-700 border border-sky-200 text-center whitespace-nowrap">মন্তব্য</th>
                         </tr>
                     </thead>
                     <tbody>${rowsHTML}</tbody>
@@ -37315,7 +37439,12 @@ window.toggleTeacherAssignment = async function(teacherName, isChecked) {
 // ★★★ এডমিন — ছাত্র ব্যবস্থাপনা ★★★
 // ═══════════════════════════════════════════════════════════════
 
-let _adminStudentFilter = { dept: '', className: '', search: '' };
+let _adminStudentFilter = {
+    academicYear: '',
+    dept: '',
+    className: '',
+    search: ''
+};
 
 async function renderAdminStudents() {
     const content = document.getElementById('adm-content');
@@ -37338,6 +37467,11 @@ async function renderAdminStudents() {
 
     // ★ ফিল্টার apply
     let filtered = studentsCache.slice();
+        if (_adminStudentFilter.academicYear) {
+        filtered = filtered.filter(s =>
+            s.academicYear === _adminStudentFilter.academicYear
+        );
+    }
     if (_adminStudentFilter.dept) filtered = filtered.filter(s => s.dept === _adminStudentFilter.dept);
     if (_adminStudentFilter.className) filtered = filtered.filter(s => s.className === _adminStudentFilter.className);
     if (_adminStudentFilter.search) {
@@ -37359,7 +37493,7 @@ async function renderAdminStudents() {
     let rowsHTML = '';
     if (filtered.length === 0) {
         rowsHTML = `
-            <tr><td colspan="9" class="p-10 text-center text-slate-400">
+            <tr><td colspan="10" class="p-10 text-center text-slate-400">
                 <i class="fa-solid fa-user-slash text-4xl mb-2"></i>
                 <p class="font-bold text-slate-600">কোন ছাত্র নেই</p>
                 <p class="text-xs mt-1">উপরে "Import from CSV" বাটনে ক্লিক করুন।</p>
@@ -37378,11 +37512,12 @@ async function renderAdminStudents() {
                 : '<span class="text-slate-400 text-[10px]">—</span>';
 
             rowsHTML += `
-                <tr class="border-b hover:bg-slate-50 transition">
+                <tr class="border-b border-sky-100 odd:bg-white even:bg-sky-50 hover:bg-sky-100 transition">
                     <td class="p-2 text-center text-xs font-bold text-slate-500">${i + 1}</td>
                     <td class="p-2 text-sm font-bold">${s.name || '-'}</td>
                     <td class="p-2 text-xs">${s.guardian || '-'}</td>
                     <td class="p-2 text-xs font-mono text-center">${s.studentId || '-'}</td>
+                    <td class="p-2 text-xs text-center whitespace-nowrap">${s.academicYear || '-'}</td>
                     <td class="p-2 text-xs">
                         <span class="badge bg-emerald-100 text-emerald-800 text-[10px]">${deptNames[s.dept] || s.dept || '-'}</span>
                         <div class="text-[10px] text-slate-600 mt-0.5 font-arabic">${s.className || '-'}</div>
@@ -37444,6 +37579,26 @@ async function renderAdminStudents() {
             <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 flex flex-col md:flex-row md:items-center gap-3 w-full">
                 <div class="flex flex-wrap gap-3 flex-1">
                     <div class="flex-1 min-w-[120px]">
+                        <label class="text-[10px] font-bold text-slate-600 block mb-1">
+                            শিক্ষাবর্ষ:
+                        </label>
+                        <select
+                            onchange="_adminStudentFilter.academicYear=this.value; renderAdminStudents();"
+                            class="w-full rounded-lg border-slate-300 border p-2 text-xs">
+                            <option value="">সব শিক্ষাবর্ষ</option>
+                            ${(() => {
+                                const years = new Set([
+                                    ...(academicYears || []).map(y => y.name),
+                                    ...studentsCache.map(s => s.academicYear).filter(Boolean)
+                                ]);
+
+                                return Array.from(years).sort().map(y =>
+                                    `<option value="${y}" ${_adminStudentFilter.academicYear === y ? 'selected' : ''}>${y}</option>`
+                                ).join('');
+                            })()}
+                        </select>
+                    </div>
+                    <div class="flex-1 min-w-[120px]">
                         <label class="text-[10px] font-bold text-slate-600 block mb-1">বিভাগ:</label>
                         <select onchange="_adminStudentFilter.dept=this.value; _adminStudentFilter.className=''; renderAdminStudents();" class="w-full rounded-lg border-slate-300 border p-2 text-xs">
                             <option value="">সব বিভাগ</option>
@@ -37483,18 +37638,19 @@ async function renderAdminStudents() {
             <!-- ★ টেবিল (নিচে থাকবে) -->
             <div class="border border-slate-200 rounded-lg overflow-hidden mt-4">
                 <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
-                    <table class="w-full text-left text-sm border-collapse" style="min-width:1100px;">
-                        <thead class="bg-slate-100 sticky top-0">
+                    <table class="w-full text-left text-sm border-collapse border border-sky-200 [&_tbody_td]:border [&_tbody_td]:border-sky-200" style="min-width:1100px;">
+                        <thead class="bg-sky-100 text-sky-900 sticky top-0">
                             <tr>
-                                <th class="p-2 text-[11px] font-bold text-center w-10 border-b-2 border-slate-300">#</th>
-                                <th class="p-2 text-[11px] font-bold border-b-2 border-slate-300 whitespace-nowrap">নাম</th>
-                                <th class="p-2 text-[11px] font-bold border-b-2 border-slate-300 whitespace-nowrap">অভিভাবক</th>
-                                <th class="p-2 text-[11px] font-bold text-center border-b-2 border-slate-300 whitespace-nowrap">আইডি</th>
-                                <th class="p-2 text-[11px] font-bold border-b-2 border-slate-300 whitespace-nowrap">জামাত/বিভাগ</th>
-                                <th class="p-2 text-[11px] font-bold border-b-2 border-slate-300 whitespace-nowrap">মোবাইল</th>
-                                <th class="p-2 text-[11px] font-bold text-center border-b-2 border-slate-300 whitespace-nowrap">মন্তব্য</th>
-                                <th class="p-2 text-[11px] font-bold text-center border-b-2 border-slate-300 w-12">নোট</th>
-                                <th class="p-2 text-[11px] font-bold text-center border-b-2 border-slate-300 w-24">অ্যাকশন</th>
+                                <th class="p-2 text-[11px] font-bold text-center w-10 border border-sky-200">#</th>
+                                <th class="p-2 text-[11px] font-bold border border-sky-200 whitespace-nowrap">নাম</th>
+                                <th class="p-2 text-[11px] font-bold border border-sky-200 whitespace-nowrap">অভিভাবক</th>
+                                <th class="p-2 text-[11px] font-bold text-center border border-sky-200 whitespace-nowrap">আইডি</th>
+                                <th class="p-2 text-[11px] font-bold text-center border border-sky-200 whitespace-nowrap">শিক্ষাবর্ষ</th>
+                                <th class="p-2 text-[11px] font-bold border border-sky-200 whitespace-nowrap">জামাত/বিভাগ</th>
+                                <th class="p-2 text-[11px] font-bold border border-sky-200 whitespace-nowrap">মোবাইল</th>
+                                <th class="p-2 text-[11px] font-bold text-center border border-sky-200 whitespace-nowrap">মন্তব্য</th>
+                                <th class="p-2 text-[11px] font-bold text-center border border-sky-200 w-12">নোট</th>
+                                <th class="p-2 text-[11px] font-bold text-center border border-sky-200 w-24">অ্যাকশন</th>
                             </tr>
                         </thead>
                         <tbody>${rowsHTML}</tbody>
@@ -37842,6 +37998,20 @@ window.openStudentImportModal = function () {
     document.getElementById('sim-file').value = '';
     document.getElementById('sim-dept').value = '';
     document.getElementById('sim-class').innerHTML = '<option value="">-- আগে বিভাগ নির্বাচন করুন --</option>';
+    // শিক্ষাবর্ষের তালিকা দেখানো
+    const yearSelect = document.getElementById('sim-academic-year');
+    yearSelect.innerHTML = '<option value="">-- শিক্ষাবর্ষ নির্বাচন করুন --</option>';
+
+    (academicYears || []).forEach(y => {
+        const option = document.createElement('option');
+        option.value = y.name;
+        option.textContent = y.name + (y.isCurrent ? ' (বর্তমান)' : '');
+        yearSelect.appendChild(option);
+    });
+
+    // বর্তমান শিক্ষাবর্ষ স্বয়ংক্রিয়ভাবে নির্বাচন
+    const currentYear = getCurrentYear();
+    if (currentYear) yearSelect.value = currentYear;
     document.getElementById('sim-preview-wrap').classList.add('hidden');
     // ★ Column Mapping initialize করি (ডিফল্ট ক্রম)
     setDefaultColumnMapping();
@@ -38450,10 +38620,15 @@ window.executeStudentImport = async function () {
     const text = document.getElementById('sim-data').value;
     const dept = document.getElementById('sim-dept').value;
     const className = document.getElementById('sim-class').value;
+    const academicYear = document.getElementById('sim-academic-year').value;
 
     if (!text.trim()) { showToast('⚠️ ডাটা পেস্ট করুন', 'warn'); return; }
     if (!dept) { showToast('⚠️ বিভাগ সিলেক্ট করুন', 'warn'); return; }
     if (!className) { showToast('⚠️ জামাত/গ্রুপ সিলেক্ট করুন', 'warn'); return; }
+    if (!academicYear) {
+        showToast('⚠️ শিক্ষাবর্ষ সিলেক্ট করুন', 'warn');
+        return;
+    }
 
     const students = parseImportData(text);
     if (students.length === 0) {
@@ -38481,6 +38656,7 @@ window.executeStudentImport = async function () {
                     ...s,
                     dept: dept,
                     className: className,
+                    academicYear: academicYear,
                     remark: null,
                     createdAt: serverTimestamp(),
                     createdBy: currentUser?.uid || 'unknown'
@@ -38534,6 +38710,19 @@ window.openStudentFormModal = function (student) {
     document.getElementById('sfm-mobile2').value = student?.mobile2 || '';
     document.getElementById('sfm-address').value = student?.address || '';
     document.getElementById('sfm-dept').value = student?.dept || '';
+    // শিক্ষাবর্ষের তালিকা তৈরি
+    const yearSelect = document.getElementById('sfm-academic-year');
+    yearSelect.innerHTML = '<option value="">-- শিক্ষাবর্ষ নির্বাচন করুন --</option>';
+
+    (academicYears || []).forEach(y => {
+        const option = document.createElement('option');
+        option.value = y.name;
+        option.textContent = y.name + (y.isCurrent ? ' (বর্তমান)' : '');
+        yearSelect.appendChild(option);
+    });
+
+    // এডিট করলে আগের শিক্ষাবর্ষ, নতুন হলে বর্তমান শিক্ষাবর্ষ
+    yearSelect.value = student?.academicYear || getCurrentYear() || '';
     document.getElementById('sfm-admissionFee').value = student?.admissionFee || '';
     document.getElementById('sfm-firstMonthFood').value = student?.firstMonthFood || '';
     document.getElementById('sfm-sessionFee').value = student?.sessionFee || '';
@@ -38615,11 +38804,16 @@ window.saveStudentForm = async function () {
     const name = document.getElementById('sfm-name').value.trim();
     const dept = document.getElementById('sfm-dept').value;
     const className = document.getElementById('sfm-class').value;
+    const academicYear = document.getElementById('sfm-academic-year').value;
     const studentId = document.getElementById('sfm-student-id').value.trim(); // ★ নতুন: studentId ডিক্লেয়ার
 
     if (!name) { showToast('⚠️ ছাত্রের নাম দিন', 'warn'); return; }
     if (!dept) { showToast('⚠️ বিভাগ সিলেক্ট করুন', 'warn'); return; }
     if (!className) { showToast('⚠️ জামাত/গ্রুপ সিলেক্ট করুন', 'warn'); return; }
+    if (!academicYear) {
+        showToast('⚠️ শিক্ষাবর্ষ নির্বাচন করুন', 'warn');
+        return;
+    }
 
     // ★★★ নতুন: ডুপ্লিকেট চেক (শুধু নতুন এন্ট্রির ক্ষেত্রে) ★★★
     if (!_editingStudentId && studentId) {
@@ -38674,6 +38868,7 @@ window.saveStudentForm = async function () {
             address: document.getElementById('sfm-address').value.trim(),
             dept: dept,
             className: className,
+            academicYear: academicYear,
             admissionFee: document.getElementById('sfm-admissionFee').value.trim(),
             firstMonthFood: document.getElementById('sfm-firstMonthFood').value.trim(),
             sessionFee: document.getElementById('sfm-sessionFee').value.trim(),
@@ -51576,6 +51771,7 @@ function getAdmFormDept(form) {
 function flattenAdmFormData(form) {
     const d = form.data || {};
     return {
+        academicYear: form.academicYear || d.academicYear || '',
         formNumber: form.formNumber || d.primary?.formNumber || '',
         studentId: form.studentId || d.primary?.studentId || '',
         dept: getAdmFormDept(form),
@@ -51718,6 +51914,7 @@ window.switchAdmUpdateTab = function(tab) {
 window._admCompletedState = {
     activeTab: 'all',
     searchQuery: '',
+    academicYear: typeof getCurrentYear === 'function' ? getCurrentYear() : '',
     forms: []
 };
 
@@ -51742,6 +51939,13 @@ window.renderAdmUpdateCompleted = async function() {
 function getFilteredCompletedForms() {
     const st = _admCompletedState;
     let list = st.forms.slice();
+    // শিক্ষাবর্ষ অনুযায়ী ফিল্টার
+    if (st.academicYear) {
+        list = list.filter(f => {
+            const fd = flattenAdmFormData(f);
+            return String(fd.academicYear || '').trim() === String(st.academicYear).trim();
+        });
+    }
     if (st.activeTab !== 'all') list = list.filter(f => getAdmFormDept(f) === st.activeTab);
     if (st.searchQuery && st.activeTab === 'all') {
         const q = st.searchQuery.toLowerCase().trim();
@@ -51780,18 +51984,40 @@ function renderAdmCompletedUI() {
             </button>`;
     });
 
-    let filterHTML = '';
-    if (st.activeTab === 'all') {
-        filterHTML = `
-            <div class="bg-slate-50 rounded-lg p-3 flex flex-wrap gap-2 items-center">
-                <label class="text-xs font-bold text-slate-600"><i class="fa-solid fa-search"></i> খুঁজুন:</label>
+    const yearOptions = (academicYears || []).map(y => `
+        <option value="${y.name}" ${st.academicYear === y.name ? 'selected' : ''}>
+            ${y.name}${y.isCurrent ? ' (বর্তমান)' : ''}
+        </option>
+    `).join('');
+
+    let filterHTML = `
+        <div class="bg-slate-50 rounded-lg p-3 flex flex-wrap gap-2 items-center mb-3">
+            <label class="text-xs font-bold text-slate-600">
+                <i class="fa-solid fa-calendar"></i> শিক্ষাবর্ষ:
+            </label>
+
+            <select
+                value="${st.academicYear}"
+                onchange="_admCompletedState.academicYear=this.value; renderAdmCompletedUI();"
+                class="rounded-lg border border-slate-300 p-2 text-sm bg-white">
+                <option value="">-- সব শিক্ষাবর্ষ --</option>
+                ${yearOptions}
+            </select>
+
+            ${st.activeTab === 'all' ? `
+                <label class="text-xs font-bold text-slate-600">
+                    <i class="fa-solid fa-search"></i> খুঁজুন:
+                </label>
                 <input type="text" value="${st.searchQuery}"
-                       placeholder="🔍 নাম / আইডি / ফরম নং / মোবাইল / পিতা"
-                       oninput="_admCompletedState.searchQuery=this.value; renderAdmCompletedUI();"
-                       class="flex-1 min-w-[200px] rounded-lg border border-slate-300 p-2 text-sm">
-                <span class="text-xs text-slate-500"><strong>${getFilteredCompletedForms().length}</strong> টি রেকর্ড</span>
-            </div>`;
-    }
+                    placeholder="নাম / আইডি / ফরম নং / মোবাইল / পিতা"
+                    oninput="_admCompletedState.searchQuery=this.value; renderAdmCompletedUI();"
+                    class="flex-1 min-w-[200px] rounded-lg border border-slate-300 p-2 text-sm">
+            ` : ''}
+
+            <span class="text-xs text-slate-500">
+                <strong>${getFilteredCompletedForms().length}</strong> টি রেকর্ড
+            </span>
+        </div>`;
 
     let filteredForms = getFilteredCompletedForms();
     let rowsHTML = '';
@@ -51814,6 +52040,7 @@ function renderAdmCompletedUI() {
                     <td class="p-2 text-slate-700">${fd.fatherName || '—'}</td>
                     <td class="p-2 font-arabic text-slate-700">${fd.nextClass || '—'}</td>
                     <td class="p-2 text-center"><span class="badge bg-emerald-100 text-emerald-800 text-[10px]">${deptName}</span></td>
+                    <td class="p-2 text-slate-700">${fd.academicYear || '—'}</td>
                     <td class="p-2 font-mono text-slate-600">${fd.mobile1 || '—'}</td>
                     <td class="p-2 text-slate-500">${fd.approvedAt || '—'}</td>
                     <td class="p-2 text-center whitespace-nowrap">
@@ -51850,6 +52077,7 @@ function renderAdmCompletedUI() {
                             <th class="p-2 text-[10px] font-bold">পিতা</th>
                             <th class="p-2 text-[10px] font-bold">শ্রেণি</th>
                             <th class="p-2 text-[10px] font-bold text-center">বিভাগ</th>
+                            <th class="p-2 text-[10px] font-bold">শিক্ষাবর্ষ</th>
                             <th class="p-2 text-[10px] font-bold">মোবাইল</th>
                             <th class="p-2 text-[10px] font-bold">অনুমোদন</th>
                             <th class="p-2 text-[10px] font-bold text-center">অ্যাকশন</th>
@@ -52671,6 +52899,7 @@ function admFormResetState() {
         dept: '',
         formNumber: '',
         studentId: '',
+        academicYear: academicYears.find(y => y.isCurrent)?.name || getCurrentYear(),
         currentStep: 2,
         savedSteps: [],
         data: {},
@@ -52698,6 +52927,7 @@ async function admFormLoadExisting(formId) {
             dept: d.dept || '',
             formNumber: d.formNumber || '',
             studentId: d.studentId || '',
+            academicYear: d.academicYear || getCurrentYear(),
             currentStep: d.currentStep || 2,
             savedSteps: d.savedSteps || [],
             data: d.data || {},
@@ -52721,7 +52951,9 @@ function renderAdmFormHTML(container) {
         <div class="bg-white rounded-xl shadow-md border border-slate-200 p-3 md:p-6">
             
             <!-- ★ হেডার (ধাপ ১) -->
-            ${buildAdmFormHeader(cfg)}
+            <div id="adm-form-header">
+                ${buildAdmFormHeader(cfg)}
+            </div>
 
             <!-- ★ স্টেপার প্রগ্রেস -->
             <div class="mb-4 bg-slate-50 rounded-lg p-3">
@@ -52782,7 +53014,13 @@ function buildAdmFormHeader(cfg) {
     const madrasaAr = settings.madrasaNameAr || '';
     const addr = settings.address || '';
     const logo = settings.logo || '';
-    const year = (typeof getCurrentYear === 'function' ? getCurrentYear() : '') || '';
+    const year = _admFormState.academicYear ||
+        academicYears.find(y => y.isCurrent)?.name ||
+        getCurrentYear();
+
+    const yearOptions = (academicYears || []).map(y =>
+        `<option value="${y.name}" ${y.name === year ? 'selected' : ''}>${y.name}${y.isCurrent ? ' (বর্তমান)' : ''}</option>`
+    ).join('');
 
     return `
         <div class="border-2 border-emerald-700 rounded-lg overflow-hidden mb-4">
@@ -52799,6 +53037,16 @@ function buildAdmFormHeader(cfg) {
                 <div class="bg-emerald-700 text-white text-center py-2">
                     <h3 style="margin:0;font-size:16px;font-weight:bold;">${h.formTitleText}</h3>
                     ${h.showFormSubtitle ? `<p style="margin:2px 0 0;font-size:11px;opacity:0.9;">${h.formSubtitleText.replace('{{year}}', year)}</p>` : ''}
+                    <div style="margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">
+                        <label for="adm-form-academic-year" style="font-size:12px;font-weight:bold;">
+                            শিক্ষাবর্ষ:
+                        </label>
+                        <select id="adm-form-academic-year"
+                            onchange="admFormOnAcademicYearChange(this.value)"
+                            style="padding:5px 10px;border-radius:6px;border:1px solid #d1fae5;background:white;color:#064e3b;font-size:12px;font-weight:bold;">
+                            ${yearOptions}
+                        </select>
+                    </div>
                 </div>
             ` : ''}
             ${h.showInstructions ? `
@@ -52809,6 +53057,21 @@ function buildAdmFormHeader(cfg) {
         </div>
     `;
 }
+// ★ ভর্তি ফরমের শিক্ষাবর্ষ পরিবর্তন
+window.admFormOnAcademicYearChange = function(year) {
+    if (!year) return;
+
+    _admFormState.academicYear = year;
+
+    const cfg = configData?.admissionFormConfig ||
+                DEFAULT_ADMISSION_FORM_CONFIG;
+
+    const header = document.getElementById('adm-form-header');
+
+    if (header) {
+        header.innerHTML = buildAdmFormHeader(cfg);
+    }
+};
 
 // ─── Progress আপডেট ───
 function admFormUpdateProgress() {
@@ -53175,7 +53438,7 @@ async function admFormSaveToFirestore(step) {
     
     try {
         const { doc, setDoc, addDoc, collection, serverTimestamp, getDoc } = window.fbFuncs;
-        const year = getCurrentYear();
+        const year = _admFormState.academicYear || getCurrentYear();
         const cfg = configData?.admissionFormConfig || window.DEFAULT_ADMISSION_FORM_CONFIG;
         
         // ─── ১. savedSteps আপডেট ───
@@ -62960,6 +63223,7 @@ async function startStudentsRealtimeListener() {
                 
                 admittedStudents.push({
                     id: 'admission_' + form.id,
+                    academicYear: fd.academicYear || form.academicYear || '',
                     name: fd.name,
                     guardian: fd.guardianName || fd.fatherName,
                     studentId: fd.studentId,
@@ -63353,6 +63617,10 @@ async function renderGpResults(container) {
                     name: fd.name,
                     guardian: fd.guardianName,
                     studentId: fd.studentId,
+                    academicYear: fd.academicYear || '',
+                    dob: fd.dob || '',
+                    mobile1: fd.mobile1 || '',
+                    mobile2: fd.mobile2 || '',
                     dept: fd.dept,
                     className: fd.nextClass,
                     section: 'নাই',
