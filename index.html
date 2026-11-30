@@ -3572,6 +3572,17 @@ header button {
                 <i class="fa-solid fa-chart-pie text-white bg-rose-500 rounded-xl w-12 h-12 flex items-center justify-center text-2xl md:text-3xl opacity-95 group-hover:scale-110 transition-transform"></i>
                 <span class="text-xs md:text-sm font-bold text-slate-800 text-center leading-tight">শিক্ষক প্ল্যান</span>
             </button>
+            <!-- ৮ নম্বর বাটন: শিক্ষক লগইন তথ্য -->
+            <button onclick="switchTeacherSub('login-info')"
+                    id="teacher-sub-btn-login-info"
+                    class="bg-white border border-slate-200 rounded-xl p-4 shadow-md hover:shadow-lg transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-2 min-h-[100px]">
+
+                <i class="fa-solid fa-right-to-bracket text-white bg-sky-600 rounded-xl w-12 h-12 flex items-center justify-center text-2xl md:text-3xl"></i>
+
+                <span class="text-xs md:text-sm font-bold text-slate-800 text-center leading-tight">
+                    শিক্ষক লগইন তথ্য
+                </span>
+            </button>            
         </div>
     </div>
 </section>
@@ -29466,7 +29477,11 @@ function renderTeacherDetailContent() {
         container.innerHTML = `<div class="text-center py-16 text-slate-400"><p class="text-sm">কোন বিভাগ নির্বাচন করা হয়নি</p></div>`;
         return;
     }
-
+    // শিক্ষক লগইন তথ্য পেজ
+    if (_currentTeacherSub === 'login-info') {
+        window.renderTeacherLoginInfoPage(container);
+        return;
+    }
     // ★ নতুন পেজগুলোর জন্য হ্যান্ডেল
     if (_currentTeacherSub === 'former' || _currentTeacherSub === 'noticed' || _currentTeacherSub === 'plan') {
         if (typeof renderTeacherSpecialPage === 'function') {
@@ -29552,6 +29567,510 @@ function renderTeacherDetailContent() {
         </div>
     `;
 }
+
+
+// ================================================
+// শিক্ষক লগইন তথ্য — Admin Page
+// ================================================
+window.renderTeacherLoginInfoPage = async function(container) {
+
+    container.innerHTML = `
+        <div class="space-y-4">
+
+            <div class="flex justify-between items-center flex-wrap gap-2">
+                <h3 class="text-lg font-bold text-sky-900">
+                    <i class="fa-solid fa-right-to-bracket text-sky-600"></i>
+                    শিক্ষক লগইন তথ্য
+                </h3>
+
+                <button onclick="renderTeacherLoginInfoPage(document.getElementById('teacher-detail-content'))"
+                    class="px-3 py-2 bg-sky-100 text-sky-800 rounded-lg text-xs font-bold">
+                    <i class="fa-solid fa-rotate"></i> রিফ্রেশ
+                </button>
+            </div>
+
+            <div id="teacher-login-info-body">
+                <div class="text-center py-10 text-slate-400">
+                    <i class="fa-solid fa-spinner fa-spin text-2xl"></i>
+                    <p>তথ্য লোড হচ্ছে...</p>
+                </div>
+            </div>
+
+        </div>
+    `;
+
+    const body = document.getElementById('teacher-login-info-body');
+
+    try {
+
+        const { collection, getDocs, doc, getDoc } = window.fbFuncs;
+
+        const snap = await getDocs(
+            collection(window.fbDB, 'teacherLoginEvents')
+        );
+
+        const events = [];
+
+        snap.forEach(d => {
+            events.push({
+                id: d.id,
+                ...d.data()
+            });
+        });
+
+        // UID দিয়ে প্রকৃত শিক্ষকের নাম সংগ্রহ
+        const teacherNameCache = {};
+
+        for (const e of events) {
+
+            if (!e.uid) continue;
+
+            if (!teacherNameCache[e.uid]) {
+
+                try {
+
+                    const userSnap = await getDoc(
+                        doc(window.fbDB, 'users', e.uid)
+                    );
+
+                    if (userSnap.exists()) {
+
+                        const userData = userSnap.data();
+
+                        teacherNameCache[e.uid] =
+                            userData.teacherName ||
+                            userData.name ||
+                            e.teacherName ||
+                            'অজ্ঞাত';
+                    }
+
+                } catch (err) {
+
+                    console.warn(
+                        'শিক্ষকের নাম পাওয়া যায়নি:',
+                        e.uid,
+                        err
+                    );
+
+                }
+            }
+
+            e.teacherName =
+                teacherNameCache[e.uid] ||
+                e.teacherName ||
+                'অজ্ঞাত';
+        }
+
+        // সর্বশেষ লগইন আগে
+        events.sort((a, b) =>
+            (b.loginAt?.seconds || 0) -
+            (a.loginAt?.seconds || 0)
+        );
+
+        // শিক্ষকভিত্তিক হিসাব
+        const teacherMap = {};
+
+        events.forEach(e => {
+
+            const key = e.uid || e.email;
+
+            if (!teacherMap[key]) {
+
+                teacherMap[key] = {
+                    uid: e.uid,
+                    name: e.teacherName || 'অজ্ঞাত',
+                    email: e.email || '',
+                    dept: e.dept || '',
+                    count: 0,
+                    lastLogin: e.loginAt
+                };
+            }
+
+            teacherMap[key].count++;
+
+            if (
+                (e.loginAt?.seconds || 0) >
+                (teacherMap[key].lastLogin?.seconds || 0)
+            ) {
+                teacherMap[key].lastLogin = e.loginAt;
+            }
+
+        });
+
+        const teachers = Object.values(teacherMap);
+
+        const totalLogins = events.length;
+        const totalTeachers = teachers.length;
+
+        // তারিখ প্রদর্শন
+        const formatTime = timestamp => {
+
+            if (!timestamp?.seconds) return '—';
+
+            return new Date(
+                timestamp.seconds * 1000
+            ).toLocaleString('bn-BD');
+
+        };
+
+        // নিরাপদে টেক্সট প্রদর্শন
+        const safe = value => {
+
+            const div = document.createElement('div');
+
+            div.textContent = String(value ?? '—');
+
+            return div.innerHTML;
+
+        };
+
+        // ==========================================
+        // শিক্ষক তালিকার Row তৈরি
+        // ==========================================
+        const makeTeacherRows = list => {
+
+            return list.map((t, i) => {
+
+                const teacherName = t.name || 'অজ্ঞাত';
+
+                return `
+                    <tr class="group hover:bg-sky-50/60 transition-colors duration-150">
+
+                        <td class="px-4 py-3 text-center text-xs font-semibold text-slate-400 border border-slate-300">
+                            ${i + 1}
+                        </td>
+
+                        <td class="px-4 py-3 border border-slate-300">
+                            <div class="flex items-center gap-3">
+
+                                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                                    ${safe(teacherName.charAt(0))}
+                                </div>
+
+                                <span class="font-semibold text-slate-800 text-sm">
+                                    ${safe(teacherName)}
+                                </span>
+
+                            </div>
+                        </td>
+
+                        <td class="px-4 py-3 text-xs text-slate-500 border border-slate-300">
+                            ${safe(t.email)}
+                        </td>
+
+                        <td class="px-4 py-3 border border-slate-300">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium">
+                                ${safe(t.dept || '—')}
+                            </span>
+                        </td>
+
+                        <td class="px-4 py-3 text-center border border-slate-300">
+                            <span class="inline-flex items-center justify-center min-w-[2rem] px-2 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-bold">
+                                ${t.count}
+                            </span>
+                        </td>
+
+                        <td class="px-4 py-3 text-xs text-slate-500 text-center whitespace-nowrap border border-slate-300">
+                            <i class="fa-regular fa-clock mr-1 text-slate-400"></i>
+                            ${formatTime(t.lastLogin)}
+                        </td>
+
+                    </tr>
+                `;
+
+            }).join('');
+
+        };
+
+        // ==========================================
+        // লগইন ইতিহাসের Row তৈরি
+        // ==========================================
+        const makeHistoryRows = list => {
+
+            return list.map((e, i) => {
+
+                const teacherName = e.teacherName || 'অজ্ঞাত';
+
+                return `
+                    <tr class="group hover:bg-indigo-50/50 transition-colors duration-150">
+
+                        <td class="px-4 py-3 text-center text-xs font-semibold text-slate-400 border border-slate-300">
+                            ${i + 1}
+                        </td>
+
+                        <td class="px-4 py-3 border border-slate-300">
+                            <div class="flex items-center gap-3">
+
+                                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                                    ${safe(teacherName.charAt(0))}
+                                </div>
+
+                                <span class="font-semibold text-slate-800 text-sm">
+                                    ${safe(teacherName)}
+                                </span>
+
+                            </div>
+                        </td>
+
+                        <td class="px-4 py-3 text-xs text-slate-500 border border-slate-300">
+                            ${safe(e.email)}
+                        </td>
+
+                        <td class="px-4 py-3 border border-slate-300">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium">
+                                ${safe(e.dept || '—')}
+                            </span>
+                        </td>
+
+                        <td class="px-4 py-3 text-xs text-slate-500 text-center whitespace-nowrap border border-slate-300">
+                            <i class="fa-regular fa-calendar-check mr-1 text-slate-400"></i>
+                            ${formatTime(e.loginAt)}
+                        </td>
+
+                    </tr>
+                `;
+
+            }).join('');
+
+        };
+
+        // ==========================================
+        // খালি ফলাফল প্রদর্শন
+        // ==========================================
+        const emptyRow = (colspan, message) => `
+            <tr>
+                <td colspan="${colspan}" class="px-4 py-12 text-center text-slate-400 border border-slate-300">
+                    <i class="fa-solid fa-inbox text-3xl mb-2 block opacity-50"></i>
+                    ${message}
+                </td>
+            </tr>
+        `;
+
+        // ==========================================
+        // মূল UI
+        // ==========================================
+        body.innerHTML = `
+
+            <!-- সারাংশ -->
+            <div class="grid grid-cols-2 gap-3 mb-4">
+
+                <div class="bg-sky-100 border border-sky-200 rounded-xl p-4">
+                    <p class="text-xs text-sky-700 font-bold">
+                        মোট শিক্ষক
+                    </p>
+
+                    <p class="text-3xl font-bold text-sky-900">
+                        ${totalTeachers}
+                    </p>
+                </div>
+
+                <div class="bg-indigo-100 border border-indigo-200 rounded-xl p-4">
+                    <p class="text-xs text-indigo-700 font-bold">
+                        মোট লগইন
+                    </p>
+
+                    <p class="text-3xl font-bold text-indigo-900">
+                        ${totalLogins}
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- সার্চ -->
+            <div class="bg-white border border-slate-200 rounded-xl p-3 mb-4">
+
+                <label class="block text-sm font-bold text-slate-700 mb-2">
+                    <i class="fa-solid fa-search text-sky-600"></i>
+                    শিক্ষক খুঁজুন
+                </label>
+
+                <input
+                    type="text"
+                    id="teacher-login-search"
+                    placeholder="নাম, ইমেইল বা বিভাগ লিখুন..."
+                    class="w-full border border-slate-300 rounded-lg p-3 text-sm outline-none focus:border-sky-500"
+                >
+
+            </div>
+
+            <!-- শিক্ষকভিত্তিক তালিকা -->
+            <div class="bg-white border border-slate-300 rounded-xl overflow-hidden mb-5 shadow-sm">
+
+                <div class="bg-gradient-to-r from-sky-50 to-indigo-50 px-5 py-4 border-b border-slate-300">
+
+                    <h4 class="font-bold text-sky-900 flex items-center gap-2">
+                        <i class="fa-solid fa-users text-sky-600"></i>
+                        শিক্ষকভিত্তিক লগইন হিসাব
+                    </h4>
+
+                </div>
+
+                <div class="overflow-x-auto">
+
+                    <table class="w-full text-sm border-collapse border border-slate-300">
+
+                        <thead>
+                            <tr class="bg-slate-50">
+
+                                <th class="px-4 py-3 text-center text-[11px] font-bold text-slate-600 border border-slate-300">
+                                    ক্রম
+                                </th>
+
+                                <th class="px-4 py-3 text-left text-[11px] font-bold text-slate-600 border border-slate-300">
+                                    শিক্ষকের নাম
+                                </th>
+
+                                <th class="px-4 py-3 text-left text-[11px] font-bold text-slate-600 border border-slate-300">
+                                    ইমেইল
+                                </th>
+
+                                <th class="px-4 py-3 text-left text-[11px] font-bold text-slate-600 border border-slate-300">
+                                    বিভাগ
+                                </th>
+
+                                <th class="px-4 py-3 text-center text-[11px] font-bold text-slate-600 border border-slate-300">
+                                    মোট লগইন
+                                </th>
+
+                                <th class="px-4 py-3 text-center text-[11px] font-bold text-slate-600 border border-slate-300">
+                                    সর্বশেষ লগইন
+                                </th>
+
+                            </tr>
+                        </thead>
+
+                        <tbody id="teacher-login-summary-rows">
+
+                            ${makeTeacherRows(teachers) ||
+                                emptyRow(6, 'এখনো কোনো শিক্ষক লগইন করেননি।')
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            </div>
+
+            <!-- লগইন ইতিহাস -->
+            <div class="bg-white border border-slate-300 rounded-xl overflow-hidden shadow-sm">
+
+                <div class="bg-gradient-to-r from-indigo-50 to-purple-50 px-5 py-4 border-b border-slate-300">
+
+                    <h4 class="font-bold text-indigo-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i>
+                        প্রতিটি লগইনের বিস্তারিত ইতিহাস
+                    </h4>
+
+                </div>
+
+                <div class="overflow-x-auto">
+
+                    <table class="w-full text-sm border-collapse border border-slate-300">
+
+                        <thead>
+                            <tr class="bg-slate-50">
+
+                                <th class="px-4 py-3 text-center text-[11px] font-bold text-slate-600 border border-slate-300">
+                                    ক্রম
+                                </th>
+
+                                <th class="px-4 py-3 text-left text-[11px] font-bold text-slate-600 border border-slate-300">
+                                    শিক্ষকের নাম
+                                </th>
+
+                                <th class="px-4 py-3 text-left text-[11px] font-bold text-slate-600 border border-slate-300">
+                                    ইমেইল
+                                </th>
+
+                                <th class="px-4 py-3 text-left text-[11px] font-bold text-slate-600 border border-slate-300">
+                                    বিভাগ
+                                </th>
+
+                                <th class="px-4 py-3 text-center text-[11px] font-bold text-slate-600 border border-slate-300">
+                                    লগইনের তারিখ ও সময়
+                                </th>
+
+                            </tr>
+                        </thead>
+
+                        <tbody id="teacher-login-history-rows">
+
+                            ${makeHistoryRows(events) ||
+                                emptyRow(5, 'কোনো লগইন ইতিহাস পাওয়া যায়নি।')
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            </div>
+
+        `;
+
+        // ==========================================
+        // সার্চ ব্যবস্থা
+        // ==========================================
+        const searchInput = document.getElementById(
+            'teacher-login-search'
+        );
+
+        searchInput.addEventListener('input', function() {
+
+            const search = this.value.trim().toLowerCase();
+
+            const filteredTeachers = teachers.filter(t =>
+                `${t.name} ${t.email} ${t.dept}`
+                    .toLowerCase()
+                    .includes(search)
+            );
+
+            const filteredEvents = events.filter(e =>
+                `${e.teacherName} ${e.email} ${e.dept}`
+                    .toLowerCase()
+                    .includes(search)
+            );
+
+            document.getElementById(
+                'teacher-login-summary-rows'
+            ).innerHTML =
+                makeTeacherRows(filteredTeachers) ||
+                emptyRow(6, 'কোনো শিক্ষক পাওয়া যায়নি।');
+
+            document.getElementById(
+                'teacher-login-history-rows'
+            ).innerHTML =
+                makeHistoryRows(filteredEvents) ||
+                emptyRow(5, 'কোনো লগইন ইতিহাস পাওয়া যায়নি।');
+
+        });
+
+    } catch (error) {
+
+        console.error(
+            'Teacher Login Info Error:',
+            error
+        );
+
+        body.innerHTML = `
+            <div class="bg-red-50 border border-red-200 rounded-xl p-5 text-center">
+
+                <i class="fa-solid fa-triangle-exclamation text-red-500 text-2xl"></i>
+
+                <p class="font-bold text-red-700 mt-2">
+                    শিক্ষক লগইন তথ্য লোড করা যায়নি।
+                </p>
+
+                <p class="text-xs text-red-600 mt-1">
+                    ${safe(error.message || error)}
+                </p>
+
+            </div>
+        `;
+
+    }
+};
 
 window.renderTeacherSpecialPage = function(container, sub) {
     const allTeachers = configData?.teachers || [];
@@ -34745,6 +35264,31 @@ async function handleUserLogin(user) {
 
     // এডমিন বা শিক্ষক লগইন সফল হলে
     if (userData && (userData.role === 'admin' || userData.role === 'teacher')) {
+        // ==========================================
+        // শিক্ষক লগইন ইতিহাস সংরক্ষণ
+        // ==========================================
+        if (userData.role === 'teacher') {
+            try {
+                const { collection, addDoc, serverTimestamp } = window.fbFuncs;
+
+                await addDoc(
+                    collection(window.fbDB, 'teacherLoginEvents'),
+                    {
+                        uid: user.uid,
+                        teacherName: userData.teacherName || userData.name || user.displayName || 'অজ্ঞাত',
+                        email: user.email || '',
+                        dept: userData.dept || userData.department || '',
+                        loginAt: serverTimestamp(),
+                        deviceInfo: navigator.userAgent || ''
+                    }
+                );
+
+                console.log('✅ শিক্ষক লগইন ইতিহাস সংরক্ষিত হয়েছে');
+
+            } catch (error) {
+                console.error('শিক্ষক লগইন ইতিহাস সংরক্ষণ ব্যর্থ:', error);
+            }
+        }
         window.currentUserData = userData;
         currentUserData = userData;
         // ★★★ নিশ্চিত করি currentUser সেট আছে ★★★
