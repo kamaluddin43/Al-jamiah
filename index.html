@@ -83178,6 +83178,366 @@ window.deleteStudentReport = async function(id, collectionName, view) {
     }
 };
 
+/* =========================================================
+   তিন পোর্টালের বর্তমান পৃষ্ঠা রিফ্রেশ
+   পুরো ওয়েবসাইট রিলোড বা লগআউট করবে না
+========================================================= */
+
+(function () {
+    if (window._pageRefreshSystemLoaded) return;
+    window._pageRefreshSystemLoaded = true;
+
+    // বর্তমান পৃষ্ঠা ও সাবপেজের অবস্থা
+    window._refreshPageState = {
+        main: '',
+        teacher: '',
+        guardian: '',
+        teacherReport: 'received',
+        teacherRoutine: 'my',
+        teacherStudents: 'all',
+        teacherAsbaq: 'teacher',
+        teacherExamNew: ''
+    };
+
+    // ─── মূল পোর্টালের পৃষ্ঠা মনে রাখা ───
+    if (typeof window.switchTab === 'function') {
+        const originalSwitchTab = window.switchTab;
+
+        window.switchTab = function (tabId) {
+            window._refreshPageState.main = tabId;
+            const result = originalSwitchTab.apply(this, arguments);
+            updateRefreshButton();
+            return result;
+        };
+    }
+
+    // ─── শিক্ষক পোর্টালের পৃষ্ঠা মনে রাখা ───
+    if (typeof window.switchTpTab === 'function') {
+        const originalSwitchTpTab = window.switchTpTab;
+
+        window.switchTpTab = async function (tab) {
+            window._refreshPageState.teacher = tab;
+            const result = await originalSwitchTpTab.apply(this, arguments);
+            updateRefreshButton();
+            return result;
+        };
+    }
+
+    // শিক্ষক পোর্টালের সাবপেজ মনে রাখা
+    [
+        ['switchTeacherPortalReportView', 'teacherReport'],
+        ['switchTpRoutineSub', 'teacherRoutine'],
+        ['switchTpStudentSub', 'teacherStudents'],
+        ['switchTpAsbaqSub', 'teacherAsbaq'],
+        ['switchTpExamNewSub', 'teacherExamNew']
+    ].forEach(([functionName, stateName]) => {
+        const original = window[functionName];
+
+        if (typeof original === 'function') {
+            window[functionName] = function (sub) {
+                window._refreshPageState[stateName] = sub;
+                return original.apply(this, arguments);
+            };
+        }
+    });
+
+    // ─── অভিভাবক পোর্টালের পৃষ্ঠা মনে রাখা ───
+    if (typeof window.switchGpTab === 'function') {
+        const originalSwitchGpTab = window.switchGpTab;
+
+        window.switchGpTab = async function (tab) {
+            window._refreshPageState.guardian = tab;
+            const result = await originalSwitchGpTab.apply(this, arguments);
+            updateRefreshButton();
+            return result;
+        };
+    }
+
+    // ─── বর্তমান পৃষ্ঠা রিফ্রেশ ───
+    window.refreshCurrentPageOnly = async function () {
+        const state = window._refreshPageState;
+
+        // অসম্পাদিত ফর্মের তথ্য হারানোর আগে সতর্ক করা
+        if (!confirm(
+            'বর্তমান পৃষ্ঠার তথ্য আবার লোড হবে। ' +
+            'ফর্মে লেখা কিন্তু সেভ না করা তথ্য হারাতে পারে।\n\n' +
+            'আপনি কি রিফ্রেশ করতে চান?'
+        )) return;
+
+        const btn = document.getElementById('current-page-refresh-btn');
+
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> লোড হচ্ছে';
+        }
+
+        try {
+            // ১. অভিভাবক পোর্টাল
+            if (document.getElementById('guardian-portal-view')) {
+                const tab = state.guardian || 'dashboard';
+
+                await window.switchGpTab(tab);
+
+                // ড্যাশবোর্ডের প্রোফাইল তথ্যও নতুন করে লোড
+                if (tab === 'dashboard') {
+                    await Promise.allSettled([
+                        window.loadGpProfileAttendance?.(),
+                        window.loadGpProfileResult?.(),
+                        window.loadGpProfileDue?.()
+                    ]);
+                }
+            }
+
+            // ২. শিক্ষক পোর্টাল
+            else if (document.getElementById('teacher-portal-view')) {
+                const tab = state.teacher || 'dashboard';
+
+                await window.switchTpTab(tab);
+
+                // খোলা সাবপেজ পুনরায় দেখানো
+                if (tab === 'report') {
+                    await window.switchTeacherPortalReportView(
+                        state.teacherReport || 'received'
+                    );
+                }
+                else if (tab === 'routine') {
+                    await window.switchTpRoutineSub(
+                        state.teacherRoutine || 'my'
+                    );
+                }
+                else if (tab === 'students') {
+                    await window.switchTpStudentSub(
+                        state.teacherStudents || 'all'
+                    );
+                }
+                else if (tab === 'asbaq') {
+                    await window.switchTpAsbaqSub(
+                        state.teacherAsbaq || 'teacher'
+                    );
+                }
+                else if (tab === 'exam-new' && state.teacherExamNew) {
+                    await window.switchTpExamNewSub(
+                        state.teacherExamNew
+                    );
+                }
+            }
+
+            // ৩. মূল / প্রশাসনিক পোর্টাল
+            else {
+                const tab = state.main || 'home';
+
+                // শিক্ষক বিস্তারিত পৃষ্ঠা
+                if (tab === 'teacher-detail' &&
+                    typeof renderTeacherDetailContent === 'function') {
+                    await renderTeacherDetailContent();
+                }
+
+                // শিক্ষার্থী বিস্তারিত পৃষ্ঠা
+                else if (tab === 'student-detail' &&
+                    typeof renderStudentDetailContent === 'function') {
+                    await renderStudentDetailContent();
+                }
+
+                // অভিভাবক বিস্তারিত পৃষ্ঠা
+                else if (tab === 'guardian-detail' &&
+                    typeof renderGuardianPageContent === 'function') {
+                    await renderGuardianPageContent();
+                }
+
+                // রুটিনের বর্তমান সাবভিউ
+                else if (tab === 'routine' &&
+                    typeof renderRoutineSub === 'function' &&
+                    window.routineState?.subView) {
+                    await renderRoutineSub();
+                }
+
+                // ক্যালেন্ডারের বর্তমান নির্বাচন
+                else if (tab === 'calendar' &&
+                    typeof checkCalReadiness === 'function') {
+                    await checkCalReadiness();
+                }
+
+                // ফলাফল বিভাগ খোলা থাকলে
+                else if (tab === 'exam' &&
+                    window._currentResultDept &&
+                    typeof renderResultDeptPage === 'function') {
+                    await renderResultDeptPage();
+                }
+
+                // হিসাব বিভাগের খোলা সাবপেজ
+                else if (tab === 'accounting' &&
+                    window._acctNew?.subPage &&
+                    typeof openAcctPageNew === 'function') {
+                    await openAcctPageNew(window._acctNew.subPage);
+                }
+
+                // ছাত্রপ্রদেয় পৃষ্ঠা
+                else if (tab === 'accounting' &&
+                    window._studentDuesState &&
+                    typeof openStudentDuesPage === 'function') {
+                    await openStudentDuesPage(
+                        window._studentDuesState.subPage || ''
+                    );
+                }
+
+                // অন্য মূল পৃষ্ঠাগুলো
+                else if (typeof window.switchTab === 'function') {
+                    window.switchTab(tab);
+                }
+            }
+
+            if (typeof showToast === 'function') {
+                showToast('✅ বর্তমান পৃষ্ঠা রিফ্রেশ হয়েছে', 'success');
+            }
+
+        } catch (error) {
+            console.error('Page refresh error:', error);
+
+            if (typeof showToast === 'function') {
+                showToast('❌ রিফ্রেশে সমস্যা হয়েছে: ' + error.message, 'error');
+            }
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-rotate"></i> রিফ্রেশ';
+            }
+        }
+    };
+
+    // ─── রিফ্রেশ বাটন তৈরি ───
+    function createRefreshButton() {
+        if (document.getElementById('current-page-refresh-btn')) return;
+
+        const btn = document.createElement('button');
+        btn.id = 'current-page-refresh-btn';
+        btn.type = 'button';
+        btn.innerHTML = '<i class="fa-solid fa-rotate"></i> রিফ্রেশ';
+
+        btn.style.cssText = `
+            position: fixed;
+            right: 14px;
+            bottom: 18px;
+            z-index: 99999;
+            background: #0284c7;
+            color: white;
+            border: 1px solid #0369a1;
+            border-radius: 9px;
+            padding: 10px 15px;
+            font-size: 13px;
+            font-weight: bold;
+            font-family: inherit;
+            box-shadow: 0 3px 12px rgba(0,0,0,.18);
+            cursor: pointer;
+            display: none;
+        `;
+
+        btn.addEventListener('click', function () {
+            window.refreshCurrentPageOnly();
+        });
+
+        document.body.appendChild(btn);
+    }
+
+    function updateRefreshButton() {
+        const btn = document.getElementById('current-page-refresh-btn');
+        if (!btn) return;
+
+        const state = window._refreshPageState;
+        let shouldShow = false;
+
+        function visible(el) {
+            return !!el &&
+                el.getClientRects().length > 0 &&
+                getComputedStyle(el).display !== 'none' &&
+                getComputedStyle(el).visibility !== 'hidden';
+        }
+
+        // লোডিং, লগইন ও অপেক্ষমাণ অবস্থা
+        const blocked = [
+            'loading-screen',
+            'login-screen',
+            'card-verify-modal',
+            'pending-screen',
+            'denied-screen'
+        ];
+
+        if (blocked.some(id => visible(document.getElementById(id)))) {
+            shouldShow = false;
+        } else {
+            // শিক্ষক পোর্টাল
+            const teacherPortal = document.getElementById('teacher-portal-view');
+
+            if (visible(teacherPortal)) {
+                shouldShow = !!state.teacher && state.teacher !== 'dashboard';
+            }
+
+            // অভিভাবক পোর্টাল
+            else {
+                const guardianPortal = document.getElementById('guardian-portal-view');
+
+                if (visible(guardianPortal)) {
+                    shouldShow = !!state.guardian && state.guardian !== 'dashboard';
+                }
+
+                // মূল / প্রশাসনিক পোর্টাল
+                else {
+                    const mainPage = state.main;
+
+                    if (mainPage && mainPage !== 'home') {
+                        const activePage = document.getElementById('tab-' + mainPage);
+                        shouldShow = visible(activePage);
+                    }
+                }
+            }
+        }
+
+        // প্রয়োজন হলেই কেবল পরিবর্তন
+        const newDisplay = shouldShow ? 'flex' : 'none';
+
+        if (btn.style.display !== newDisplay) {
+            btn.style.display = newDisplay;
+        }
+    }
+
+    // DOM প্রস্তুত হলে বাটন তৈরি ও চালু
+    function initializeRefreshSystem() {
+        createRefreshButton();
+        updateRefreshButton();
+
+        // পোর্টালের পরিবর্তন পর্যবেক্ষণ
+        const observer = new MutationObserver(function (records) {
+
+            // নিজের বাটনের পরিবর্তন উপেক্ষা করবে
+            const hasOtherChange = records.some(record => {
+                const target = record.target;
+
+                return !(
+                    target.id === 'current-page-refresh-btn' ||
+                    target.closest?.('#current-page-refresh-btn')
+                );
+            });
+
+            if (hasOtherChange) {
+                updateRefreshButton();
+            }
+        });
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['class', 'style']
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeRefreshSystem);
+    } else {
+        initializeRefreshSystem();
+    }
+
+    })();
+
 </script>
 </body>
 </html>
