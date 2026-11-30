@@ -44,7 +44,7 @@ messaging.onBackgroundMessage((payload) => {
 // ==========================================
 
 // ক্যাশ ভার্সন আপডেট
-const CACHE_NAME = 'al-jamiah-v7.2';
+const CACHE_NAME = 'al-jamiah-v7.3';
 
 const ASSETS_TO_CACHE = [
     './',
