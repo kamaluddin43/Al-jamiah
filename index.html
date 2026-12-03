@@ -9114,7 +9114,7 @@ function buildMarksheetHTML(student, options = {}) {
 // ═══════════════════ INIT ═══════════════════
 window.onload = function() {
     loadSettings();
-    loadAcademicYears();   // ★ নতুন
+    // loadAcademicYears(); // Tenant সেট হওয়ার পর লোড হবে
     loadTeachers();
     loadRecords();
     populateClassFilters();
@@ -35926,6 +35926,11 @@ async function handleUserLogin(user) {
 
         setCurrentTenant(tenantId);
         await window.ensureTenantExamSettings();
+
+        // Tenant নির্ধারিত হওয়ার পর শিক্ষাবর্ষ লোড
+        await loadAcademicYears();
+
+        console.log('✅ Tenant ও শিক্ষাবর্ষ লোড সম্পন্ন:', tenantId);
 
         // পুরোনো অ্যাডমিন অ্যাকাউন্টে Tenant ID না থাকলে যুক্ত করা
         if (!userData.tenantId && userData.role === 'admin') {
