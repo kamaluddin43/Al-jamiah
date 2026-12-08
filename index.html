@@ -11236,7 +11236,6 @@ function renderRoutineSub() {
     }
 }
 
-// ═══════════════════ ডাটা এন্ট্রি ভিউ (এডমিন) ═══════════════════
 // ═══════════════════ ডাটা এন্ট্রি ভিউ — জামাত পাল্টালেও এন্ট্রি হারাবে না ═══════════════════
 function renderRoutineEntryView(view) {
     const dept = routineState.dept;
@@ -11244,13 +11243,27 @@ function renderRoutineEntryView(view) {
     const year = routineState.academicYear;
     const info = getRoutineDeptInfo(dept, season);
     
-    const deptNames = { shariah: 'শরীয়াহ', noorani: 'নূরানী-নাযেরা', non_res: 'অনাবাসিক' };
+    const deptNames = {
+        shariah: 'শরীয়াহ',
+        noorani: 'নূরানী-নাযেরা',
+        non_res: 'অনাবাসিক',
+        hifz: 'হিফযুল কুরআন'
+    };
+
     const seasonName = season === 'winter' ? 'শীতকালীন' : 'গ্রীষ্মকালীন';
     const otherSeason = season === 'winter' ? 'summer' : 'winter';
     const otherSeasonName = otherSeason === 'winter' ? 'শীতকালীন' : 'গ্রীষ্মকালীন';
-    
-    const deptMap = { shariah: 'শরীয়াহ', noorani: 'নূরানী-নাযেরা', non_res: 'অনাবাসিক' };
-    const deptTeachers = (configData?.teachers || []).filter(t => t.dept === deptMap[dept] && !t.remark?.type);
+
+    const deptMap = {
+        shariah: 'শরীয়াহ',
+        noorani: 'নূরানী-নাযেরা',
+        non_res: 'অনাবাসিক',
+        hifz: 'হিফযুল কুরআন'
+    };
+
+    const deptTeachers = (configData?.teachers || []).filter(t =>
+        t.dept === deptMap[dept] && !t.remark?.type
+    );
     
     const teacherOptions = deptTeachers.map(t => 
         `<option value="${t.name}">${t.name} (${t.post})</option>`
@@ -12187,8 +12200,16 @@ function updateRoutineEntryProgress() {
     const dept = routineState.dept;
     const season = routineState.season;
     const year = routineState.academicYear;
-    const deptMap = { shariah: 'শরীয়াহ', noorani: 'নূরানী-নাযেরা', non_res: 'অনাবাসিক' };
-    const deptTeachers = (configData?.teachers || []).filter(t => t.dept === deptMap[dept] && !t.remark?.type);
+    const deptMap = {
+        shariah: 'শরীয়াহ',
+        noorani: 'নূরানী-নাযেরা',
+        non_res: 'অনাবাসিক',
+        hifz: 'হিফযুল কুরআন'
+    };
+
+    const deptTeachers = (configData?.teachers || []).filter(t =>
+        t.dept === deptMap[dept] && !t.remark?.type
+    );
     
     const enteredTeachers = new Set();
     routinesCache.forEach(r => {
@@ -69243,7 +69264,36 @@ window.loadAccountingMainStatusBar = async function() {
                 }
             });
         }
+        // ★★★ চলতি মাসের মাহফিল আয় ও ব্যয় যোগ ★★★
+        const [mahfilIncomeSnap, mahfilExpenseSnap] = await Promise.all([
+            getDocs(query(
+                collection(window.fbDB, ACCT_FS.MAHFIL_INCOME),
+                where('yearId', '==', year.id)
+            )),
+            getDocs(query(
+                collection(window.fbDB, ACCT_FS.MAHFIL_EXPENSE),
+                where('yearId', '==', year.id)
+            ))
+        ]);
 
+        // মাহফিলের চলতি মাসের আয়
+        mahfilIncomeSnap.forEach(d => {
+            const r = d.data();
+
+            if (String(r.date || '').startsWith(currentMonth)) {
+                monthIncome += Number(r.amount) || 0;
+            }
+        });
+
+        // মাহফিলের চলতি মাসের ব্যয়
+        mahfilExpenseSnap.forEach(d => {
+            const r = d.data();
+
+            if (String(r.date || '').startsWith(currentMonth)) {
+                monthExpense += Number(r.amount) || 0;
+            }
+        });
+            
         const yearNet = yearIncome - yearExpense;
         const monthNet = monthIncome - monthExpense;
 
@@ -72333,73 +72383,253 @@ window.exportAcctAnnualCSV = async function() {
 // ═══════════════════════════════════════════════════════════════
 async function renderAcctDonorList(container) {
     let donors = [];
+    const donorMap = new Map();
+
+    // XSS নিরাপত্তা
+    const escapeHtml = s => String(s ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const normalizeName = name =>
+        String(name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+
     try {
         const { collection, getDocs } = window.fbFuncs;
-        const snap = await getDocs(collection(window.fbDB, ACCT_FS.DONORS));
-        snap.forEach(d => donors.push({ id: d.id, ...d.data() }));
-        donors.sort((a, b) => (Number(b.totalDonation) || 0) - (Number(a.totalDonation) || 0));
-    } catch (e) { console.warn('donors:', e); }
 
-    const totalDonation = donors.reduce((a, d) => a + (Number(d.totalDonation) || 0), 0);
+        // ১. সাধারণ দাতা
+        const donorSnap = await getDocs(collection(window.fbDB, ACCT_FS.DONORS));
+        donorSnap.forEach(d => {
+            const data = d.data();
+            const name = String(data.name || '').trim();
+            if (!name) return;
+            const key = normalizeName(name);
 
-    let rowsHTML = donors.map((d, i) => `
-        <tr class="border-b hover:bg-pink-50">
-            <td class="p-2 text-center text-xs">${i+1}</td>
-            <td class="p-2 text-xs font-bold">${d.name || '—'}</td>
-            <td class="p-2 text-xs font-mono">${d.mobile || '—'}</td>
-            <td class="p-2 text-center text-xs">${d.lastDonationDate || '—'}</td>
-            <td class="p-2 text-center text-xs">${d.donationCount || 0}</td>
-            <td class="p-2 text-right text-xs font-bold text-pink-700">৳ ${(Number(d.totalDonation) || 0).toLocaleString('bn-BD')}</td>
-            <td class="p-2 text-center">
-                <button onclick="viewAcctDonorProfile('${d.id}')" class="px-2 py-1 bg-pink-600 text-white text-[10px] font-bold rounded">
-                    <i class="fa-solid fa-eye"></i> প্রোফাইল
-                </button>
-            </td>
-        </tr>
-    `).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">কোন দাতা নেই</td></tr>';
+            if (donorMap.has(key)) {
+                const old = donorMap.get(key);
+                old.totalDonation += Number(data.totalDonation) || 0;
+                old.donationCount += Number(data.donationCount) || 0;
+                if (String(data.lastDonationDate || '') > String(old.lastDonationDate || ''))
+                    old.lastDonationDate = data.lastDonationDate;
+                if (!old.mobile && data.mobile) old.mobile = data.mobile;
+            } else {
+                donorMap.set(key, {
+                    id: d.id,
+                    name,
+                    mobile: data.mobile || '',
+                    totalDonation: Number(data.totalDonation) || 0,
+                    donationCount: Number(data.donationCount) || 0,
+                    lastDonationDate: data.lastDonationDate || '',
+                    fromMahfilOnly: false
+                });
+            }
+        });
+
+        // ২. মাহফিল আয়
+        const mahfilSnap = await getDocs(collection(window.fbDB, ACCT_FS.MAHFIL_INCOME));
+        mahfilSnap.forEach(d => {
+            const r = d.data();
+            const name = String(r.donorName || '').trim();
+            if (!name) return;
+            const key = normalizeName(name);
+            const amount = Number(r.amount) || 0;
+
+            if (donorMap.has(key)) {
+                const donor = donorMap.get(key);
+                donor.totalDonation += amount;
+                donor.donationCount += 1;
+                if (String(r.date || '') > String(donor.lastDonationDate || ''))
+                    donor.lastDonationDate = r.date || '';
+            } else {
+                donorMap.set(key, {
+                    id: '',
+                    name,
+                    mobile: '',
+                    totalDonation: amount,
+                    donationCount: 1,
+                    lastDonationDate: r.date || '',
+                    fromMahfilOnly: true
+                });
+            }
+        });
+
+        donors = Array.from(donorMap.values());
+        donors.sort((a, b) => (b.totalDonation || 0) - (a.totalDonation || 0));
+
+    } catch (e) {
+        console.warn('দাতা তালিকা লোড সমস্যা:', e);
+        if (typeof showToast === 'function') showToast('❌ দাতা তালিকা লোড হয়নি: ' + e.message, 'error');
+        container.innerHTML = `
+            <div class="bg-red-50 border border-red-200 p-4 rounded-lg text-red-700 text-sm">
+                দাতা তালিকা লোড করতে সমস্যা হয়েছে: ${escapeHtml(e.message)}
+            </div>`;
+        return;
+    }
+
+    // ---- স্টেট ----
+    let searchTerm = '';
+    let mahfilOnly = false;
+    let sortKey = 'totalDonation';   // name | totalDonation | lastDonationDate | donationCount
+    let sortDir = 'desc';            // asc | desc
+
+    const applyFilters = () => {
+        const t = searchTerm.trim().toLowerCase();
+        let list = donors.filter(d => {
+            if (mahfilOnly && !d.fromMahfilOnly) return false;
+            if (!t) return true;
+            return String(d.name || '').toLowerCase().includes(t) ||
+                   String(d.mobile || '').includes(t);
+        });
+
+        list.sort((a, b) => {
+            let va, vb;
+            if (sortKey === 'name') { va = a.name; vb = b.name; }
+            else if (sortKey === 'lastDonationDate') { va = a.lastDonationDate || ''; vb = b.lastDonationDate || ''; }
+            else if (sortKey === 'donationCount') { va = Number(a.donationCount) || 0; vb = Number(b.donationCount) || 0; }
+            else { va = Number(a.totalDonation) || 0; vb = Number(b.totalDonation) || 0; }
+
+            let cmp;
+            if (typeof va === 'string') cmp = va.localeCompare(vb, 'bn');
+            else cmp = va - vb;
+            return sortDir === 'asc' ? cmp : -cmp;
+        });
+        return list;
+    };
+
+    const renderTable = () => {
+        const list = applyFilters();
+        const total = list.reduce((a, d) => a + (Number(d.totalDonation) || 0), 0);
+
+        const rowsHTML = list.map((d, i) => `
+            <tr class="border-b hover:bg-pink-50">
+                <td class="p-2 text-center text-xs">${i + 1}</td>
+                <td class="p-2 text-xs font-bold">${escapeHtml(d.name) || '—'}</td>
+                <td class="p-2 text-xs font-mono">
+                    ${d.mobile
+                        ? `<a href="tel:${escapeHtml(d.mobile)}" class="text-blue-700 hover:underline">${escapeHtml(d.mobile)}</a>`
+                        : '—'}
+                </td>
+                <td class="p-2 text-center text-xs">${escapeHtml(d.lastDonationDate) || '—'}</td>
+                <td class="p-2 text-center text-xs">${(d.donationCount || 0).toLocaleString('bn-BD')}</td>
+                <td class="p-2 text-right text-xs font-bold text-pink-700">
+                    ৳ ${(Number(d.totalDonation) || 0).toLocaleString('bn-BD')}
+                </td>
+                <td class="p-2 text-center">
+                    ${d.id ? `
+                        <button onclick="viewAcctDonorProfile('${escapeHtml(d.id)}')"
+                            class="px-2 py-1 bg-pink-600 text-white text-[10px] font-bold rounded">
+                            <i class="fa-solid fa-eye"></i> প্রোফাইল
+                        </button>
+                    ` : `
+                        <span class="text-[10px] text-slate-400" title="শুধু মাহফিল আয় থেকে">মাহফিলের দাতা</span>
+                    `}
+                </td>
+            </tr>
+        `).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">কোন দাতা পাওয়া যায়নি</td></tr>';
+
+        const avg = list.length ? (total / list.length) : 0;
+
+        document.getElementById('acctDonorRows').innerHTML = rowsHTML;
+        document.getElementById('acctDonorCount').textContent = list.length.toLocaleString('bn-BD');
+        document.getElementById('acctDonorTotal').textContent = '৳ ' + total.toLocaleString('bn-BD');
+        document.getElementById('acctDonorAvg').textContent =
+            '৳ ' + avg.toLocaleString('bn-BD', { maximumFractionDigits: 0 });
+    };
+
+    const sortArrow = key =>
+        sortKey === key ? (sortDir === 'asc' ? '▲' : '▼') : '';
 
     container.innerHTML = `
         <div class="bg-white rounded-xl shadow-md border border-slate-200 p-4 md:p-6">
             <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
-                <h3 class="text-base font-bold text-slate-800"><i class="fa-solid fa-hand-holding-heart text-pink-600"></i> দাতা তালিকা</h3>
-                <button onclick="exportAcctDonorsCSV()" class="px-3 py-2 bg-pink-100 text-pink-700 text-xs font-bold rounded-lg">
-                    <i class="fa-solid fa-file-csv"></i> Export
-                </button>
+                <h3 class="text-base font-bold text-slate-800">
+                    <i class="fa-solid fa-hand-holding-heart text-pink-600"></i>
+                    দাতা তালিকা
+                </h3>
+                <div class="flex gap-2">
+                    <button onclick="exportAcctDonorsCSV()"
+                        class="px-3 py-2 bg-pink-100 text-pink-700 text-xs font-bold rounded-lg">
+                        <i class="fa-solid fa-file-csv"></i> Export
+                    </button>
+                </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-2 mb-4">
+            <!-- সার্চ + ফিল্টার -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
+                <div class="sm:col-span-2">
+                    <input id="acctDonorSearch" type="text" placeholder="নাম বা মোবাইল দিয়ে খুঁজুন..."
+                        class="w-full border border-slate-300 rounded-lg p-2.5 text-sm">
+                </div>
+                <label class="flex items-center gap-2 text-xs font-bold text-slate-700 border border-slate-300 rounded-lg px-3">
+                    <input id="acctDonorMahfilOnly" type="checkbox" class="w-4 h-4">
+                    শুধু মাহফিল-দাতা
+                </label>
+            </div>
+
+            <!-- সারসংক্ষেপ -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
                 <div class="bg-pink-50 border border-pink-200 rounded-lg p-3 text-center">
                     <p class="text-[10px] font-bold text-pink-800">মোট দাতা</p>
-                    <p class="text-xl font-bold text-pink-900">${donors.length}</p>
+                    <p id="acctDonorCount" class="text-xl font-bold text-pink-900">0</p>
                 </div>
                 <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-center">
                     <p class="text-[10px] font-bold text-emerald-800">মোট অনুদান</p>
-                    <p class="text-xl font-bold text-emerald-900">৳ ${totalDonation.toLocaleString('bn-BD')}</p>
+                    <p id="acctDonorTotal" class="text-xl font-bold text-emerald-900">৳ 0</p>
                 </div>
                 <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
                     <p class="text-[10px] font-bold text-blue-800">গড় অনুদান</p>
-                    <p class="text-xl font-bold text-blue-900">৳ ${donors.length > 0 ? (totalDonation / donors.length).toLocaleString('bn-BD', { maximumFractionDigits: 0 }) : 0}</p>
+                    <p id="acctDonorAvg" class="text-xl font-bold text-blue-900">৳ 0</p>
                 </div>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full border-collapse text-xs" style="min-width:800px;">
+                <table class="w-full border-collapse text-xs" style="min-width:820px;">
                     <thead class="bg-pink-700 text-white">
                         <tr>
                             <th class="p-2 text-[10px] text-center">#</th>
-                            <th class="p-2 text-[10px]">নাম</th>
+                            <th class="p-2 text-[10px] cursor-pointer" data-sort="name">নাম ${sortArrow('name')}</th>
                             <th class="p-2 text-[10px]">মোবাইল</th>
-                            <th class="p-2 text-[10px] text-center">সর্বশেষ দান</th>
-                            <th class="p-2 text-[10px] text-center">সংখ্যা</th>
-                            <th class="p-2 text-[10px] text-right">মোট অনুদান</th>
+                            <th class="p-2 text-[10px] text-center cursor-pointer" data-sort="lastDonationDate">সর্বশেষ দান ${sortArrow('lastDonationDate')}</th>
+                            <th class="p-2 text-[10px] text-center cursor-pointer" data-sort="donationCount">সংখ্যা ${sortArrow('donationCount')}</th>
+                            <th class="p-2 text-[10px] text-right cursor-pointer" data-sort="totalDonation">মোট অনুদান ${sortArrow('totalDonation')}</th>
                             <th class="p-2 text-[10px] text-center">অ্যাকশন</th>
                         </tr>
                     </thead>
-                    <tbody>${rowsHTML}</tbody>
+                    <tbody id="acctDonorRows"></tbody>
                 </table>
             </div>
         </div>
     `;
+
+    // ---- ইভেন্ট বাইন্ডিং ----
+    document.getElementById('acctDonorSearch').addEventListener('input', e => {
+        searchTerm = e.target.value;
+        renderTable();
+    });
+
+    document.getElementById('acctDonorMahfilOnly').addEventListener('change', e => {
+        mahfilOnly = e.target.checked;
+        renderTable();
+    });
+
+    document.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+            const key = th.dataset.sort;
+            if (sortKey === key) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+            else { sortKey = key; sortDir = key === 'name' ? 'asc' : 'desc'; }
+
+            // হেডার অ্যারো রিফ্রেশ
+            document.querySelectorAll('th[data-sort]').forEach(h => {
+                const k = h.dataset.sort;
+                const base = h.textContent.replace(/[▲▼]\s*$/, '').trim();
+                h.textContent = base + ' ' + sortArrow(k);
+            });
+            renderTable();
+        });
+    });
+
+    // প্রাথমিক রেন্ডার
+    renderTable();
 }
 
 window.viewAcctDonorProfile = async function(donorId) {
