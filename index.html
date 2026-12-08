@@ -2247,6 +2247,110 @@ header button {
             document.head.appendChild(style);
         }
     </script>
+
+<style>
+/* নেগরান নির্ধারণ বাটন — মোবাইল উপযোগী */
+@media (max-width: 767px) {
+
+    #tab-exam #exam-main-menu #exam-sub-btn-invigilation {
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 90px !important;
+        padding: 8px 4px !important;
+        gap: 6px !important;
+        border-radius: 12px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        box-sizing: border-box !important;
+        transform: none !important;
+    }
+
+    /* আইকনের বাইরের কমলা বক্স */
+    #tab-exam #exam-main-menu #exam-sub-btn-invigilation > div {
+        width: 42px !important;
+        height: 42px !important;
+        min-width: 42px !important;
+        min-height: 42px !important;
+        border-radius: 10px !important;
+        margin: 0 !important;
+        flex-shrink: 0 !important;
+    }
+
+    /* আইকন */
+    #tab-exam #exam-main-menu #exam-sub-btn-invigilation > div i {
+        width: auto !important;
+        height: auto !important;
+        font-size: 19px !important;
+        margin: 0 !important;
+    }
+
+    /* বাটনের লেখা */
+    #tab-exam #exam-main-menu #exam-sub-btn-invigilation > span {
+        display: block !important;
+        font-size: 11px !important;
+        line-height: 1.3 !important;
+        font-weight: 700 !important;
+        text-align: center !important;
+        white-space: normal !important;
+        word-break: keep-all !important;
+        margin: 0 !important;
+    }
+}
+</style>
+
+<style>
+/* এতিম ও VIP বাটন — অন্যান্য শিক্ষার্থী বাটনের সমান */
+@media (max-width: 767px) {
+
+    #tab-students #student-sub-btn-orphan,
+    #tab-students #student-sub-btn-vip {
+        padding: 0.5rem 0.2rem !important;
+        min-height: 85px !important;
+        height: 85px !important;
+        border-radius: 0.6rem !important;
+        gap: 0.25rem !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        transform: none !important;
+    }
+
+    /* আইকনের বক্স */
+    #tab-students #student-sub-btn-orphan > div,
+    #tab-students #student-sub-btn-vip > div {
+        width: 2.2rem !important;
+        height: 2.2rem !important;
+        min-width: 2.2rem !important;
+        min-height: 2.2rem !important;
+        border-radius: 8px !important;
+        margin: 0 0 0.1rem 0 !important;
+        flex-shrink: 0 !important;
+    }
+
+    /* আইকন */
+    #tab-students #student-sub-btn-orphan > div i,
+    #tab-students #student-sub-btn-vip > div i {
+        width: auto !important;
+        height: auto !important;
+        font-size: 1.1rem !important;
+        margin: 0 !important;
+    }
+
+    /* লেখা */
+    #tab-students #student-sub-btn-orphan > span,
+    #tab-students #student-sub-btn-vip > span {
+        font-size: 0.65rem !important;
+        line-height: 1.15 !important;
+        text-align: center !important;
+        margin: 0 !important;
+    }
+}
+</style>
+
 </head>
 <body class="min-h-screen text-slate-800 flex flex-col">
 
@@ -6697,6 +6801,23 @@ header button {
 
         <!-- ★★★ নেগরান নির্ধারণ পেজ ★★★ -->
         <div id="exam-view-invigilation" class="exam-view hidden">
+
+            <!-- নেগরান নির্ধারণ পেজের Back + Home নেভিগেশন -->
+            <div class="sticky top-16 md:top-20 z-30 flex justify-start gap-2 flex-wrap mb-3 no-print">
+
+                <button onclick="closeExamSub()"
+                    class="flex items-center gap-2 px-4 py-2 bg-white hover:bg-orange-50 border-2 border-orange-600 text-orange-800 hover:text-orange-900 rounded-lg shadow-md transition-all font-bold text-sm">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>পরীক্ষা মেনু</span>
+                </button>
+
+                <button onclick="switchTab('home')"
+                    class="flex items-center gap-2 px-4 py-2 bg-white hover:bg-emerald-50 border-2 border-emerald-600 text-emerald-800 hover:text-emerald-900 rounded-lg shadow-md transition-all font-bold text-sm">
+                    <i class="fa-solid fa-house"></i>
+                    <span>হোম</span>
+                </button>
+
+            </div>
 
             <!-- শিরোনাম -->
             <div class="bg-white rounded-xl shadow-sm border border-emerald-200 p-4 mb-4">
@@ -38783,6 +38904,17 @@ async function renderAdminStudents() {
             </div>
         </div>
     `;
+
+    // ★★★ শিক্ষার্থী তালিকায় এডমিন মেনু বাটন স্থায়ীভাবে দেখানো ★★★
+    content.insertAdjacentHTML('afterbegin', `
+        <div class="mb-4 flex items-center justify-start gap-2 flex-wrap no-print">
+            <button onclick="backToAdminMenu()"
+                class="flex items-center gap-2 px-3 py-2 bg-white hover:bg-slate-100 border-2 border-slate-500 text-slate-800 rounded-lg shadow-md font-bold text-sm transition">
+                <i class="fa-solid fa-arrow-left"></i>
+                <span>এডমিন মেনু</span>
+            </button>
+        </div>
+    `);
 }
 
 // ★ নতুন ছাত্র (এডমিন)
@@ -69006,14 +69138,40 @@ window.renderAccountingMainMenu = function() {
         window.loadAccountingMainStatusBar();
     }
 };
-
+// ═══════════════════════════════════════════════════════════
+// ★ হিসাব স্ট্যাটাসবার ক্যাশ — ৬০ সেকেন্ড
+// ═══════════════════════════════════════════════════════════
+window._acctStatusBarCache = window._acctStatusBarCache || {
+    html: '',
+    time: 0,
+    loading: null
+};
 // ═══════════════════════════════════════════════════════════════
 // ★ হিসাব বিভাগের মূল মেনু স্ট্যাটাসবার
 // ═══════════════════════════════════════════════════════════════
-
 window.loadAccountingMainStatusBar = async function() {
     const area = document.getElementById('acct-main-statusbar');
     if (!area) return;
+
+    const cache = window._acctStatusBarCache;
+    const now = Date.now();
+
+    // ★ ৬০ সেকেন্ডের মধ্যে আগের ফলাফল দেখাবে
+    if (cache.html && (now - cache.time < 60000)) {
+        area.innerHTML = cache.html;
+        return;
+    }
+
+    // ★ একই সময়ে একাধিকবার লোড বন্ধ
+    if (cache.loading) {
+        await cache.loading;
+
+        const latestArea = document.getElementById('acct-main-statusbar');
+        if (latestArea && cache.html) {
+            latestArea.innerHTML = cache.html;
+        }
+        return;
+    }
 
     const money = n => '৳ ' + (Number(n) || 0).toLocaleString('bn-BD');
     const currentMonth = (() => {
@@ -69239,6 +69397,9 @@ window.loadAccountingMainStatusBar = async function() {
 
             </div>
         `;
+        // ★ সফল ফলাফল ৬০ সেকেন্ডের জন্য সংরক্ষণ
+        cache.html = area.innerHTML;
+        cache.time = Date.now();
 
     } catch (err) {
         console.error('হিসাব স্ট্যাটাসবার লোড ব্যর্থ:', err);
@@ -71570,159 +71731,412 @@ window.viewExpenseReceipt = async function(expenseId) {
 // 【 ৪. মাসিক রিপোর্ট 】
 // ═══════════════════════════════════════════════════════════════
 async function renderAcctMonthlyReport(container) {
-    const year = window._acctNew.currentYear;
-    const curMonth = new Date().getMonth() + 1;
-    const curYear = new Date().getFullYear();
-    const monthKey = `${curYear}-${String(curMonth).padStart(2, '0')}`;
+    const currentDate = new Date();
+    const currentMonthKey =
+        `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
 
-    let income = 0, expense = 0;
-    let generalIncome = 0, generalExpense = 0;
-    let mahfilIncome = 0, mahfilExpense = 0;
-    let incomeByCat = {}, expenseByCat = {};
+    let selectedYearId =
+        window._acctNew.currentYear?.id ||
+        window._acctNew.currentYearId || '';
 
+    let selectedMonthKey = currentMonthKey;
+
+    let years = [];
+
+    // সব অর্থবছর লোড
     try {
-        const { collection, getDocs, query, where } = window.fbFuncs;
+        const { collection, getDocs } = window.fbFuncs;
+        const snap = await getDocs(
+            collection(window.fbDB, ACCT_FS.YEARS)
+        );
 
-        if (year) {
-            // সাধারণ + মাহফিল — সব একসাথে, সবগুলোতেই yearId ফিল্টার
-            const [incSnap, expSnap, mIncSnap, mExpSnap] = await Promise.all([
-                getDocs(query(collection(window.fbDB, ACCT_FS.INCOME),         where('yearId', '==', year.id))),
-                getDocs(query(collection(window.fbDB, ACCT_FS.EXPENSE),        where('yearId', '==', year.id))),
-                getDocs(query(collection(window.fbDB, ACCT_FS.MAHFIL_INCOME),  where('yearId', '==', year.id))),
-                getDocs(query(collection(window.fbDB, ACCT_FS.MAHFIL_EXPENSE), where('yearId', '==', year.id)))
-            ]);
+        snap.forEach(d => {
+            years.push({ id: d.id, ...d.data() });
+        });
 
-            // ─── সাধারণ আয় ───
-            incSnap.forEach(d => {
-                const r = d.data();
-                if (String(r.date || '').startsWith(monthKey)) {
-                    const amt = Number(r.amount) || 0;
-                    generalIncome += amt;
-                    incomeByCat[r.category || 'অন্যান্য'] =
-                        (incomeByCat[r.category || 'অন্যান্য'] || 0) + amt;
-                }
-            });
+        years.sort((a, b) =>
+            String(b.startDate || '').localeCompare(
+                String(a.startDate || '')
+            )
+        );
 
-            // ─── সাধারণ ব্যয় ───
-            expSnap.forEach(d => {
-                const r = d.data();
-                if (String(r.date || '').startsWith(monthKey)) {
-                    const amt = Number(r.amount) || 0;
-                    generalExpense += amt;
-                    expenseByCat[r.category || 'অন্যান্য'] =
-                        (expenseByCat[r.category || 'অন্যান্য'] || 0) + amt;
-                }
-            });
-
-            // ─── মাহফিল আয় ───
-            mIncSnap.forEach(d => {
-                const r = d.data();
-                if (String(r.date || '').startsWith(monthKey)) {
-                    const amt = Number(r.amount) || 0;
-                    mahfilIncome += amt;
-                    const key = 'মাহফিল: ' + (r.category || 'অন্যান্য');
-                    incomeByCat[key] = (incomeByCat[key] || 0) + amt;
-                }
-            });
-
-            // ─── মাহফিল ব্যয় ───
-            mExpSnap.forEach(d => {
-                const r = d.data();
-                if (String(r.date || '').startsWith(monthKey)) {
-                    const amt = Number(r.amount) || 0;
-                    mahfilExpense += amt;
-                    const key = 'মাহফিল: ' + (r.category || 'অন্যান্য');
-                    expenseByCat[key] = (expenseByCat[key] || 0) + amt;
-                }
-            });
-
-            // ─── সর্বমোট = সাধারণ + মাহফিল ───
-            income  = generalIncome  + mahfilIncome;
-            expense = generalExpense + mahfilExpense;
+        // চলতি অর্থবছর না থাকলে সক্রিয় অর্থবছর
+        if (!years.some(y => y.id === selectedYearId)) {
+            const activeYear = years.find(y => y.isActive === true);
+            selectedYearId = activeYear?.id || years[0]?.id || '';
         }
-    } catch (e) { console.warn('monthly report:', e); }
 
-    const balance = income - expense;
-    const hasMahfil = (mahfilIncome > 0 || mahfilExpense > 0);
+    } catch (e) {
+        console.error('অর্থবছর লোড:', e);
+    }
 
-    let incRows = Object.keys(incomeByCat).map(k => 
-        `<tr class="border-b"><td class="p-2 text-xs ${k.startsWith('মাহফিল:') ? 'text-amber-800 font-bold' : ''}">${k}</td><td class="p-2 text-xs text-right font-bold text-emerald-700">৳ ${incomeByCat[k].toLocaleString('bn-BD')}</td></tr>`
-    ).join('') || '<tr><td colspan="2" class="p-4 text-center text-slate-400 text-xs">কোন আয় নেই</td></tr>';
+    // নির্বাচিত অর্থবছর
+    let selectedYear = years.find(y => y.id === selectedYearId);
 
-    let expRows = Object.keys(expenseByCat).map(k => 
-        `<tr class="border-b"><td class="p-2 text-xs ${k.startsWith('মাহফিল:') ? 'text-amber-800 font-bold' : ''}">${k}</td><td class="p-2 text-xs text-right font-bold text-rose-700">৳ ${expenseByCat[k].toLocaleString('bn-BD')}</td></tr>`
-    ).join('') || '<tr><td colspan="2" class="p-4 text-center text-slate-400 text-xs">কোন ব্যয় নেই</td></tr>';
+    // অর্থবছরের অন্তর্ভুক্ত মাস তৈরি
+    function getMonthsForYear(year) {
+        const result = [];
 
-    container.innerHTML = `
-        <div class="bg-white rounded-xl shadow-md border border-slate-200 p-4 md:p-6">
-            <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
-                <h3 class="text-base font-bold text-slate-800">
-                    <i class="fa-solid fa-calendar text-teal-600"></i> মাসিক রিপোর্ট — ${monthKey}
-                    <span class="text-xs font-normal text-slate-500 block mt-0.5">${year?.name || 'সব অর্থবছর'}</span>
-                </h3>
-                <button onclick="printAcctMonthlyReport()" class="px-3 py-2 bg-emerald-700 text-white text-xs font-bold rounded-lg">
-                    <i class="fa-solid fa-print"></i> প্রিন্ট
-                </button>
-            </div>
+        let start = year?.startDate
+            ? new Date(year.startDate + 'T00:00:00')
+            : new Date(currentDate.getFullYear(), 0, 1);
 
-            <div class="grid grid-cols-3 gap-3 mb-4">
-                <div class="bg-emerald-50 border border-emerald-300 rounded-lg p-4 text-center">
-                    <p class="text-[10px] font-bold text-emerald-800">মাসিক আয়</p>
-                    <p class="text-2xl font-bold text-emerald-900">৳ ${income.toLocaleString('bn-BD')}</p>
-                    ${hasMahfil ? `<p class="text-[9px] text-amber-700 mt-1">এর মধ্যে মাহফিল: ৳${mahfilIncome.toLocaleString('bn-BD')}</p>` : ''}
-                </div>
-                <div class="bg-rose-50 border border-rose-300 rounded-lg p-4 text-center">
-                    <p class="text-[10px] font-bold text-rose-800">মাসিক ব্যয়</p>
-                    <p class="text-2xl font-bold text-rose-900">৳ ${expense.toLocaleString('bn-BD')}</p>
-                    ${hasMahfil ? `<p class="text-[9px] text-amber-700 mt-1">এর মধ্যে মাহফিল: ৳${mahfilExpense.toLocaleString('bn-BD')}</p>` : ''}
-                </div>
-                <div class="bg-${balance >= 0 ? 'cyan' : 'red'}-50 border border-${balance >= 0 ? 'cyan' : 'red'}-300 rounded-lg p-4 text-center">
-                    <p class="text-[10px] font-bold text-${balance >= 0 ? 'cyan' : 'red'}-800">মাসিক ${balance >= 0 ? 'উদ্বৃত্ত' : 'ঘাটতি'}</p>
-                    <p class="text-2xl font-bold text-${balance >= 0 ? 'cyan' : 'red'}-900">৳ ${Math.abs(balance).toLocaleString('bn-BD')}</p>
-                </div>
-            </div>
+        let end = year?.endDate
+            ? new Date(year.endDate + 'T00:00:00')
+            : new Date(currentDate.getFullYear(), 11, 31);
 
-            ${hasMahfil ? `
-            <!-- ★★★ মাহফিলের আলাদা ব্রেকডাউন ★★★ -->
-            <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
-                <h4 class="text-xs font-bold text-amber-900 mb-2">
-                    <i class="fa-solid fa-mosque"></i> মাহফিলের অবদান (উপরের মোটের অন্তর্ভুক্ত)
-                </h4>
-                <div class="grid grid-cols-3 gap-2 text-center">
-                    <div class="bg-white border border-emerald-200 rounded p-2">
-                        <p class="text-[9px] font-bold text-emerald-700">মাহফিল আয়</p>
-                        <p class="text-sm font-bold text-emerald-900">৳ ${mahfilIncome.toLocaleString('bn-BD')}</p>
+        if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+            start = new Date(currentDate.getFullYear(), 0, 1);
+            end = new Date(currentDate.getFullYear(), 11, 31);
+        }
+
+        start = new Date(start.getFullYear(), start.getMonth(), 1);
+        end = new Date(end.getFullYear(), end.getMonth(), 1);
+
+        for (
+            let d = new Date(start);
+            d <= end;
+            d.setMonth(d.getMonth() + 1)
+        ) {
+            const key =
+                `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+            result.push({
+                key,
+                label: d.toLocaleDateString('bn-BD', {
+                    year: 'numeric',
+                    month: 'long'
+                })
+            });
+        }
+
+        return result;
+    }
+
+    let months = getMonthsForYear(selectedYear);
+
+    // প্রথমবার রিপোর্ট খুললে চলতি মাস; সেটি অর্থবছরে না থাকলে প্রথম মাস
+    if (!months.some(m => m.key === selectedMonthKey)) {
+        selectedMonthKey = months.some(m => m.key === currentMonthKey)
+            ? currentMonthKey
+            : (months[0]?.key || currentMonthKey);
+    }
+
+    // রিপোর্ট লোড ফাংশন
+    async function loadMonthlyData() {
+        const year = years.find(y => y.id === selectedYearId);
+        const monthKey = selectedMonthKey;
+
+        let income = 0, expense = 0;
+        let generalIncome = 0, generalExpense = 0;
+        let mahfilIncome = 0, mahfilExpense = 0;
+        let incomeByCat = {};
+        let expenseByCat = {};
+
+        try {
+            const { collection, getDocs, query, where } = window.fbFuncs;
+
+            if (year) {
+                const [incSnap, expSnap, mIncSnap, mExpSnap] =
+                    await Promise.all([
+                        getDocs(query(
+                            collection(window.fbDB, ACCT_FS.INCOME),
+                            where('yearId', '==', year.id)
+                        )),
+                        getDocs(query(
+                            collection(window.fbDB, ACCT_FS.EXPENSE),
+                            where('yearId', '==', year.id)
+                        )),
+                        getDocs(query(
+                            collection(window.fbDB, ACCT_FS.MAHFIL_INCOME),
+                            where('yearId', '==', year.id)
+                        )),
+                        getDocs(query(
+                            collection(window.fbDB, ACCT_FS.MAHFIL_EXPENSE),
+                            where('yearId', '==', year.id)
+                        ))
+                    ]);
+
+                // সাধারণ আয়
+                incSnap.forEach(d => {
+                    const r = d.data();
+
+                    if (String(r.date || '').startsWith(monthKey)) {
+                        const amt = Number(r.amount) || 0;
+                        generalIncome += amt;
+
+                        const cat = r.category || 'অন্যান্য';
+                        incomeByCat[cat] = (incomeByCat[cat] || 0) + amt;
+                    }
+                });
+
+                // সাধারণ ব্যয়
+                expSnap.forEach(d => {
+                    const r = d.data();
+
+                    if (String(r.date || '').startsWith(monthKey)) {
+                        const amt = Number(r.amount) || 0;
+                        generalExpense += amt;
+
+                        const cat = r.category || 'অন্যান্য';
+                        expenseByCat[cat] = (expenseByCat[cat] || 0) + amt;
+                    }
+                });
+
+                // মাহফিল আয়
+                mIncSnap.forEach(d => {
+                    const r = d.data();
+
+                    if (String(r.date || '').startsWith(monthKey)) {
+                        const amt = Number(r.amount) || 0;
+                        mahfilIncome += amt;
+
+                        const cat = 'মাহফিল: ' + (r.category || 'অন্যান্য');
+                        incomeByCat[cat] = (incomeByCat[cat] || 0) + amt;
+                    }
+                });
+
+                // মাহফিল ব্যয়
+                mExpSnap.forEach(d => {
+                    const r = d.data();
+
+                    if (String(r.date || '').startsWith(monthKey)) {
+                        const amt = Number(r.amount) || 0;
+                        mahfilExpense += amt;
+
+                        const cat = 'মাহফিল: ' + (r.category || 'অন্যান্য');
+                        expenseByCat[cat] = (expenseByCat[cat] || 0) + amt;
+                    }
+                });
+
+                income = generalIncome + mahfilIncome;
+                expense = generalExpense + mahfilExpense;
+            }
+
+        } catch (e) {
+            console.error('Monthly report:', e);
+            container.innerHTML = `
+                <div class="bg-red-50 border border-red-200 p-4 rounded-lg text-red-700">
+                    রিপোর্ট লোড করতে সমস্যা হয়েছে: ${e.message}
+                </div>`;
+            return;
+        }
+
+        const balance = income - expense;
+        const hasMahfil = mahfilIncome > 0 || mahfilExpense > 0;
+        const mahfilBalance = mahfilIncome - mahfilExpense;
+
+        const incRows = Object.keys(incomeByCat).map(k => `
+            <tr class="border-b">
+                <td class="p-2 text-xs ${k.startsWith('মাহফিল:') ? 'text-amber-800 font-bold' : ''}">${k}</td>
+                <td class="p-2 text-xs text-right font-bold text-emerald-700">
+                    ৳ ${incomeByCat[k].toLocaleString('bn-BD')}
+                </td>
+            </tr>
+        `).join('') || `
+            <tr><td colspan="2" class="p-4 text-center text-slate-400 text-xs">কোন আয় নেই</td></tr>`;
+
+        const expRows = Object.keys(expenseByCat).map(k => `
+            <tr class="border-b">
+                <td class="p-2 text-xs ${k.startsWith('মাহফিল:') ? 'text-amber-800 font-bold' : ''}">${k}</td>
+                <td class="p-2 text-xs text-right font-bold text-rose-700">
+                    ৳ ${expenseByCat[k].toLocaleString('bn-BD')}
+                </td>
+            </tr>
+        `).join('') || `
+            <tr><td colspan="2" class="p-4 text-center text-slate-400 text-xs">কোন ব্যয় নেই</td></tr>`;
+
+        const selectedMonthLabel =
+            months.find(m => m.key === monthKey)?.label || monthKey;
+
+        const yearOptions = years.map(y => `
+            <option value="${y.id}" ${y.id === selectedYearId ? 'selected' : ''}>
+                ${y.name}${y.isActive ? ' (সক্রিয়)' : ''}
+            </option>
+        `).join('');
+
+        const monthOptions = months.map(m => `
+            <option value="${m.key}" ${m.key === monthKey ? 'selected' : ''}>
+                ${m.label}
+            </option>
+        `).join('');
+
+        // ★ প্রথম ফাইলের কন্ডিশনাল রঙ — ব্যালেন্স কার্ড
+        const balColor = balance >= 0 ? 'cyan' : 'red';
+
+        // ★ প্রথম ফাইলের কন্ডিশনাল রঙ — মাহফিল উদ্বৃত্ত/ঘাটতি
+        const mahfilColor = mahfilBalance >= 0 ? 'text-emerald-900' : 'text-red-900';
+
+        container.innerHTML = `
+            <div class="bg-white rounded-xl shadow-md border border-slate-200 p-4 md:p-6">
+
+                <div class="mb-5">
+                    <h3 class="text-base font-bold text-slate-800 mb-3">
+                        <i class="fa-solid fa-calendar-days text-teal-600"></i>
+                        মাসিক আর্থিক রিপোর্ট
+                    </h3>
+
+                    <!-- অর্থবছর ও মাস নির্বাচন -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-sky-50 border border-sky-200 rounded-xl p-3">
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                <i class="fa-solid fa-calendar-check text-blue-600"></i>
+                                অর্থবছর নির্বাচন
+                            </label>
+                            <select id="acctMonthlyYearSelect"
+                                onchange="window.changeAcctMonthlyYear(this.value)"
+                                class="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white font-bold">
+                                ${yearOptions || '<option value="">কোনো অর্থবছর নেই</option>'}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                <i class="fa-solid fa-calendar text-teal-600"></i>
+                                মাস নির্বাচন
+                            </label>
+                            <select id="acctMonthlyMonthSelect"
+                                onchange="window.changeAcctMonthlyMonth(this.value)"
+                                class="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white font-bold">
+                                ${monthOptions || '<option value="">কোনো মাস নেই</option>'}
+                            </select>
+                        </div>
+
                     </div>
-                    <div class="bg-white border border-rose-200 rounded p-2">
-                        <p class="text-[9px] font-bold text-rose-700">মাহফিল ব্যয়</p>
-                        <p class="text-sm font-bold text-rose-900">৳ ${mahfilExpense.toLocaleString('bn-BD')}</p>
-                    </div>
-                    <div class="bg-white border border-amber-300 rounded p-2">
-                        <p class="text-[9px] font-bold text-amber-800">মাহফিল ${mahfilIncome - mahfilExpense >= 0 ? 'উদ্বৃত্ত' : 'ঘাটতি'}</p>
-                        <p class="text-sm font-bold ${(mahfilIncome - mahfilExpense) >= 0 ? 'text-emerald-900' : 'text-red-900'}">
-                            ৳ ${Math.abs(mahfilIncome - mahfilExpense).toLocaleString('bn-BD')}
+                </div>
+
+                <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-800">
+                            ${selectedMonthLabel} — মাসিক রিপোর্ট
+                        </h4>
+                        <p class="text-xs text-slate-500">
+                            অর্থবছর: ${year?.name || 'নির্বাচিত নয়'}
                         </p>
                     </div>
-                </div>
-            </div>
-            ` : ''}
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="border border-emerald-200 rounded-lg overflow-hidden">
-                    <div class="bg-emerald-700 text-white p-2 text-xs font-bold">আয়ের বিবরণ</div>
-                    <table class="w-full">${incRows}
-                        <tr class="bg-emerald-100 font-bold"><td class="p-2 text-xs">সর্বমোট</td><td class="p-2 text-xs text-right">৳ ${income.toLocaleString('bn-BD')}</td></tr>
-                    </table>
+                    <button onclick="printAcctMonthlyReport()"
+                        class="px-3 py-2 bg-emerald-700 text-white text-xs font-bold rounded-lg">
+                        <i class="fa-solid fa-print"></i> প্রিন্ট
+                    </button>
                 </div>
-                <div class="border border-rose-200 rounded-lg overflow-hidden">
-                    <div class="bg-rose-700 text-white p-2 text-xs font-bold">ব্যয়ের বিবরণ</div>
-                    <table class="w-full">${expRows}
-                        <tr class="bg-rose-100 font-bold"><td class="p-2 text-xs">সর্বমোট</td><td class="p-2 text-xs text-right">৳ ${expense.toLocaleString('bn-BD')}</td></tr>
-                    </table>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+
+                    <div class="bg-emerald-50 border border-emerald-300 rounded-lg p-4 text-center">
+                        <p class="text-[10px] font-bold text-emerald-800">মাসিক আয়</p>
+                        <p class="text-2xl font-bold text-emerald-900">
+                            ৳ ${income.toLocaleString('bn-BD')}
+                        </p>
+                        ${hasMahfil ? `<p class="text-[9px] text-amber-700 mt-1">এর মধ্যে মাহফিল: ৳${mahfilIncome.toLocaleString('bn-BD')}</p>` : ''}
+                    </div>
+
+                    <div class="bg-rose-50 border border-rose-300 rounded-lg p-4 text-center">
+                        <p class="text-[10px] font-bold text-rose-800">মাসিক ব্যয়</p>
+                        <p class="text-2xl font-bold text-rose-900">
+                            ৳ ${expense.toLocaleString('bn-BD')}
+                        </p>
+                        ${hasMahfil ? `<p class="text-[9px] text-amber-700 mt-1">এর মধ্যে মাহফিল: ৳${mahfilExpense.toLocaleString('bn-BD')}</p>` : ''}
+                    </div>
+
+                    <div class="bg-${balColor}-50 border border-${balColor}-300 rounded-lg p-4 text-center">
+                        <p class="text-[10px] font-bold text-${balColor}-800">
+                            মাসিক ${balance >= 0 ? 'উদ্বৃত্ত' : 'ঘাটতি'}
+                        </p>
+                        <p class="text-2xl font-bold text-${balColor}-900">
+                            ৳ ${Math.abs(balance).toLocaleString('bn-BD')}
+                        </p>
+                    </div>
+
                 </div>
+
+                ${hasMahfil ? `
+                <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+                    <h4 class="text-xs font-bold text-amber-900 mb-2">
+                        <i class="fa-solid fa-mosque"></i>
+                        মাহফিলের অবদান (উপরের মোটের অন্তর্ভুক্ত)
+                    </h4>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
+                        <div class="bg-white border border-emerald-200 rounded p-2">
+                            <p class="text-[9px] font-bold text-emerald-700">মাহফিল আয়</p>
+                            <p class="text-sm font-bold text-emerald-900">
+                                ৳ ${mahfilIncome.toLocaleString('bn-BD')}
+                            </p>
+                        </div>
+                        <div class="bg-white border border-rose-200 rounded p-2">
+                            <p class="text-[9px] font-bold text-rose-700">মাহফিল ব্যয়</p>
+                            <p class="text-sm font-bold text-rose-900">
+                                ৳ ${mahfilExpense.toLocaleString('bn-BD')}
+                            </p>
+                        </div>
+                        <div class="bg-white border border-amber-300 rounded p-2">
+                            <p class="text-[9px] font-bold text-amber-800">
+                                মাহফিল ${mahfilBalance >= 0 ? 'উদ্বৃত্ত' : 'ঘাটতি'}
+                            </p>
+                            <!-- ★ প্রথম ফাইলের মতো কন্ডিশনাল রঙ -->
+                            <p class="text-sm font-bold ${mahfilColor}">
+                                ৳ ${Math.abs(mahfilBalance).toLocaleString('bn-BD')}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                ` : ''}
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="border border-emerald-200 rounded-lg overflow-hidden">
+                        <div class="bg-emerald-700 text-white p-2 text-xs font-bold">
+                            আয়ের বিবরণ
+                        </div>
+                        <table class="w-full">
+                            ${incRows}
+                            <tr class="bg-emerald-100 font-bold">
+                                <td class="p-2 text-xs">সর্বমোট</td>
+                                <td class="p-2 text-xs text-right">৳ ${income.toLocaleString('bn-BD')}</td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div class="border border-rose-200 rounded-lg overflow-hidden">
+                        <div class="bg-rose-700 text-white p-2 text-xs font-bold">
+                            ব্যয়ের বিবরণ
+                        </div>
+                        <table class="w-full">
+                            ${expRows}
+                            <tr class="bg-rose-100 font-bold">
+                                <td class="p-2 text-xs">সর্বমোট</td>
+                                <td class="p-2 text-xs text-right">৳ ${expense.toLocaleString('bn-BD')}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
             </div>
-        </div>
-    `;
+        `;
+    }
+
+    // প্রথম রিপোর্ট লোড
+    await loadMonthlyData();
+
+    // নির্বাচিত অর্থবছর বদল
+    window.changeAcctMonthlyYear = async function(yearId) {
+        selectedYearId = yearId;
+        selectedYear = years.find(y => y.id === yearId);
+        months = getMonthsForYear(selectedYear);
+
+        selectedMonthKey = months.some(m => m.key === currentMonthKey)
+            ? currentMonthKey
+            : (months[0]?.key || currentMonthKey);
+
+        await loadMonthlyData();
+    };
+
+    // নির্বাচিত মাস বদল
+    window.changeAcctMonthlyMonth = async function(monthKey) {
+        selectedMonthKey = monthKey;
+        await loadMonthlyData();
+    };
 }
 
 window.printAcctMonthlyReport = function() {
