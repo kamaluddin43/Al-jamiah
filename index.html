@@ -1876,7 +1876,7 @@ header button {
 /* ডেক্সটপের জন্য ৪ কলাম (মোবাইলের বাইরে) */
 @media (min-width: 768px) {
     #admission-main-menu .grid,
-    #acct-main-menu .grid,
+    #acct-main-menu > .grid,
     #tab-teachers .grid,
     #tab-students .grid,
     #tab-asbaq .grid,
@@ -3691,6 +3691,22 @@ header button {
                 <i class="fa-solid fa-users text-2xl md:text-3xl opacity-95"></i>
                 <span class="text-xs md:text-sm font-bold text-center leading-tight">সকল শিক্ষার্থী</span>
             </button>
+            <!-- এতিম শিক্ষার্থী -->
+            <button onclick="switchStudentSub('orphan')" id="student-sub-btn-orphan"
+                class="student-sub-btn group rounded-xl p-4 shadow-md hover:shadow-lg transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-2 min-h-[100px]">
+                <div class="w-14 h-14 bg-gradient-to-br from-rose-500 to-rose-700 rounded-2xl flex items-center justify-center text-white shadow-sm flex-shrink-0">
+                    <i class="fa-solid fa-hand-holding-heart text-2xl md:text-3xl"></i>
+                </div>
+                <span class="text-xs md:text-sm font-bold text-center leading-tight text-slate-800">এতিম</span>
+            </button>
+            <!-- VIP শিক্ষার্থী -->
+            <button onclick="switchStudentSub('vip')" id="student-sub-btn-vip"
+                class="student-sub-btn group rounded-xl p-4 shadow-md hover:shadow-lg transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-2 min-h-[100px]">
+                <div class="w-14 h-14 bg-gradient-to-br from-amber-500 to-amber-700 rounded-2xl flex items-center justify-center text-white shadow-sm flex-shrink-0">
+                    <i class="fa-solid fa-crown text-2xl md:text-3xl"></i>
+                </div>
+                <span class="text-xs md:text-sm font-bold text-center leading-tight text-slate-800">VIP</span>
+            </button>
             <button onclick="switchStudentSub('farewell')" id="student-sub-btn-farewell"
                     class="student-sub-btn group  rounded-xl p-4 shadow-md hover:shadow-lg transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-2 min-h-[100px]">
                 <i class="fa-solid fa-door-open text-2xl md:text-3xl opacity-95"></i>
@@ -5337,6 +5353,20 @@ header button {
                 <span class="text-sm md:text-base font-bold leading-tight text-center">হল ম্যানেজমেন্ট</span>
             </button>
 
+            <!-- ৬. নেগরান নির্ধারণ -->
+            <button onclick="switchExamSub('invigilation'); setTimeout(initInvigilationSelectors, 300)"
+                    id="exam-sub-btn-invigilation"
+                    class="exam-sub-btn group bg-white border border-slate-200 rounded-xl p-5 md:p-7 shadow-md hover:shadow-xl transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-3 min-h-[130px] md:min-h-[160px]">
+
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-400 to-amber-600 flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-user-shield text-white text-2xl"></i>
+                </div>
+
+                <span class="text-sm md:text-base font-bold leading-tight text-center text-slate-800">
+                    নেগরান নির্ধারণ
+                </span>
+            </button>
+
             <!-- ৬. ফলাফল -->
             <button onclick="switchExamSub('results')" id="exam-sub-btn-results"
                     class="exam-sub-btn group  rounded-2xl p-5 md:p-7 shadow-md hover:shadow-xl transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-3 min-h-[130px] md:min-h-[160px]">
@@ -5354,40 +5384,40 @@ header button {
         </div>
     </div>
 
+
+    <!-- ★ Back + Home নেভিগেশন (sticky) -->
+    <div id="qm-question-maker-nav" class="hidden sticky top-16 md:top-20 z-40 flex justify-start gap-2 flex-wrap mb-3 no-print">
+        <button onclick="closeExamSub()" class="flex items-center gap-2 px-4 py-2 bg-white hover:bg-orange-50 border-2 border-orange-600 text-orange-800 hover:text-orange-900 rounded-lg shadow-md hover:shadow-lg transition-all font-bold text-sm">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>পরীক্ষা মেনু</span>
+        </button>
+        <button onclick="switchTab('home')" class="flex items-center gap-2 px-4 py-2 bg-white hover:bg-emerald-50 border-2 border-emerald-600 text-emerald-800 hover:text-emerald-900 rounded-lg shadow-md hover:shadow-lg transition-all font-bold text-sm">
+            <i class="fa-solid fa-house"></i>
+            <span>হোম</span>
+        </button>
+    </div>
+    <!-- ★★★ Common Subject Selector Bar — Back/Home এর নিচে ★★★ -->
+    <div id="qm-common-subject-bar" class="hidden bg-white rounded-xl shadow-sm border-2 border-orange-300 p-3 no-print sticky top-28 md:top-32 z-30 mb-3">
+        <div class="flex items-center gap-2 flex-wrap">
+            <label class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <i class="fa-solid fa-book-open text-orange-600"></i>
+                <span>বিষয় নির্বাচন:</span>
+            </label>
+            <select id="qm-subject-selector" onchange="switchQmSubject(this.value)" class="rounded-lg border-slate-300 border p-2 text-sm font-medium bg-white flex-1 min-w-[160px]">
+                <option value="arabic" selected>🕌 আরবি</option>
+                <option value="bangla">🇧🇩 বাংলা</option>
+                <option value="english">🇬🇧 ইংরেজি</option>
+                <option value="math">🔢 গণিত</option>
+            </select>
+            <span class="text-[10px] text-slate-500 hidden md:inline">
+                <i class="fa-solid fa-info-circle"></i> বিষয় বদলালে আগের ডাটা মুছে যাবে
+            </span>
+        </div>
+    </div>
+    
     <!-- ═══════════════════ আরবি প্রশ্ন মেকার ═══════════════════ -->
     <div id="exam-view-question-maker" class="exam-view hidden">
         
-            <!-- ★ Back + Home নেভিগেশন (sticky) -->
-            <div class="sticky top-16 md:top-20 z-40 flex justify-start gap-2 flex-wrap mb-3 no-print">
-                <button onclick="closeExamSub()" class="flex items-center gap-2 px-4 py-2 bg-white hover:bg-orange-50 border-2 border-orange-600 text-orange-800 hover:text-orange-900 rounded-lg shadow-md hover:shadow-lg transition-all font-bold text-sm">
-                    <i class="fa-solid fa-arrow-left"></i>
-                    <span>পরীক্ষা মেনু</span>
-                </button>
-                <button onclick="switchTab('home')" class="flex items-center gap-2 px-4 py-2 bg-white hover:bg-emerald-50 border-2 border-emerald-600 text-emerald-800 hover:text-emerald-900 rounded-lg shadow-md hover:shadow-lg transition-all font-bold text-sm">
-                    <i class="fa-solid fa-house"></i>
-                    <span>হোম</span>
-                </button>
-            </div>
-
-            <!-- ★★★ Common Subject Selector Bar — Back/Home এর নিচে ★★★ -->
-            <div id="qm-common-subject-bar" class="hidden bg-white rounded-xl shadow-sm border-2 border-orange-300 p-3 no-print sticky top-28 md:top-32 z-30 mb-3">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <label class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                        <i class="fa-solid fa-book-open text-orange-600"></i>
-                        <span>বিষয় নির্বাচন:</span>
-                    </label>
-                    <select id="qm-subject-selector" onchange="switchQmSubject(this.value)" class="rounded-lg border-slate-300 border p-2 text-sm font-medium bg-white flex-1 min-w-[160px]">
-                        <option value="arabic" selected>🕌 আরবি</option>
-                        <option value="bangla">🇧🇩 বাংলা</option>
-                        <option value="english">🇬🇧 ইংরেজি</option>
-                        <option value="math">🔢 গণিত</option>
-                    </select>
-                    <span class="text-[10px] text-slate-500 hidden md:inline">
-                        <i class="fa-solid fa-info-circle"></i> বিষয় বদলালে আগের ডাটা মুছে যাবে
-                    </span>
-                </div>
-            </div>
-
             <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 md:p-6">
                 
                 <!-- ★ হেডার -->
@@ -5564,18 +5594,6 @@ header button {
     <!-- ★★★ বাংলা প্রশ্ন মেকার ★★★                                       -->
     <!-- ═══════════════════════════════════════════════════════════════ -->
     <div id="exam-view-bangla-qm" class="exam-view hidden">
-        
-        <!-- ★ Back + Home নেভিগেশন (sticky) -->
-        <div class="sticky top-16 md:top-20 z-30 flex justify-start gap-2 flex-wrap mb-3 no-print">
-            <button onclick="closeExamSub()" class="flex items-center gap-2 px-4 py-2 bg-white hover:bg-orange-50 border-2 border-orange-600 text-orange-800 hover:text-orange-900 rounded-lg shadow-md hover:shadow-lg transition-all font-bold text-sm">
-                <i class="fa-solid fa-arrow-left"></i>
-                <span>পরীক্ষা মেনু</span>
-            </button>
-            <button onclick="switchTab('home')" class="flex items-center gap-2 px-4 py-2 bg-white hover:bg-emerald-50 border-2 border-emerald-600 text-emerald-800 hover:text-emerald-900 rounded-lg shadow-md hover:shadow-lg transition-all font-bold text-sm">
-                <i class="fa-solid fa-house"></i>
-                <span>হোম</span>
-            </button>
-        </div>
 
         <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 md:p-6">
             
@@ -5730,18 +5748,6 @@ header button {
     <!-- ═══════════════════════════════════════════════════════════════ -->
     <div id="exam-view-english-qm" class="exam-view hidden">
         
-        <!-- ★ Back + Home নেভিগেশন (sticky) -->
-        <div class="sticky top-16 md:top-20 z-30 flex justify-start gap-2 flex-wrap mb-3 no-print">
-            <button onclick="closeExamSub()" class="flex items-center gap-2 px-4 py-2 bg-white hover:bg-orange-50 border-2 border-orange-600 text-orange-800 hover:text-orange-900 rounded-lg shadow-md hover:shadow-lg transition-all font-bold text-sm">
-                <i class="fa-solid fa-arrow-left"></i>
-                <span>পরীক্ষা মেনু</span>
-            </button>
-            <button onclick="switchTab('home')" class="flex items-center gap-2 px-4 py-2 bg-white hover:bg-emerald-50 border-2 border-emerald-600 text-emerald-800 hover:text-emerald-900 rounded-lg shadow-md hover:shadow-lg transition-all font-bold text-sm">
-                <i class="fa-solid fa-house"></i>
-                <span>হোম</span>
-            </button>
-        </div>
-
         <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 md:p-6">
             
             <!-- ★ হেডার -->
@@ -5902,18 +5908,6 @@ header button {
     <!-- ═══════════════════════════════════════════════════════════════ -->
     <div id="exam-view-math-qm" class="exam-view hidden">
         
-        <!-- ★ Back + Home নেভিগেশন (sticky) -->
-        <div class="sticky top-16 md:top-20 z-30 flex justify-start gap-2 flex-wrap mb-3 no-print">
-            <button onclick="closeExamSub()" class="flex items-center gap-2 px-4 py-2 bg-white hover:bg-orange-50 border-2 border-orange-600 text-orange-800 hover:text-orange-900 rounded-lg shadow-md hover:shadow-lg transition-all font-bold text-sm">
-                <i class="fa-solid fa-arrow-left"></i>
-                <span>পরীক্ষা মেনু</span>
-            </button>
-            <button onclick="switchTab('home')" class="flex items-center gap-2 px-4 py-2 bg-white hover:bg-emerald-50 border-2 border-emerald-600 text-emerald-800 hover:text-emerald-900 rounded-lg shadow-md hover:shadow-lg transition-all font-bold text-sm">
-                <i class="fa-solid fa-house"></i>
-                <span>হোম</span>
-            </button>
-        </div>
-
         <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 md:p-6">
             
             <!-- ★ হেডার -->
@@ -6700,6 +6694,90 @@ header button {
             </div>
         </div>
     </div>
+
+        <!-- ★★★ নেগরান নির্ধারণ পেজ ★★★ -->
+        <div id="exam-view-invigilation" class="exam-view hidden">
+
+            <!-- শিরোনাম -->
+            <div class="bg-white rounded-xl shadow-sm border border-emerald-200 p-4 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg md:text-xl font-bold text-emerald-900">নেগরান নির্ধারণ</h2>
+                        <p class="text-xs text-slate-500">পরীক্ষার হলভিত্তিক শিক্ষক দায়িত্ব বণ্টন</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- নির্বাচন -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">শিক্ষাবর্ষ</label>
+                        <select id="inv-year" onchange="loadInvigilationTerms()"
+                                class="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white">
+                            <option value="">-- শিক্ষাবর্ষ নির্বাচন --</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">সাময়িক</label>
+                        <select id="inv-term" onchange="loadInvigilationDepartments()"
+                                class="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white">
+                            <option value="">-- সাময়িক নির্বাচন --</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">বিভাগ</label>
+                        <select id="inv-dept" onchange="loadInvigilationRoutine()"
+                                class="w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white">
+                            <option value="">-- বিভাগ নির্বাচন --</option>
+                        </select>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- রুটিন -->
+            <div id="inv-routine-area"
+                 class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4">
+
+                <div class="text-center py-12 text-slate-400">
+                    <i class="fa-solid fa-calendar-days text-4xl mb-3"></i>
+                    <p class="font-bold">শিক্ষাবর্ষ, সাময়িক ও বিভাগ নির্বাচন করুন</p>
+                    <p class="text-xs mt-1">নির্বাচিত পরীক্ষার রুটিন এখানে দেখা যাবে</p>
+                </div>
+
+            </div>
+
+            <!-- নেগরানির দায়িত্ব সেভ বাটন -->
+            <div id="inv-save-area" class="mt-6 flex justify-center hidden">
+                <button
+                    type="button"
+                    onclick="saveInvigilationPlan()"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center gap-2">
+
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    নেগরানির দায়িত্ব সেভ করুন
+                </button>
+            </div>
+
+            <!-- শিক্ষকভিত্তিক সামারি -->
+            <div id="inv-summary-area"
+                 class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4 hidden">
+                <h3 class="font-bold text-slate-800 mb-3">
+                    <i class="fa-solid fa-chart-column text-emerald-600 mr-1"></i>
+                    শিক্ষকদের নেগরানির সামারি
+                </h3>
+                <div id="inv-summary-content"></div>
+            </div>
+
+        </div>
+
         <!-- Results View -->
         <div id="exam-view-results" class="exam-view hidden">
             
@@ -29410,7 +29488,15 @@ window.switchExamSub = function(sub) {
     if (activeBtn) {
         activeBtn.classList.add('ring-4', 'ring-offset-2', 'ring-orange-400');
     }
-    
+    // প্রশ্ন মেকারের Back + Home বাটন শুধু প্রশ্ন মেকারে দেখাবে
+    const qmNav = document.getElementById('qm-question-maker-nav');
+    if (qmNav) {
+        if (sub === 'question-maker') {
+            qmNav.classList.remove('hidden');
+        } else {
+            qmNav.classList.add('hidden');
+        }
+    }   
     // ★★★ ৫) Subject bar শুধু প্রশ্ন মেকারে দেখাব ★★★
     const subjectBar = document.getElementById('qm-common-subject-bar');
     if (subjectBar) {
@@ -29455,7 +29541,8 @@ window.closeExamSub = function() {
     document.querySelectorAll('.exam-sub-btn').forEach(b => {
         b.classList.remove('ring-4', 'ring-offset-2', 'ring-orange-400', 'scale-95');
     });
-    
+    const qmNav = document.getElementById('qm-question-maker-nav');
+    if (qmNav) qmNav.classList.add('hidden');
     // ★★★ ৩) Subject bar লুকাই ★★★
     const subjectBar = document.getElementById('qm-common-subject-bar');
     if (subjectBar) subjectBar.classList.add('hidden');
@@ -29545,7 +29632,7 @@ function renderTeacherDetailContent() {
     let tableRows = '';
 
     if (list.length === 0) {
-        tableRows = `<tr><td colspan="8" class="p-10 text-center text-slate-400"><i class="fa-solid fa-user-slash text-4xl mb-2"></i><p class="font-bold text-slate-600">এই বিভাগে কোনো শিক্ষক নেই</p></td></tr>`;
+        tableRows = `<tr><td colspan="7" class="p-10 text-center text-slate-400"><i class="fa-solid fa-user-slash text-4xl mb-2"></i><p class="font-bold text-slate-600">এই বিভাগে কোনো শিক্ষক নেই</p></td></tr>`;
     } else {
         list.forEach((t, i) => {
             const mobile = (t.mobile || '-').split(',').map(m => m.trim()).filter(Boolean);
@@ -29557,11 +29644,6 @@ function renderTeacherDetailContent() {
                 remarkHTML = `<span class="badge bg-amber-100 text-amber-800 text-[10px] border border-amber-300">${t.remark.type}</span>`;
             }
 
-            // ★ মন্তব্য বাটন (এডমিনের জন্য)
-            const actionBtn = (currentUserData?.role === 'admin') 
-                ? `<button onclick="openTeacherRemarkModal('${t.name.replace(/'/g, "\\'")}')" class="text-amber-600 hover:text-amber-800 p-1" title="মন্তব্য যোগ করুন"><i class="fa-solid fa-comment-dots"></i></button>`
-                : '';
-
             tableRows += `
                 <tr class="border-b hover:bg-slate-50 transition">
                     <td class="p-3 text-xs text-center font-bold text-slate-500">${i + 1}</td>
@@ -29571,7 +29653,6 @@ function renderTeacherDetailContent() {
                     <td class="p-3 text-xs text-slate-700">${t.joinDate || '-'}</td>
                     <td class="p-3 text-xs font-mono text-slate-700 leading-snug">${mobileHTML}</td>
                     <td class="p-3 text-xs text-center cursor-pointer" onclick="openTeacherRemarkModal('${t.name.replace(/'/g, "\\'")}')">${remarkHTML}</td>
-                    <td class="p-3 text-center">${actionBtn}</td>
                 </tr>`;
         });
     }
@@ -29596,7 +29677,6 @@ function renderTeacherDetailContent() {
                             <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300">যোগদান</th>
                             <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300">মোবাইল</th>
                             <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300 text-center">মন্তব্য</th>
-                            <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300 text-center w-12">অ্যাকশন</th>
                         </tr>
                     </thead>
                     <tbody>${tableRows}</tbody>
@@ -29606,6 +29686,159 @@ function renderTeacherDetailContent() {
     `;
 }
 
+
+// ═══════════════════════════════════════════════════════
+// শিক্ষক ও গার্ডিয়ান লগইন ইতিহাস ডিলিট ব্যবস্থা
+// ═══════════════════════════════════════════════════════
+
+window.deleteLoginHistory = async function(
+    collectionName,
+    mode,
+    startId,
+    endId,
+    refreshFunction,
+    containerId
+) {
+    try {
+        const {
+            collection,
+            getDocs,
+            deleteDoc,
+            doc
+        } = window.fbFuncs;
+
+        let startDate = null;
+        let endDate = null;
+
+        if (mode === 'range') {
+
+            const startValue = document.getElementById(startId)?.value;
+            const endValue = document.getElementById(endId)?.value;
+
+            if (!startValue) {
+                showToast('শুরুর তারিখ নির্বাচন করুন', 'warning');
+                return;
+            }
+
+            // শেষের তারিখ না দিলে একদিন ধরা হবে
+            const finalEndValue = endValue || startValue;
+
+            const parseDate = value => {
+                const [y, m, d] = value.split('-').map(Number);
+                return new Date(y, m - 1, d);
+            };
+
+            startDate = parseDate(startValue);
+            endDate = parseDate(finalEndValue);
+
+            if (
+                isNaN(startDate.getTime()) ||
+                isNaN(endDate.getTime()) ||
+                startDate > endDate
+            ) {
+                showToast('তারিখ সঠিকভাবে নির্বাচন করুন', 'warning');
+                return;
+            }
+
+            // শেষ দিনের সম্পূর্ণ সময় অন্তর্ভুক্ত
+            endDate.setHours(23, 59, 59, 999);
+        }
+
+        const snap = await getDocs(
+            collection(window.fbDB, collectionName)
+        );
+
+        const targets = [];
+
+        snap.forEach(item => {
+
+            const data = item.data();
+            const timestamp = collectionName === 'teacherLoginEvents'
+                ? data.loginAt
+                : data.loginAt;
+
+            if (mode === 'all') {
+                targets.push(item.id);
+                return;
+            }
+
+            if (!timestamp?.seconds) return;
+
+            const loginTime = timestamp.seconds * 1000;
+
+            if (
+                loginTime >= startDate.getTime() &&
+                loginTime <= endDate.getTime()
+            ) {
+                targets.push(item.id);
+            }
+
+        });
+
+        if (targets.length === 0) {
+            showToast('মুছে ফেলার মতো কোনো ইতিহাস পাওয়া যায়নি', 'info');
+            return;
+        }
+
+        const dateText = mode === 'all'
+            ? 'সব লগইন ইতিহাস'
+            : `${startDate.toLocaleDateString('bn-BD')} থেকে ${endDate.toLocaleDateString('bn-BD')} পর্যন্ত`;
+
+        const confirmed = confirm(
+            `${dateText}\n\nমোট ${targets.length}টি রেকর্ড পাওয়া গেছে।\n\nআপনি কি নিশ্চিতভাবে এগুলো মুছে ফেলতে চান?`
+        );
+
+        if (!confirmed) return;
+
+        // Firestore থেকে সর্বোচ্চ ৪০০টি করে মুছে ফেলা
+        for (let i = 0; i < targets.length; i += 400) {
+
+            const batchIds = targets.slice(i, i + 400);
+
+            await Promise.all(
+                batchIds.map(id =>
+                    deleteDoc(
+                        doc(window.fbDB, collectionName, id)
+                    )
+                )
+            );
+
+        }
+
+        showToast(
+            `সফলভাবে ${targets.length}টি লগইন ইতিহাস মুছে ফেলা হয়েছে`,
+            'success'
+        );
+
+        // তারিখ ইনপুট পরিষ্কার
+        if (startId) {
+            const el = document.getElementById(startId);
+            if (el) el.value = '';
+        }
+
+        if (endId) {
+            const el = document.getElementById(endId);
+            if (el) el.value = '';
+        }
+
+        // পেইজ রিফ্রেশ
+        if (typeof window[refreshFunction] === 'function') {
+            window[refreshFunction](
+                document.getElementById(containerId)
+            );
+        }
+
+    } catch (error) {
+
+        console.error('Login history delete error:', error);
+
+        showToast(
+            'ইতিহাস মুছে ফেলা যায়নি: ' + (error.message || error),
+            'error'
+        );
+
+    }
+};
 
 // ================================================
 // শিক্ষক লগইন তথ্য — Admin Page
@@ -29988,6 +30221,74 @@ window.renderTeacherLoginInfoPage = async function(container) {
                     </table>
 
                 </div>
+            </div>
+
+            <!-- লগইন ইতিহাস মুছে ফেলার প্যানেল -->
+            <div class="bg-rose-50 border border-rose-200 rounded-xl p-4 mb-4">
+
+                <h4 class="font-bold text-rose-800 text-sm mb-3">
+                    <i class="fa-solid fa-trash-can"></i>
+                    লগইন ইতিহাস মুছে ফেলুন
+                </h4>
+
+                <div class="flex flex-wrap items-end gap-3">
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">
+                            শুরুর তারিখ
+                        </label>
+                        <input type="date"
+                            id="teacher-history-start"
+                            class="border border-slate-300 rounded-lg p-2 text-sm bg-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">
+                            শেষের তারিখ
+                        </label>
+                        <input type="date"
+                            id="teacher-history-end"
+                            class="border border-slate-300 rounded-lg p-2 text-sm bg-white">
+                    </div>
+
+                    <button
+                        onclick="deleteLoginHistory(
+                            'teacherLoginEvents',
+                            'range',
+                            'teacher-history-start',
+                            'teacher-history-end',
+                            'renderTeacherLoginInfoPage',
+                            'teacher-detail-content'
+                        )"
+                        class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold">
+
+                        <i class="fa-solid fa-calendar-xmark"></i>
+                        নির্বাচিত দিনের ইতিহাস ডিলিট
+
+                    </button>
+
+                    <button
+                        onclick="deleteLoginHistory(
+                            'teacherLoginEvents',
+                            'all',
+                            null,
+                            null,
+                            'renderTeacherLoginInfoPage',
+                            'teacher-detail-content'
+                        )"
+                        class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold">
+
+                        <i class="fa-solid fa-trash"></i>
+                        সব ইতিহাস ডিলিট
+
+                    </button>
+
+                </div>
+
+                <p class="text-[11px] text-rose-700 mt-3">
+                    শেষের তারিখ খালি রাখলে শুধু শুরুর তারিখের ইতিহাস মুছে যাবে।
+                </p>
+
             </div>
 
             <!-- লগইন ইতিহাস -->
@@ -30429,6 +30730,7 @@ async function loadStudentsFromFirestore() {
                             academicYear: fd.academicYear || form.academicYear || '',
                             name: fd.name,
                             guardian: fd.guardianName || fd.fatherName,
+                            fatherName: fd.fatherName || '',
                             studentId: fd.studentId,
                             dob: fd.dob,
                             mobile1: fd.mobile1,
@@ -30569,15 +30871,33 @@ function canTeacherSeeClass(deptKey, className) {
 
 let _currentStudentSub = '';
 
-window.switchStudentSub = function(sub) {
+window.switchStudentSub = function(sub, restoreClass = '') {
     _currentStudentSub = sub;
-    _currentStudentClass = ''; // ★ নতুন: জামাত/গ্রুপ সিলেক্ট রিসেট
-    _allStudentsFilter = { dept: '', jela: '', thana: '', search: '' }; // ★ নতুন: ফিল্টার রিসেট
-    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+
+    // রিলোডের সময় আগের জামাত দেওয়া থাকলে সেটি রাখবে
+    _currentStudentClass = restoreClass || '';
+
+    _allStudentsFilter = {
+        dept: '',
+        jela: '',
+        thana: '',
+        search: ''
+    };
+
+    document.querySelectorAll('.tab-content').forEach(el => {
+        el.classList.add('hidden');
+    });
+
     const target = document.getElementById('tab-student-detail');
-    if (target) target.classList.remove('hidden');
+
+    if (target) {
+        target.classList.remove('hidden');
+    }
+
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    renderStudentDetailContent();
+
+    // ডাটা লোড ও পেইজ রেন্ডার শেষ হওয়া পর্যন্ত Promise ফেরত দেবে
+    return renderStudentDetailContent();
 };
 
 window.backToStudentMenu = function() {
@@ -31168,10 +31488,171 @@ function extractThana(address) {
 }
 
 
+// ═══════════════════════════════════════════════════════════
+// ★★★ এতিম ও VIP শিক্ষার্থী তালিকা ★★★
+// ═══════════════════════════════════════════════════════════
+
+// শিক্ষক হলে শুধু নিজের নির্ধারিত জামাতের শিক্ষার্থী
+function getStudentSpecialBaseList() {
+    let list = studentsCache || [];
+
+    if (currentUserData?.role === 'teacher') {
+        const allowed = getTeacherAllowedClasses() || [];
+        list = list.filter(s =>
+            allowed.includes(s.dept + '::' + s.className)
+        );
+    }
+
+    return list;
+}
+
+// ★ এতিম শিক্ষার্থী
+function renderOrphanStudentView(container, info) {
+
+    const baseList = getStudentSpecialBaseList();
+
+    const filtered = baseList.filter(s => {
+
+        // ভর্তি ফরমে আলাদা পিতার নাম আছে
+        // ম্যানুয়াল শিক্ষার্থীর ক্ষেত্রে guardian fallback
+        const father = String(
+            s.fatherName || s.guardian || ''
+        ).trim();
+
+        // মৃত / মারহুম / মরহুম লেখা থাকলে এতিম
+        return /মৃত|মারহুম|মরহুম/i.test(father);
+    });
+
+    const tableHTML = buildStudentTableHTML(filtered, {
+        deptKey: 'all',
+        className: 'orphan',
+        titlePrefix: info.bn,
+        showClass: true,
+        filterAcademicYear: true
+    });
+
+    container.innerHTML = `
+        <div class="space-y-4">
+
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+
+                <div class="flex items-center gap-3">
+
+                    <i class="fa-solid fa-hand-holding-heart text-3xl text-amber-600"></i>
+
+                    <div>
+                        <h3 class="font-bold text-amber-900 text-sm">
+                            এতিম শিক্ষার্থীদের তালিকা
+                        </h3>
+
+                        <p class="text-xs text-amber-700 mt-1">
+                            পিতার নামের মধ্যে মৃত / মারহুম / মরহুম লেখা আছে
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="mt-3 text-sm font-bold text-amber-900">
+                    মোট এতিম শিক্ষার্থী: ${filtered.length} জন
+                </div>
+
+            </div>
+
+            <div id="student-table-wrap">
+                ${tableHTML}
+            </div>
+
+        </div>
+    `;
+}
+
+
+// ★ VIP শিক্ষার্থী
+function renderVIPStudentView(container, info) {
+
+    const baseList = getStudentSpecialBaseList();
+
+    const filtered = baseList.filter(s => {
+
+        // শুধু ভর্তি ফরম থেকে আসা শিক্ষার্থী
+        if (s.source !== 'admission') return false;
+
+        // সংশ্লিষ্ট বিভাগ ও জামাতের নির্ধারিত পূর্ণ ফি
+        if (typeof getClassFeeStructure !== 'function') return false;
+
+        const fee = getClassFeeStructure(
+            s.dept,
+            s.className
+        );
+
+        if (!fee) return false;
+
+        // নির্ধারিত পূর্ণ মাসিক খোরাকী
+        const fullFood = Number(fee.monthlyFood) || 0;
+
+        // নির্ধারিত পূর্ণ মাসিক বেতন
+        const fullSalary = Number(fee.monthlyFee) || 0;
+
+        // ভর্তি ফরমে অভিভাবকের প্রতিশ্রুত অঙ্ক
+        const promisedFood = Number(s.monthlyFood) || 0;
+        const promisedSalary = Number(s.monthlySalary) || 0;
+
+        // পূর্ণ ফি নির্ধারিত না থাকলে VIP নয়
+        if (fullFood <= 0 || fullSalary <= 0) return false;
+
+        // খোরাকী ও বেতন দুটোই পূর্ণ হতে হবে
+        return (
+            promisedFood >= fullFood &&
+            promisedSalary >= fullSalary
+        );
+    });
+
+    const tableHTML = buildStudentTableHTML(filtered, {
+        deptKey: 'all',
+        className: 'vip',
+        titlePrefix: info.bn,
+        showClass: true,
+        filterAcademicYear: true
+    });
+
+    container.innerHTML = `
+        <div class="space-y-4">
+
+            <div class="bg-yellow-50 border border-yellow-300 rounded-xl p-4">
+
+                <div class="flex items-center gap-3">
+
+                    <i class="fa-solid fa-crown text-3xl text-yellow-600"></i>
+
+                    <div>
+                        <h3 class="font-bold text-yellow-900 text-sm">
+                            VIP শিক্ষার্থীদের তালিকা
+                        </h3>
+
+                        <p class="text-xs text-yellow-800 mt-1">
+                            ভর্তির সময় পূর্ণ মাসিক খোরাকী ও বেতন দেওয়ার প্রতিশ্রুতি রয়েছে
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="mt-3 text-sm font-bold text-yellow-900">
+                    মোট VIP শিক্ষার্থী: ${filtered.length} জন
+                </div>
+
+            </div>
+
+            <div id="student-table-wrap">
+                ${tableHTML}
+            </div>
+
+        </div>
+    `;
+}
+
 // ═══════════════════════════════════════════════════════════════
 // ★★★ শিক্ষার্থী — বিদায় / অভিযুক্ত ভিউ (remark filter) ★★★
 // ═══════════════════════════════════════════════════════════════
-
 function renderStudentRemarkView(container, info, remarkTypes) {
     // ★ শিক্ষক হলে শুধু তার assigned জামাতের ছাত্র দেখাবে
     let baseList = studentsCache;
@@ -31689,6 +32170,8 @@ async function renderStudentDetailContent() {
         noorani:   { bn: 'নূরানী-নাযেরা বিভাগ',               icon: 'fa-book-quran',  color: 'amber'   },
         non_res:   { bn: 'অনাবাসিক বিভাগ',                   icon: 'fa-school',      color: 'teal'    },
         all:       { bn: 'সকল শিক্ষার্থী',                    icon: 'fa-users',       color: 'blue'    },
+        orphan:    { bn: 'এতিম শিক্ষার্থী',                    icon: 'fa-hand-holding-heart', color: 'amber' },
+        vip:       { bn: 'VIP শিক্ষার্থী',                      icon: 'fa-crown',      color: 'yellow' },
         farewell:  { bn: 'বিদায় শিক্ষার্থী',                   icon: 'fa-door-open',   color: 'slate'   },
         accused:   { bn: 'অভিযুক্ত শিক্ষার্থী',                 icon: 'fa-gavel',       color: 'red'     },
         idcard:    { bn: 'শিক্ষার্থী কার্ড',                icon: 'fa-address-card', color: 'pink'    }
@@ -31712,6 +32195,16 @@ async function renderStudentDetailContent() {
     // ★★★ সকল শিক্ষার্থী — ফিল্টার সহ ★★★
     if (_currentStudentSub === 'all') {
         return renderStudentAllView(container, info);
+    }
+
+    // ★ এতিম শিক্ষার্থী
+    if (_currentStudentSub === 'orphan') {
+        return renderOrphanStudentView(container, info);
+    }
+
+    // ★ VIP শিক্ষার্থী
+    if (_currentStudentSub === 'vip') {
+        return renderVIPStudentView(container, info);
     }
 
     // ★★★ বিদায় — remark.type === 'বিদায়' ★★★
@@ -31956,7 +32449,10 @@ function switchTab(tabId) {
             
             const mainMenuHomeBtn = document.getElementById('exam-main-menu-home-btn');
             if (mainMenuHomeBtn) mainMenuHomeBtn.classList.remove('hidden');
-            
+
+            const qmNav = document.getElementById('qm-question-maker-nav');
+            if (qmNav) qmNav.classList.add('hidden');
+
             const subjectBar = document.getElementById('qm-common-subject-bar');
             if (subjectBar) subjectBar.classList.add('hidden');
             
@@ -35147,6 +35643,7 @@ window.doLogout = async function() {
     if (!confirm('লগআউট করতে চান?')) return;
     try {
         await window.fbAuth.signOut();
+        localStorage.removeItem('aljamiah_last_open_page_v1');
         console.log('✅ Logged out');
         
         // ★★★ লিসেনার বন্ধ করি ★★★
@@ -35656,8 +36153,39 @@ function showApp() {
         if (typeof updateGlobalYearBar === 'function') updateGlobalYearBar();
     });
 
-    // ★★★ হোম পেইজ দেখাই (ডিফল্ট) ★★★
-    setTimeout(() => switchTab('home'), 100);
+    // ★★★ রিলোডের পর আগের প্রশাসনিক পেইজ খুলবে ★★★
+    setTimeout(() => {
+        let savedPages = {};
+
+        try {
+            savedPages = JSON.parse(
+                localStorage.getItem('aljamiah_last_open_page_v1') || '{}'
+            );
+        } catch (e) {
+            savedPages = {};
+        }
+
+        const savedPage = savedPages.admin;
+        const targetPage = savedPage
+            ? document.getElementById('tab-' + savedPage)
+            : null;
+
+        if (targetPage) {
+            switchTab(savedPage);
+            console.log('✅ আগের পেইজ পুনরুদ্ধার:', savedPage);
+
+            // শিক্ষার্থী বিভাগের আগের অবস্থান পুনরুদ্ধার
+            if (savedPage === 'students' &&
+                typeof window.restoreStudentPosition === 'function') {
+                setTimeout(() => {
+                    window.restoreStudentPosition();
+                }, 800);
+            }
+
+        } else {
+            switchTab('home');
+        }
+    }, 500);
 
     // স্ট্যাটাস বার লোড করি
     setTimeout(() => {
@@ -47703,6 +48231,74 @@ async function renderGuardianLoginInfoPage(container) {
                 </div>
             </div>
 
+            <!-- গার্ডিয়ান লগইন ইতিহাস মুছে ফেলার প্যানেল -->
+            <div class="bg-rose-50 border border-rose-200 rounded-xl p-4 mb-4">
+
+                <h4 class="font-bold text-rose-800 text-sm mb-3">
+                    <i class="fa-solid fa-trash-can"></i>
+                    গার্ডিয়ান লগইন ইতিহাস মুছে ফেলুন
+                </h4>
+
+                <div class="flex flex-wrap items-end gap-3">
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">
+                            শুরুর তারিখ
+                        </label>
+                        <input type="date"
+                            id="guardian-history-start"
+                            class="border border-slate-300 rounded-lg p-2 text-sm bg-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">
+                            শেষের তারিখ
+                        </label>
+                        <input type="date"
+                            id="guardian-history-end"
+                            class="border border-slate-300 rounded-lg p-2 text-sm bg-white">
+                    </div>
+
+                    <button
+                        onclick="deleteLoginHistory(
+                            'guardianLoginEvents',
+                            'range',
+                            'guardian-history-start',
+                            'guardian-history-end',
+                            'renderGuardianLoginInfoPage',
+                            'guardian-detail-content'
+                        )"
+                        class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold">
+
+                        <i class="fa-solid fa-calendar-xmark"></i>
+                        নির্বাচিত দিনের ইতিহাস ডিলিট
+
+                    </button>
+
+                    <button
+                        onclick="deleteLoginHistory(
+                            'guardianLoginEvents',
+                            'all',
+                            null,
+                            null,
+                            'renderGuardianLoginInfoPage',
+                            'guardian-detail-content'
+                        )"
+                        class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold">
+
+                        <i class="fa-solid fa-trash"></i>
+                        সব ইতিহাস ডিলিট
+
+                    </button>
+
+                </div>
+
+                <p class="text-[11px] text-rose-700 mt-3">
+                    শেষের তারিখ খালি রাখলে শুধু শুরুর তারিখের ইতিহাস মুছে যাবে।
+                </p>
+
+            </div>
+
             <!-- পৃথক লগইন ইতিহাস -->
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mt-5">
                 <div class="p-3 bg-blue-50 border-b border-blue-200">
@@ -47755,273 +48351,453 @@ async function renderGuardianLoginInfoPage(container) {
     }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ২. যোগাযোগ পেইজ (SMS/WhatsApp/কলিং লিস্ট/নোটিশ)
-// ═══════════════════════════════════════════════════════════════
-let _commTab = 'sms';
 
-function renderGuardianCommunicationPage(container) {
-    const tabsHTML = `
-        <div class="bg-slate-50 rounded-xl p-3 mb-4">
-            <div class="flex flex-wrap gap-2">
-                <button onclick="_commTab='sms'; renderGuardianPageContent();" 
-                        class="flex-1 md:flex-none px-4 py-2.5 rounded-lg text-sm font-bold transition ${_commTab === 'sms' ? 'bg-blue-700 text-white shadow' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'}">
-                    <i class="fa-solid fa-sms"></i> SMS
-                </button>
-                <button onclick="_commTab='whatsapp'; renderGuardianPageContent();" 
-                        class="flex-1 md:flex-none px-4 py-2.5 rounded-lg text-sm font-bold transition ${_commTab === 'whatsapp' ? 'bg-green-700 text-white shadow' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'}">
-                    <i class="fa-brands fa-whatsapp"></i> WhatsApp
-                </button>
-                <button onclick="_commTab='calling'; renderGuardianPageContent();" 
-                        class="flex-1 md:flex-none px-4 py-2.5 rounded-lg text-sm font-bold transition ${_commTab === 'calling' ? 'bg-violet-700 text-white shadow' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'}">
-                    <i class="fa-solid fa-phone"></i> কলিং লিস্ট
-                </button>
-                <button onclick="_commTab='notice'; renderGuardianPageContent();" 
-                        class="flex-1 md:flex-none px-4 py-2.5 rounded-lg text-sm font-bold transition ${_commTab === 'notice' ? 'bg-amber-700 text-white shadow' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'}">
-                    <i class="fa-solid fa-bullhorn"></i> নোটিশ
-                </button>
-            </div>
-        </div>
-    `;
-    
-    if (_commTab === 'sms') {
-        container.innerHTML = `<h3 class="text-lg font-bold text-slate-800 mb-3"><i class="fa-solid fa-phone text-blue-600"></i> যোগাযোগ — SMS</h3>` + tabsHTML + buildSMSPageHTML();
-    } else if (_commTab === 'whatsapp') {
-        container.innerHTML = `<h3 class="text-lg font-bold text-slate-800 mb-3"><i class="fa-solid fa-phone text-blue-600"></i> যোগাযোগ — WhatsApp</h3>` + tabsHTML + buildWhatsAppPageHTML();
-    } else if (_commTab === 'calling') {
-        container.innerHTML = `<h3 class="text-lg font-bold text-slate-800 mb-3"><i class="fa-solid fa-phone text-blue-600"></i> যোগাযোগ — কলিং লিস্ট</h3>` + tabsHTML + buildCallingListHTML();
-    } else {
-        container.innerHTML = `<h3 class="text-lg font-bold text-slate-800 mb-3"><i class="fa-solid fa-phone text-blue-600"></i> যোগাযোগ — নোটিশ</h3>` + tabsHTML + buildNoticePageHTML();
+// ═══════════════════════════════════════════════════════════
+// ★★★ গার্ডিয়ান ডিরেক্টরি — Guardian Directory ★★★
+// ═══════════════════════════════════════════════════════════
+
+window._guardianDirectoryFilter = window._guardianDirectoryFilter || {
+    year: '',
+    dept: '',
+    className: '',
+    jela: '',
+    thana: '',
+    studentId: ''
+};
+
+// ফোন নম্বরকে আন্তর্জাতিক ব্যবহারের উপযোগী করা
+function guardianDirectoryPhone(phone) {
+    if (!phone) return '';
+
+    let num = String(phone)
+        .replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d))
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+        .replace(/[^0-9]/g, '');
+
+    if (num.startsWith('0')) num = '88' + num;
+    else if (num.startsWith('1')) num = '880' + num;
+
+    return num;
+}
+
+// ফিল্টার পরিবর্তন
+window.guardianDirectorySetFilter = function(key, value) {
+    const f = window._guardianDirectoryFilter;
+
+    f[key] = value;
+
+    if (key === 'dept') {
+        f.className = '';
     }
-}
 
-// ═══ SMS পেইজ ═══
-function buildSMSPageHTML() {
-    const classes = [];
-    Object.keys(configData?.classes || {}).forEach(dept => {
-        (configData.classes[dept] || []).forEach(c => classes.push({ dept, className: c }));
-    });
-    
-    return `
-        <div class="bg-white rounded-xl border border-slate-200 p-4">
-            <h4 class="text-sm font-bold mb-3"><i class="fa-solid fa-sms text-blue-600"></i> SMS পাঠান</h4>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
-                <div>
-                    <label class="text-xs font-bold text-slate-700 block mb-1">কোন জামাতে পাঠাবেন?</label>
-                    <select id="sms-class-filter" class="w-full rounded border border-slate-300 p-2 text-sm">
-                        <option value="">সব জামাত</option>
-                        ${classes.map(c => `<option value="${c.dept}::${c.className}">${c.className}</option>`).join('')}
-                    </select>
-                </div>
-                <div class="md:col-span-2">
-                    <label class="text-xs font-bold text-slate-700 block mb-1">মেসেজ</label>
-                    <textarea id="sms-message" rows="3" class="w-full rounded border border-slate-300 p-2 text-sm" placeholder="যেমন: প্রিয় অভিভাবক, আপনার সন্তানের এই মাসের ফি বাকি আছে।"></textarea>
-                </div>
-            </div>
-            <div class="flex gap-2">
-                <button onclick="sendBulkSMS()" class="px-4 py-2 bg-blue-700 text-white text-sm font-bold rounded"><i class="fa-solid fa-paper-plane"></i> SMS পাঠান</button>
-                <button onclick="copySMSNumbers()" class="px-4 py-2 bg-slate-200 text-slate-700 text-sm font-bold rounded"><i class="fa-solid fa-copy"></i> নম্বর কপি</button>
-            </div>
-            <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mt-3">
-                <p class="text-xs text-blue-900"><i class="fa-solid fa-info-circle"></i> SMS পাঠানোর জন্য দেশীয় SMS গেটওয়ে ইন্টিগ্রেশন প্রয়োজন। নম্বর কপি করে SMS অ্যাপে পাঠাতে পারেন।</p>
-            </div>
-        </div>
-    `;
-}
+    if (key === 'jela') {
+        f.thana = '';
+    }
 
-// ═══ WhatsApp পেইজ ═══
-function buildWhatsAppPageHTML() {
-    return `
-        <div class="bg-white rounded-xl border border-slate-200 p-4">
-            <h4 class="text-sm font-bold mb-3"><i class="fa-brands fa-whatsapp text-green-600"></i> WhatsApp মেসেজ</h4>
-            <p class="text-xs text-slate-600 mb-3">এক ক্লিকে অভিভাবকের WhatsApp-এ মেসেজ খুলবে।</p>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-                <div>
-                    <label class="text-xs font-bold text-slate-700 block mb-1">টাইপ</label>
-                    <select id="wa-type" class="w-full rounded border border-slate-300 p-2 text-sm">
-                        <option value="fee">বকেয়া ফি</option>
-                        <option value="result">ফলাফল</option>
-                        <option value="attendance">উপস্থিতি</option>
-                        <option value="custom">কাস্টম</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="text-xs font-bold text-slate-700 block mb-1">জামাত</label>
-                    <select id="wa-class" class="w-full rounded border border-slate-300 p-2 text-sm">
-                        <option value="">সব জামাত</option>
-                        ${Object.keys(configData?.classes || {}).map(dept => 
-                            (configData.classes[dept] || []).map(c => `<option value="${dept}::${c}">${c}</option>`).join('')
-                        ).join('')}
-                    </select>
-                </div>
-            </div>
-            <div>
-                <label class="text-xs font-bold text-slate-700 block mb-1">মেসেজ</label>
-                <textarea id="wa-message" rows="3" class="w-full rounded border border-slate-300 p-2 text-sm" placeholder="মেসেজ লিখুন..."></textarea>
-            </div>
-            <button onclick="sendBulkWhatsApp()" class="mt-3 px-4 py-2 bg-green-700 text-white text-sm font-bold rounded"><i class="fa-brands fa-whatsapp"></i> WhatsApp পাঠান</button>
-        </div>
-    `;
-}
+    renderGuardianCommunicationPage(
+        document.getElementById('guardian-detail-content')
+    );
+};
 
-// ═══ কলিং লিস্ট ═══
-function buildCallingListHTML() {
-    const filterDept = window._callFilterDept || '';
-    let students = (studentsCache || []).filter(s => {
-        if (['বিদায়', 'বহিষ্কৃত', 'ভর্তির অনুপযুক্ত'].includes((s.remark?.type || '').trim())) return false;
-        if (filterDept && s.dept !== filterDept) return false;
+// ফিল্টার পরিষ্কার
+window.guardianDirectoryReset = function() {
+    window._guardianDirectoryFilter = {
+        year: '',
+        dept: '',
+        className: '',
+        jela: '',
+        thana: '',
+        studentId: ''
+    };
+
+    renderGuardianCommunicationPage(
+        document.getElementById('guardian-detail-content')
+    );
+};
+
+// ডিরেক্টরি Render
+function renderGuardianCommunicationPage(container) {
+
+    if (!container) return;
+
+    const f = window._guardianDirectoryFilter;
+
+    // নিষ্ক্রিয় শিক্ষার্থী বাদ
+    const allStudents = (studentsCache || []).filter(s =>
+        !['বিদায়', 'বহিষ্কৃত', 'ভর্তির অনুপযুক্ত']
+            .includes((s.remark?.type || '').trim())
+    );
+
+    // শিক্ষাবর্ষের তালিকা
+    const years = [...new Set(
+        allStudents.map(s => s.academicYear).filter(Boolean)
+    )].sort().reverse();
+
+    // বিভাগ
+    const departments = configData?.departments || [];
+
+    // শ্রেণি
+    const classes = [...new Set(
+        allStudents
+            .filter(s => !f.dept || s.dept === f.dept)
+            .map(s => s.className)
+            .filter(Boolean)
+    )].sort();
+
+    // জেলা
+    const jelaList = [...new Set(
+        allStudents.map(s => extractJela(s.address)).filter(Boolean)
+    )].sort();
+
+    // থানা
+    const thanaList = [...new Set(
+        allStudents
+            .filter(s => !f.jela || extractJela(s.address) === f.jela)
+            .map(s => extractThana(s.address))
+            .filter(Boolean)
+    )].sort();
+
+    // সব ফিল্টার প্রয়োগ
+    const filtered = allStudents.filter(s => {
+
+        if (f.year && s.academicYear !== f.year) return false;
+
+        if (f.dept && s.dept !== f.dept) return false;
+
+        if (f.className && s.className !== f.className) return false;
+
+        if (f.jela && extractJela(s.address) !== f.jela) return false;
+
+        if (f.thana && extractThana(s.address) !== f.thana) return false;
+
+        if (f.studentId) {
+            const id = String(s.studentId || '').toLowerCase();
+            if (!id.includes(f.studentId.toLowerCase())) return false;
+        }
+
         return true;
     });
-    
-    return `
-        <div class="bg-white rounded-xl border border-slate-200 p-4">
-            <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
-                <h4 class="text-sm font-bold"><i class="fa-solid fa-phone text-violet-600"></i> কলিং লিস্ট</h4>
-                <select onchange="_callFilterDept=this.value; renderGuardianPageContent();" class="rounded border border-slate-300 p-2 text-xs">
-                    <option value="">সব বিভাগ</option>
-                    ${(configData?.departments || []).map(d => `<option value="${d.key}" ${filterDept === d.key ? 'selected' : ''}>${d.name}</option>`).join('')}
-                </select>
+
+    // ফোন নম্বরের বাটন
+    const phoneHTML = (phone, relation) => {
+        if (!phone) return '';
+
+        const safePhone = escapeHtml(phone);
+        const tel = String(phone).replace(/[^0-9+]/g, '');
+        const wa = guardianDirectoryPhone(phone);
+
+        return `
+            <div class="flex items-center gap-2 flex-wrap mt-1">
+                <span class="text-xs text-slate-600">
+                    ${relation}: 
+                </span>
+
+                <a href="tel:${tel}"
+                   class="text-sm font-bold text-blue-700 hover:text-blue-900 font-mono">
+                    ${safePhone}
+                </a>
+
+                <a href="tel:${tel}"
+                   title="কল করুন"
+                   class="w-8 h-8 flex items-center justify-center bg-blue-100 text-blue-700 rounded-lg">
+                    <i class="fa-solid fa-phone"></i>
+                </a>
+
+                <a href="https://wa.me/${wa}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   title="WhatsApp খুলুন"
+                   class="w-8 h-8 flex items-center justify-center bg-green-100 text-green-700 rounded-lg">
+                    <i class="fa-brands fa-whatsapp"></i>
+                </a>
             </div>
-            <div class="overflow-x-auto max-h-[600px]">
-                <table class="w-full text-left border-collapse text-xs">
-                    <thead class="bg-violet-700 text-white sticky top-0">
-                        <tr>
-                            <th class="p-2 text-[10px]">ছাত্র</th>
-                            <th class="p-2 text-[10px]">অভিভাবক</th>
-                            <th class="p-2 text-[10px]">মোবাইল</th>
-                            <th class="p-2 text-[10px]">জামাত</th>
-                            <th class="p-2 text-[10px] text-center">কল</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${students.map(s => `
-                            <tr class="border-b hover:bg-violet-50">
-                                <td class="p-2 font-bold">${s.name}</td>
-                                <td class="p-2">${s.guardian || '-'}</td>
-                                <td class="p-2 font-mono">${s.mobile1 || '-'}</td>
-                                <td class="p-2 font-arabic">${s.className}</td>
-                                <td class="p-2 text-center">
-                                    ${s.mobile1 ? `<a href="tel:${s.mobile1}" class="px-2 py-1 bg-violet-600 text-white text-[10px] font-bold rounded"><i class="fa-solid fa-phone"></i> কল</a>` : '—'}
-                                </td>
-                            </tr>
-                        `).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">কোন ছাত্র নেই</td></tr>'}
-                    </tbody>
-                </table>
+        `;
+    };
+
+    // শিক্ষার্থী কার্ড
+    const cards = filtered.map((s, index) => {
+
+        const deptName =
+            departments.find(d => d.key === s.dept)?.name ||
+            s.dept || '—';
+
+        return `
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md transition">
+
+                <div class="flex items-start justify-between gap-2 mb-3">
+
+                    <div class="min-w-0">
+                        <h4 class="font-bold text-slate-800 text-sm">
+                            ${escapeHtml(s.name || 'নাম নেই')}
+                        </h4>
+
+                        <p class="text-[11px] text-slate-500 mt-1">
+                            অভিভাবক:
+                            ${escapeHtml(s.guardian || s.fatherName || '—')}
+                        </p>
+                    </div>
+
+                    <span class="shrink-0 text-[10px] font-bold bg-sky-100 text-sky-800 px-2 py-1 rounded">
+                        ${index + 1}
+                    </span>
+
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-xs mb-3">
+
+                    <div class="bg-slate-50 p-2 rounded">
+                        <span class="text-slate-500 block">আইডি</span>
+                        <strong class="text-slate-800">
+                            ${escapeHtml(s.studentId || '—')}
+                        </strong>
+                    </div>
+
+                    <div class="bg-slate-50 p-2 rounded">
+                        <span class="text-slate-500 block">শিক্ষাবর্ষ</span>
+                        <strong class="text-slate-800">
+                            ${escapeHtml(s.academicYear || '—')}
+                        </strong>
+                    </div>
+
+                    <div class="bg-slate-50 p-2 rounded">
+                        <span class="text-slate-500 block">বিভাগ</span>
+                        <strong class="text-slate-800">
+                            ${escapeHtml(deptName)}
+                        </strong>
+                    </div>
+
+                    <div class="bg-slate-50 p-2 rounded">
+                        <span class="text-slate-500 block">শ্রেণি</span>
+                        <strong class="text-slate-800">
+                            ${escapeHtml(s.className || '—')}
+                        </strong>
+                    </div>
+
+                </div>
+
+                <div class="border-t border-slate-100 pt-2">
+
+                    <p class="text-xs font-bold text-slate-600 mb-1">
+                        <i class="fa-solid fa-location-dot text-red-500"></i>
+                        ঠিকানা
+                    </p>
+
+                    <p class="text-xs text-slate-700 leading-relaxed">
+                        ${escapeHtml(s.address || 'ঠিকানা পাওয়া যায়নি')}
+                    </p>
+
+                    <p class="text-[11px] text-slate-500 mt-1">
+                        জেলা: ${escapeHtml(extractJela(s.address) || '—')}
+                        &nbsp; | &nbsp;
+                        থানা: ${escapeHtml(extractThana(s.address) || '—')}
+                    </p>
+
+                </div>
+
+                <div class="border-t border-slate-100 mt-3 pt-2">
+
+                    ${phoneHTML(s.mobile1, s.mobile1Relation || 'ফোন-১')}
+
+                    ${phoneHTML(s.mobile2, s.mobile2Relation || 'ফোন-২')}
+
+                    ${!s.mobile1 && !s.mobile2
+                        ? '<p class="text-xs text-red-500">কোনো ফোন নম্বর নেই</p>'
+                        : ''}
+
+                </div>
+
             </div>
+        `;
+    }).join('');
+
+    // সম্পূর্ণ পেইজ
+    container.innerHTML = `
+
+        <div class="space-y-4">
+
+            <!-- হেডার -->
+            <div class="bg-sky-50 border border-sky-200 rounded-xl p-4">
+
+                <div class="flex items-center justify-between flex-wrap gap-2">
+
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">
+                            <i class="fa-solid fa-address-book text-sky-700"></i>
+                            গার্ডিয়ান ডিরেক্টরি
+                        </h3>
+
+                        <p class="text-xs text-slate-500 mt-1">
+                            শিক্ষার্থী ও অভিভাবকের তথ্য অনুসন্ধান
+                        </p>
+                    </div>
+
+                    <button onclick="guardianDirectoryReset()"
+                        class="px-3 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-xs font-bold">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        ফিল্টার পরিষ্কার
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- অনুসন্ধান ও ফিল্টার -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4">
+
+                <h4 class="text-sm font-bold text-slate-700 mb-3">
+                    <i class="fa-solid fa-filter text-sky-600"></i>
+                    তথ্য অনুসন্ধান করুন
+                </h4>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+
+                    <!-- শিক্ষাবর্ষ -->
+                    <div>
+                        <label class="text-xs font-bold block mb-1">শিক্ষাবর্ষ</label>
+
+                        <select onchange="guardianDirectorySetFilter('year',this.value)"
+                            class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+
+                            <option value="">সকল শিক্ষাবর্ষ</option>
+
+                            ${years.map(y => `
+                                <option value="${escapeHtml(y)}"
+                                    ${f.year === y ? 'selected' : ''}>
+                                    ${escapeHtml(y)}
+                                </option>
+                            `).join('')}
+
+                        </select>
+                    </div>
+
+                    <!-- বিভাগ -->
+                    <div>
+                        <label class="text-xs font-bold block mb-1">বিভাগ</label>
+
+                        <select onchange="guardianDirectorySetFilter('dept',this.value)"
+                            class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+
+                            <option value="">সকল বিভাগ</option>
+
+                            ${departments.map(d => `
+                                <option value="${escapeHtml(d.key)}"
+                                    ${f.dept === d.key ? 'selected' : ''}>
+                                    ${escapeHtml(d.name)}
+                                </option>
+                            `).join('')}
+
+                        </select>
+                    </div>
+
+                    <!-- শ্রেণি -->
+                    <div>
+                        <label class="text-xs font-bold block mb-1">শ্রেণি / জামাত</label>
+
+                        <select onchange="guardianDirectorySetFilter('className',this.value)"
+                            class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+
+                            <option value="">সকল শ্রেণি</option>
+
+                            ${classes.map(c => `
+                                <option value="${escapeHtml(c)}"
+                                    ${f.className === c ? 'selected' : ''}>
+                                    ${escapeHtml(c)}
+                                </option>
+                            `).join('')}
+
+                        </select>
+                    </div>
+
+                    <!-- জেলা -->
+                    <div>
+                        <label class="text-xs font-bold block mb-1">জেলা</label>
+
+                        <select onchange="guardianDirectorySetFilter('jela',this.value)"
+                            class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+
+                            <option value="">সকল জেলা</option>
+
+                            ${jelaList.map(j => `
+                                <option value="${escapeHtml(j)}"
+                                    ${f.jela === j ? 'selected' : ''}>
+                                    ${escapeHtml(j)}
+                                </option>
+                            `).join('')}
+
+                        </select>
+                    </div>
+
+                    <!-- থানা -->
+                    <div>
+                        <label class="text-xs font-bold block mb-1">থানা / উপজেলা</label>
+
+                        <select onchange="guardianDirectorySetFilter('thana',this.value)"
+                            class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+
+                            <option value="">সকল থানা</option>
+
+                            ${thanaList.map(t => `
+                                <option value="${escapeHtml(t)}"
+                                    ${f.thana === t ? 'selected' : ''}>
+                                    ${escapeHtml(t)}
+                                </option>
+                            `).join('')}
+
+                        </select>
+                    </div>
+
+                    <!-- আইডি -->
+                    <div>
+                        <label class="text-xs font-bold block mb-1">শিক্ষার্থী আইডি</label>
+
+                        <input type="text"
+                            id="guardian-directory-id"
+                            value="${escapeHtml(f.studentId)}"
+                            placeholder="আইডি লিখুন"
+                            onchange="guardianDirectorySetFilter('studentId',this.value)"
+                            onkeydown="if(event.key==='Enter'){guardianDirectorySetFilter('studentId',this.value)}"
+                            class="w-full border border-slate-300 rounded-lg p-2 text-sm">
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- ফলাফল -->
+            <div class="flex items-center justify-between flex-wrap gap-2">
+
+                <h4 class="text-sm font-bold text-slate-700">
+                    <i class="fa-solid fa-users text-sky-600"></i>
+                    অভিভাবক ও শিক্ষার্থীদের তালিকা
+                </h4>
+
+                <span class="bg-sky-100 text-sky-800 px-3 py-1 rounded-full text-xs font-bold">
+                    মোট ${filtered.length} জন
+                </span>
+
+            </div>
+
+            <!-- কার্ড -->
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+
+                ${cards || `
+                    <div class="col-span-full bg-white border border-slate-200 rounded-xl p-10 text-center">
+                        <i class="fa-solid fa-user-slash text-4xl text-slate-300 mb-3"></i>
+                        <p class="font-bold text-slate-500">
+                            কোনো অভিভাবক বা শিক্ষার্থীর তথ্য পাওয়া যায়নি
+                        </p>
+                        <p class="text-xs text-slate-400 mt-1">
+                            অনুসন্ধানের ফিল্টার পরিবর্তন করে দেখুন।
+                        </p>
+                    </div>
+                `}
+
+            </div>
+
         </div>
     `;
 }
 
-// ═══ নোটিশ পেইজ ═══
-function buildNoticePageHTML() {
-    return `
-        <div class="bg-white rounded-xl border border-slate-200 p-4">
-            <h4 class="text-sm font-bold mb-3"><i class="fa-solid fa-bullhorn text-amber-600"></i> নোটিশ</h4>
-            <div class="mb-3">
-                <label class="text-xs font-bold text-slate-700 block mb-1">নোটিশের টাইটেল</label>
-                <input type="text" id="notice-title" class="w-full rounded border border-slate-300 p-2 text-sm" placeholder="যেমন: পরীক্ষার সময়সূচি">
-            </div>
-            <div class="mb-3">
-                <label class="text-xs font-bold text-slate-700 block mb-1">বিস্তারিত</label>
-                <textarea id="notice-body" rows="4" class="w-full rounded border border-slate-300 p-2 text-sm" placeholder="নোটিশের বিস্তারিত..."></textarea>
-            </div>
-            <button onclick="publishNotice()" class="px-4 py-2 bg-amber-700 text-white text-sm font-bold rounded"><i class="fa-solid fa-bullhorn"></i> নোটিশ প্রকাশ</button>
-        </div>
-    `;
-}
-
-// ═══ SMS/WhatsApp/নোটিশ হ্যান্ডলার ═══
-window.sendBulkSMS = function() {
-    const msg = document.getElementById('sms-message')?.value.trim();
-    if (!msg) { showToast('⚠️ মেসেজ লিখুন', 'warn'); return; }
-    
-    const filterVal = document.getElementById('sms-class-filter')?.value || '';
-    let students = (studentsCache || []).filter(s => {
-        if (['বিদায়', 'বহিষ্কৃত', 'ভর্তির অনুপযুক্ত'].includes((s.remark?.type || '').trim())) return false;
-        if (filterVal) {
-            const [d, c] = filterVal.split('::');
-            if (s.dept !== d || s.className !== c) return false;
-        }
-        return s.mobile1;
-    });
-    
-    const numbers = students.map(s => s.mobile1).filter(Boolean).join(',');
-    navigator.clipboard.writeText(numbers + '\n\n---\n\n' + msg);
-    showToast(`✅ ${students.length} জনের নম্বর ও মেসেজ কপি হয়েছে`, 'success');
-};
-
-window.sendBulkWhatsApp = function() {
-    const type = document.getElementById('wa-type')?.value || 'fee';
-    const filterVal = document.getElementById('wa-class')?.value || '';
-    let msg = document.getElementById('wa-message')?.value.trim();
-    
-    let students = (studentsCache || []).filter(s => {
-        if (['বিদায়', 'বহিষ্কৃত', 'ভর্তির অনুপযুক্ত'].includes((s.remark?.type || '').trim())) return false;
-        if (filterVal) {
-            const [d, c] = filterVal.split('::');
-            if (s.dept !== d || s.className !== c) return false;
-        }
-        return s.mobile1;
-    });
-    
-    if (students.length === 0) { showToast('⚠️ কোন ছাত্র নেই', 'warn'); return; }
-    
-    // প্রথম ছাত্রের WhatsApp খুলি
-    const s = students[0];
-    if (!msg) {
-        if (type === 'fee') msg = `আসসালামু আলাইকুম, ${s.guardian || 'অভিভাবক'}, আপনার সন্তান ${s.name}-এর ফি বাকি আছে।`;
-        else if (type === 'result') msg = `আসসালামু আলাইকুম, ${s.guardian || 'অভিভাবক'}, আপনার সন্তান ${s.name}-এর পরীক্ষার ফলাফল প্রকাশিত হয়েছে।`;
-        else if (type === 'attendance') msg = `আসসালামু আলাইকুম, ${s.guardian || 'অভিভাবক'}, আপনার সন্তান ${s.name}-এর উপস্থিতি রিপোর্ট।`;
-    }
-    
-    const num = String(s.mobile1).replace(/[^0-9]/g, '');
-    const intl = num.startsWith('0') ? '88' + num : num;
-    window.open(`https://wa.me/${intl}?text=${encodeURIComponent(msg)}`, '_blank');
-    showToast(`📱 ${students.length} জনের জন্য প্রস্তুত — একজনকে পাঠানোর পর বাকিদের জন্য আবার ক্লিক করুন`, 'info');
-};
-
-window.copySMSNumbers = function() {
-    const filterVal = document.getElementById('sms-class-filter')?.value || '';
-    let students = (studentsCache || []).filter(s => {
-        if (['বিদায়', 'বহিষ্কৃত', 'ভর্তির অনুপযুক্ত'].includes((s.remark?.type || '').trim())) return false;
-        if (filterVal) {
-            const [d, c] = filterVal.split('::');
-            if (s.dept !== d || s.className !== c) return false;
-        }
-        return s.mobile1;
-    });
-    const numbers = students.map(s => s.mobile1).filter(Boolean).join(', ');
-    navigator.clipboard.writeText(numbers);
-    showToast(`✅ ${students.length} জনের নম্বর কপি হয়েছে`, 'success');
-};
-
-window.publishNotice = async function() {
-    const title = document.getElementById('notice-title')?.value.trim();
-    const body = document.getElementById('notice-body')?.value.trim();
-    if (!title) { showToast('⚠️ টাইটেল দিন', 'warn'); return; }
-    
-    try {
-        const { addDoc, collection, serverTimestamp } = window.fbFuncs;
-        await addDoc(collection(window.fbDB, 'notices'), {
-            title, body,
-            createdAt: serverTimestamp(),
-            createdBy: currentUser?.uid || 'unknown'
-        });
-        showToast('✅ নোটিশ প্রকাশিত হয়েছে', 'success');
-        document.getElementById('notice-title').value = '';
-        document.getElementById('notice-body').value = '';
-    } catch (err) {
-        console.error('❌ publishNotice:', err);
-        showToast('❌ প্রকাশ ব্যর্থ: ' + err.message, 'error');
-    }
-};
-
-window.sendDueSMS = function(studentDbId) {
-    const s = studentsCache.find(x => x.id === studentDbId);
-    if (!s?.mobile1) { showToast('⚠️ মোবাইল নম্বর নেই', 'warn'); return; }
-    showToast(`📱 SMS প্রস্তুত — ${s.mobile1}`, 'info');
-    navigator.clipboard.writeText(s.mobile1);
-};
 
 // ═══════════════════════════════════════════════════════════════
 // ৩. অগ্রগতি পেইজ
@@ -58436,15 +59212,19 @@ window.switchTpExamNewSub = async function(sub) {
         setTimeout(() => {
             window.tpChangeSubject('arabic');
         }, 100);
-    } else if (sub === 'hall') {
-        // ★★★ ৩. পরীক্ষার হল নেগরানী ★★★
-        wrap.innerHTML = `
-            <div class="text-center py-12 bg-white rounded-xl border border-slate-200">
-                <i class="fa-solid fa-hotel text-5xl text-rose-300 mb-3"></i>
-                <p class="text-slate-600 font-bold text-sm">এই সেকশনটি শীঘ্রই আসছে</p>
-                <p class="text-xs text-slate-400 mt-1">মূল সেকশনে হল নেগরানী যুক্ত হলে এখানে দেখা যাবে।</p>
-            </div>
-        `;
+
+        } else if (sub === 'hall') {
+            // শিক্ষক নিজের পরীক্ষার হল নেগরানির দায়িত্ব দেখবেন
+            wrap.innerHTML = `
+                <div id="tp-invigilation-list" class="space-y-3">
+                    <div class="text-center py-10">
+                        <i class="fa-solid fa-spinner fa-spin text-2xl text-emerald-600"></i>
+                        <p class="text-sm text-slate-500 mt-2">আপনার দায়িত্ব লোড হচ্ছে...</p>
+                    </div>
+                </div>
+            `;
+
+            window.loadMyInvigilationDuties();
 
     } else if (sub === 'policies') {
         // ★★★ ৪. নীতিমালা ★★★
@@ -60114,6 +60894,7 @@ window.logoutTeacher = async function() {
         localStorage.removeItem('gp_mobile');
 
         localStorage.removeItem('teacher_session');
+        localStorage.removeItem('aljamiah_last_open_page_v1');
         
         // ৩. গ্লোবাল ভেরিয়েবল রিসেট
         window.currentUser = null;
@@ -60523,6 +61304,7 @@ window.logoutGuardian = function() {
     
     localStorage.removeItem('gp_student_id');
     localStorage.removeItem('gp_mobile');
+    localStorage.removeItem('aljamiah_last_open_page_v1');
 
     _guardianSession = null;
     
@@ -68161,7 +68943,7 @@ window.renderAccountingMainMenu = function() {
             <h2 class="text-xl md:text-2xl font-bold text-cyan-900 leading-none">হিসাব বিভাগ</h2>
         </div>
         <!-- হিসাব বিভাগের স্ট্যাটাসবার -->
-        <div id="acct-main-statusbar" class="mb-5">
+        <div id="acct-main-statusbar" class="mb-5 w-full max-w-full mx-auto block">
             <div class="text-center py-4 text-slate-400 text-xs">
                 <i class="fa-solid fa-circle-notch fa-spin mr-1"></i>
                 হিসাবের সারসংক্ষেপ লোড হচ্ছে...
@@ -83484,366 +84266,1389 @@ window.deleteStudentReport = async function(id, collectionName, view) {
     }
 };
 
-/* =========================================================
-   তিন পোর্টালের বর্তমান পৃষ্ঠা রিফ্রেশ
-   পুরো ওয়েবসাইট রিলোড বা লগআউট করবে না
-========================================================= */
+</script>
 
-(function () {
-    if (window._pageRefreshSystemLoaded) return;
-    window._pageRefreshSystemLoaded = true;
+<script>
+// ═══════════════════════════════════════════════════════
+// নেগরান নির্ধারণ — ধাপ ২: সিলেক্টর ও রুটিন খোঁজা
+// ═══════════════════════════════════════════════════════
 
-    // বর্তমান পৃষ্ঠা ও সাবপেজের অবস্থা
-    window._refreshPageState = {
-        main: '',
-        teacher: '',
-        guardian: '',
-        teacherReport: 'received',
-        teacherRoutine: 'my',
-        teacherStudents: 'all',
-        teacherAsbaq: 'teacher',
-        teacherExamNew: ''
+let invigilationRoutineList = [];
+let invigilationSelectedRoutine = null;
+
+const INV_EXAM_TYPES = {
+    term1: '১ম সাময়িক',
+    term2: '২য় সাময়িক',
+    model: 'মডেল টেস্ট',
+    qurbani: 'কুরবানী',
+    annual: 'বার্ষিক'
+};
+
+// পেজ খুললে রুটিনের তালিকা লোড
+window.initInvigilationSelectors = async function() {
+    const yearSelect = document.getElementById('inv-year');
+    if (!yearSelect) return;
+
+    if (invigilationRoutineList.length) return;
+
+    yearSelect.innerHTML = '<option value="">লোড হচ্ছে...</option>';
+
+    try {
+        if (!window.fbDB || !window.fbFuncs) {
+            throw new Error('Firebase সংযোগ পাওয়া যায়নি');
+        }
+
+        const { collection, getDocs } = window.fbFuncs;
+
+        const snap = await getDocs(
+            collection(window.fbDB, 'examRoutines')
+        );
+
+        invigilationRoutineList = [];
+
+        snap.forEach(d => {
+            const data = d.data();
+            invigilationRoutineList.push({
+                id: d.id,
+                ...data
+            });
+        });
+
+        if (!invigilationRoutineList.length) {
+            yearSelect.innerHTML =
+                '<option value="">কোনো পরীক্ষার রুটিন নেই</option>';
+            return;
+        }
+
+        const years = [...new Set(
+            invigilationRoutineList
+                .map(r => r.academicYear)
+                .filter(Boolean)
+        )];
+
+        yearSelect.innerHTML =
+            '<option value="">-- শিক্ষাবর্ষ নির্বাচন --</option>';
+
+        years.sort().reverse().forEach(year => {
+            yearSelect.add(new Option(year, year));
+        });
+
+        showToast('✅ পরীক্ষার রুটিন লোড হয়েছে', 'success');
+
+    } catch (err) {
+        console.error('Invigilation selector error:', err);
+        yearSelect.innerHTML =
+            '<option value="">লোড ব্যর্থ</option>';
+        showToast('❌ রুটিন লোড হয়নি: ' + err.message, 'error');
+    }
+};
+
+
+// শিক্ষাবর্ষ অনুযায়ী সাময়িক
+window.loadInvigilationTerms = function() {
+    const year = document.getElementById('inv-year')?.value;
+    const termSelect = document.getElementById('inv-term');
+    const deptSelect = document.getElementById('inv-dept');
+
+    if (!termSelect || !deptSelect) return;
+
+    termSelect.innerHTML =
+        '<option value="">-- সাময়িক নির্বাচন --</option>';
+
+    deptSelect.innerHTML =
+        '<option value="">-- বিভাগ নির্বাচন --</option>';
+
+    document.getElementById('inv-routine-area').innerHTML =
+        '<div class="text-center py-10 text-slate-400">সাময়িক নির্বাচন করুন</div>';
+
+    if (!year) return;
+
+    const terms = [...new Set(
+        invigilationRoutineList
+            .filter(r => r.academicYear === year)
+            .map(r => r.examType)
+            .filter(Boolean)
+    )];
+
+    terms.forEach(term => {
+        termSelect.add(new Option(
+            INV_EXAM_TYPES[term] || term,
+            term
+        ));
+    });
+};
+
+
+// সাময়িক অনুযায়ী বিভাগ
+window.loadInvigilationDepartments = function() {
+    const year = document.getElementById('inv-year')?.value;
+    const term = document.getElementById('inv-term')?.value;
+    const deptSelect = document.getElementById('inv-dept');
+
+    if (!deptSelect) return;
+
+    deptSelect.innerHTML =
+        '<option value="">-- বিভাগ নির্বাচন --</option>';
+
+    document.getElementById('inv-routine-area').innerHTML =
+        '<div class="text-center py-10 text-slate-400">বিভাগ নির্বাচন করুন</div>';
+
+    if (!year || !term) return;
+
+    const departments = [...new Set(
+        invigilationRoutineList
+            .filter(r =>
+                r.academicYear === year &&
+                r.examType === term
+            )
+            .map(r => r.dept)
+            .filter(Boolean)
+    )];
+
+    const deptNames = {
+        shariah: 'শরীয়াহ',
+        noorani: 'নূরানী-নাযেরা',
+        non_res: 'অনাবাসিক',
+        hifz: 'হিফযুল কুরআন'
     };
 
-    // ─── মূল পোর্টালের পৃষ্ঠা মনে রাখা ───
+    departments.forEach(dept => {
+        deptSelect.add(new Option(
+            deptNames[dept] || dept,
+            dept
+        ));
+    });
+};
+
+
+
+// ═══════════════════════════════════════════════════════════════
+// নেগরান নির্ধারণ — ধাপ ৩: দিন-হল ছক ও শিক্ষক নির্বাচন
+// ═══════════════════════════════════════════════════════════════
+
+let invigilationAssignments = {};
+
+function invigilationEscape(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[ch]));
+}
+
+function getInvigilationDeptName(dept) {
+    return {
+        shariah: 'শরীয়াহ',
+        noorani: 'নূরানী-নাযেরা',
+        non_res: 'অনাবাসিক',
+        hifz: 'হিফযুল কুরআন'
+    }[dept] || dept;
+}
+
+// নির্বাচিত রুটিন অনুযায়ী শিক্ষক ও হলের ছক দেখানো
+window.loadInvigilationRoutine = async function() {
+    document.getElementById('inv-save-area')?.classList.add('hidden');
+    const year = document.getElementById('inv-year')?.value;
+    const term = document.getElementById('inv-term')?.value;
+    const dept = document.getElementById('inv-dept')?.value;
+    const area = document.getElementById('inv-routine-area');
+
+    if (!area || !year || !term || !dept) return;
+
+    area.innerHTML = `
+        <div class="text-center py-10">
+            <i class="fa-solid fa-spinner fa-spin text-2xl text-emerald-600"></i>
+            <p class="mt-2">রুটিন ও শিক্ষক লোড হচ্ছে...</p>
+        </div>
+    `;
+
+    try {
+        let matches = invigilationRoutineList.filter(r =>
+            r.academicYear === year &&
+            r.examType === term &&
+            r.dept === dept
+        );
+
+        // আগে কোনো রুটিন নির্বাচন করা থাকলে সেটিই ব্যবহার হবে
+        if (
+            window.invigilationChosenRoutineId &&
+            matches.some(r => r.id === window.invigilationChosenRoutineId)
+        ) {
+            matches = matches.filter(
+                r => r.id === window.invigilationChosenRoutineId
+            );
+        }
+
+        if (matches.length === 0) {
+            invigilationSelectedRoutine = null;
+            area.innerHTML = `
+                <div class="text-center py-10 text-amber-600">
+                    এই শিক্ষাবর্ষ, সাময়িক ও বিভাগে কোনো পরীক্ষার রুটিন পাওয়া যায়নি।
+                </div>
+            `;
+            return;
+        }
+
+        if (matches.length > 1) {
+            invigilationSelectedRoutine = null;
+
+            area.innerHTML = `
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4">
+                    <h3 class="font-bold text-amber-800">
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                        একাধিক রুটিন পাওয়া গেছে
+                    </h3>
+                    <p class="text-sm text-amber-700 mt-1">
+                        নিচের রুটিনগুলোর মধ্যে সঠিক রুটিনটি নির্বাচন করুন।
+                        প্রতিটি রুটিনের ID দেখে পুরোনো বা অপ্রয়োজনীয় রুটিন শনাক্ত করতে পারবেন।
+                    </p>
+                </div>
+
+                <div class="space-y-3">
+                    ${matches.map((r, index) => `
+                        <button
+                            onclick="selectInvigilationRoutine('${encodeURIComponent(r.id)}')"
+                            class="w-full text-left bg-white border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50 rounded-xl p-4 shadow-sm transition-all">
+
+                            <div class="flex items-center justify-between gap-3">
+                                <div>
+                                    <div class="font-bold text-slate-800">
+                                        ${invigilationEscape(r.examTitle || r.examType || 'পরীক্ষার রুটিন')}
+                                    </div>
+
+                                    <div class="text-xs text-slate-500 mt-1">
+                                        রুটিন ${index + 1}
+                                    </div>
+                                </div>
+
+                                <span class="text-emerald-600 font-bold text-sm">
+                                    নির্বাচন করুন
+                                    <i class="fa-solid fa-chevron-right ml-1"></i>
+                                </span>
+                            </div>
+
+                            <div class="mt-3 text-xs text-slate-600 space-y-1">
+                                <div>
+                                    শিক্ষাবর্ষ:
+                                    ${invigilationEscape(r.academicYear || '')}
+                                </div>
+                                <div>
+                                    পরীক্ষার দিন:
+                                    ${(r.days || []).length} দিন
+                                </div>
+                                <div class="break-all">
+                                    Routine ID:
+                                    ${invigilationEscape(r.id)}
+                                </div>
+                            </div>
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+            return;
+        }
+
+        invigilationSelectedRoutine = matches[0];
+        const routine = invigilationSelectedRoutine;
+
+        // হলের তথ্য লোড
+        const { doc, getDoc } = window.fbFuncs;
+        const hallSnap = await getDoc(
+            doc(window.fbDB, 'examHalls', routine.id)
+        );
+
+        const hallData = hallSnap.exists() ? hallSnap.data() : null;
+        const days = routine.days || [];
+        const halls = hallData?.halls || [];
+
+        // শিক্ষক তালিকা লোড
+        if (!window.configData?.teachers) {
+            if (typeof loadConfigFromFirestore === 'function') {
+                await loadConfigFromFirestore();
+            }
+        }
+
+        const deptName = getInvigilationDeptName(dept);
+
+        const teachers = (window.configData?.teachers || [])
+            .filter(t =>
+                t.dept === deptName &&
+                !t.remark?.type &&
+                t.name
+            )
+            .sort((a, b) => a.name.localeCompare(b.name, 'bn'));
+
+        if (!days.length) {
+            area.innerHTML = `
+                <div class="text-center py-10 text-amber-600">
+                    এই রুটিনে পরীক্ষার দিনের তথ্য নেই।
+                </div>
+            `;
+            return;
+        }
+
+        if (!halls.length) {
+            area.innerHTML = `
+                <div class="text-center py-10 text-amber-600">
+                    এই রুটিনের জন্য এখনো হল তৈরি করা হয়নি।
+                </div>
+            `;
+            return;
+        }
+
+        if (!teachers.length) {
+            area.innerHTML = `
+                <div class="text-center py-10 text-amber-600">
+                    ${invigilationEscape(deptName)} বিভাগে কোনো সক্রিয় শিক্ষক পাওয়া যায়নি।
+                </div>
+            `;
+            return;
+        }
+
+        // আগের সেভ করা নেগরানির দায়িত্ব লোড
+        const savedPlanSnap = await getDoc(
+            doc(window.fbDB, 'examInvigilationPlans', routine.id)
+        );
+
+        invigilationAssignments = savedPlanSnap.exists()
+            ? (savedPlanSnap.data().assignments || {})
+            : {};
+
+        window.invigilationAssignments = invigilationAssignments;
+
+        renderInvigilationRoutineTable(
+            routine, days, halls, teachers, year, term, dept
+        );
+        document.getElementById('inv-save-area')?.classList.remove('hidden');
+
+    } catch (err) {
+        console.error('Invigilation routine error:', err);
+        area.innerHTML = `
+            <div class="text-center py-10 text-red-600">
+                তথ্য লোড করতে সমস্যা হয়েছে:
+                ${invigilationEscape(err.message)}
+            </div>
+        `;
+    }
+};
+
+
+// দিন ও হলের মূল ছক তৈরি
+function renderInvigilationRoutineTable(
+    routine, days, halls, teachers, year, term, dept
+) {
+    const area = document.getElementById('inv-routine-area');
+    if (!area) return;
+
+    const madrasaName = settings.madrasaName || 'জামিয়া ইসলামিয়া';
+    const logo = settings.logo || '';
+
+    const logoHTML = logo
+        ? `<img src="${invigilationEscape(logo)}"
+                class="w-14 h-14 object-contain bg-white rounded-lg p-1 border"
+                alt="মাদরাসার লোগো">`
+        : `<div class="w-14 h-14 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-mosque"></i>
+           </div>`;
+
+    const hallHeaders = halls.map((hall, hi) => `
+        <th class="border border-slate-300 p-2 min-w-[150px] bg-emerald-700 text-white">
+            ${invigilationEscape(hall.name || `হল ${hi + 1}`)}
+        </th>
+    `).join('');
+
+    const dayRows = days.map((day, di) => {
+        const hallCells = halls.map((hall, hi) => {
+            const key = `${di}_${hi}`;
+            const selected = invigilationAssignments[key] || [];
+
+            return `
+                <td class="border border-slate-300 p-2 align-top">
+                    <button
+                        type="button"
+                        onclick="openInvigilationTeacherPicker(${di},${hi})"
+                        class="w-full min-h-[75px] rounded-lg border-2 border-dashed border-sky-300 bg-sky-50 hover:bg-sky-100 p-2 text-left transition">
+
+                        ${
+                            selected.length
+                            ? selected.map(name => `
+                                <span class="block text-xs font-bold text-emerald-800 bg-emerald-100 rounded px-2 py-1 mb-1">
+                                    <i class="fa-solid fa-user-check mr-1"></i>
+                                    ${invigilationEscape(name)}
+                                </span>
+                            `).join('')
+                            : `
+                                <span class="text-xs text-sky-700 font-semibold">
+                                    <i class="fa-solid fa-plus-circle mr-1"></i>
+                                    শিক্ষক নির্বাচন করুন
+                                </span>
+                            `
+                        }
+                    </button>
+                </td>
+            `;
+        }).join('');
+
+        return `
+            <tr>
+                <td class="border border-slate-300 p-3 bg-slate-50 text-center min-w-[125px]">
+                    <div class="font-bold text-slate-800">
+                        ${invigilationEscape(day.dayNameBn || '')}
+                    </div>
+                    <div class="text-xs text-slate-500 mt-1">
+                        ${invigilationEscape(day.displayDate || day.date || '')}
+                    </div>
+                </td>
+                ${hallCells}
+            </tr>
+        `;
+    }).join('');
+
+    area.innerHTML = `
+        <div class="rounded-xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
+
+            <div class="bg-emerald-50 p-4">
+                <div class="flex items-center justify-center gap-3">
+                    ${logoHTML}
+                    <div class="text-center">
+                        <h3 class="font-bold text-emerald-900 text-lg">
+                            ${invigilationEscape(madrasaName)}
+                        </h3>
+                        <p class="font-bold text-slate-700">
+                            ${invigilationEscape(routine.examTitle || INV_EXAM_TYPES[term] || 'পরীক্ষা')}
+                        </p>
+                        <p class="text-xs text-slate-600">
+                            শিক্ষাবর্ষ: ${invigilationEscape(year)}
+                            | ${invigilationEscape(INV_EXAM_TYPES[term] || term)}
+                        </p>
+                        <p class="text-xs text-slate-600">
+                            বিভাগ: ${invigilationEscape(getInvigilationDeptName(dept))}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3">
+                <p class="text-xs text-slate-500 mb-3">
+                    প্রতিটি ঘরে ক্লিক করে এক বা একাধিক শিক্ষক নির্বাচন করুন।
+                </p>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-sm">
+                        <thead>
+                            <tr>
+                                <th class="border border-slate-300 p-2 bg-slate-700 text-white min-w-[125px]">
+                                    পরীক্ষার দিন
+                                </th>
+                                ${hallHeaders}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${dayRows}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="inv-summary-area" class="p-3 border-t border-slate-200">
+            </div>
+        </div>
+    `;
+
+    window.invigilationCurrentData = {
+        routine, days, halls, teachers, year, term, dept
+    };
+
+    renderInvigilationSummary();
+};
+
+
+// কোনো ঘরে ক্লিক করলে শিক্ষক বাছাইয়ের উইন্ডো
+window.openInvigilationTeacherPicker = function(dayIndex, hallIndex) {
+    const data = window.invigilationCurrentData;
+    if (!data) return;
+
+    const key = `${dayIndex}_${hallIndex}`;
+    const selected = invigilationAssignments[key] || [];
+
+    const day = data.days[dayIndex];
+    const hall = data.halls[hallIndex];
+
+    document.getElementById('inv-teacher-picker-modal')?.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'inv-teacher-picker-modal';
+    modal.className = 'fixed inset-0 z-[99999] bg-black/50 flex items-center justify-center p-3';
+
+    modal.innerHTML = `
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[85vh] overflow-hidden flex flex-col">
+
+            <div class="bg-emerald-700 text-white p-4 flex justify-between items-center">
+                <div>
+                    <h3 class="font-bold">নেগরান শিক্ষক নির্বাচন</h3>
+                    <p class="text-xs text-emerald-100 mt-1">
+                        ${invigilationEscape(day.dayNameBn || '')}
+                        — ${invigilationEscape(hall.name || `হল ${hallIndex + 1}`)}
+                    </p>
+                </div>
+                <button type="button" onclick="document.getElementById('inv-teacher-picker-modal').remove()"
+                    class="text-white text-xl px-2">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-4 overflow-y-auto flex-1">
+                <p class="text-xs text-slate-500 mb-3">
+                    প্রয়োজন অনুযায়ী একাধিক শিক্ষক নির্বাচন করতে পারবেন।
+                </p>
+
+                <div class="space-y-2">
+                    ${data.teachers.map((teacher, i) => `
+                        <label class="flex items-center gap-3 p-3 rounded-lg border border-slate-200 hover:bg-emerald-50 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                class="inv-teacher-check w-5 h-5"
+                                value="${i}"
+                                ${selected.includes(teacher.name) ? 'checked' : ''}
+                            >
+                            <span class="flex-1">
+                                <span class="block text-sm font-bold text-slate-800">
+                                    ${invigilationEscape(teacher.name)}
+                                </span>
+                                <span class="block text-xs text-slate-500">
+                                    ${invigilationEscape(teacher.post || 'শিক্ষক')}
+                                </span>
+                            </span>
+                        </label>
+                    `).join('')}
+                </div>
+            </div>
+
+            <div class="p-3 border-t border-slate-200 flex gap-2">
+                <button type="button"
+                    onclick="document.getElementById('inv-teacher-picker-modal').remove()"
+                    class="flex-1 bg-slate-100 text-slate-700 rounded-lg py-2 font-bold text-sm">
+                    বাতিল
+                </button>
+
+                <button type="button"
+                    onclick="applyInvigilationTeacherSelection(${dayIndex},${hallIndex})"
+                    class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg py-2 font-bold text-sm">
+                    নির্বাচন নিশ্চিত করুন
+                </button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+};
+
+
+// নির্বাচিত শিক্ষকগুলো ঘরে বসানো
+window.applyInvigilationTeacherSelection = function(dayIndex, hallIndex) {
+    const data = window.invigilationCurrentData;
+    if (!data) return;
+
+    const key = `${dayIndex}_${hallIndex}`;
+    const checks = document.querySelectorAll(
+        '#inv-teacher-picker-modal .inv-teacher-check:checked'
+    );
+
+    invigilationAssignments[key] = [...checks].map(check =>
+        data.teachers[Number(check.value)].name
+    );
+
+    if (!invigilationAssignments[key].length) {
+        delete invigilationAssignments[key];
+    }
+
+    document.getElementById('inv-teacher-picker-modal')?.remove();
+
+    renderInvigilationRoutineTable(
+        data.routine,
+        data.days,
+        data.halls,
+        data.teachers,
+        data.year,
+        data.term,
+        data.dept
+    );
+};
+
+
+// শিক্ষকভিত্তিক দায়িত্বের হিসাব
+function renderInvigilationSummary() {
+    const data = window.invigilationCurrentData;
+    const area = document.getElementById('inv-summary-area');
+
+    if (!data || !area) return;
+
+    const counts = data.teachers.map(teacher => {
+        let count = 0;
+
+        Object.values(invigilationAssignments).forEach(names => {
+            if (names.includes(teacher.name)) count++;
+        });
+
+        return {
+            name: teacher.name,
+            count
+        };
+    });
+
+    const sorted = [...counts].sort((a, b) => b.count - a.count);
+
+    const topNames = new Set(
+        sorted.filter(t => t.count > 0).slice(0, 3).map(t => t.name)
+    );
+
+    const bottomNames = new Set(
+        [...counts].sort((a, b) => a.count - b.count)
+            .slice(0, 3)
+            .map(t => t.name)
+    );
+
+    area.innerHTML = `
+        <h3 class="font-bold text-slate-800 mb-3">
+            <i class="fa-solid fa-chart-column text-emerald-600 mr-1"></i>
+            শিক্ষকভিত্তিক দায়িত্বের হিসাব
+        </h3>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm border-collapse">
+                <thead>
+                    <tr class="bg-slate-700 text-white">
+                        <th class="p-2 border">ক্রম</th>
+                        <th class="p-2 border text-left">শিক্ষকের নাম</th>
+                        <th class="p-2 border">দায়িত্ব সংখ্যা</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${[...counts].sort((a, b) => b.count - a.count).map((teacher, i) => {
+                        let color = 'bg-white';
+
+                        if (topNames.has(teacher.name)) {
+                            color = 'bg-emerald-100';
+                        } else if (bottomNames.has(teacher.name)) {
+                            color = 'bg-sky-100';
+                        }
+
+                        return `
+                            <tr class="${color}">
+                                <td class="p-2 border text-center">${i + 1}</td>
+                                <td class="p-2 border font-semibold">
+                                    ${invigilationEscape(teacher.name)}
+                                </td>
+                                <td class="p-2 border text-center font-bold">
+                                    ${teacher.count}
+                                </td>
+                            </tr>
+                        `;
+                    }).join('')}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="flex flex-wrap gap-3 mt-3 text-xs">
+            <span class="px-3 py-1 rounded bg-emerald-100 text-emerald-800 font-bold">
+                সর্বোচ্চ দায়িত্বপ্রাপ্ত ৩ জন
+            </span>
+            <span class="px-3 py-1 rounded bg-sky-100 text-sky-800 font-bold">
+                সর্বনিম্ন দায়িত্বপ্রাপ্ত ৩ জন
+            </span>
+        </div>
+    `;
+};
+
+// ═══════════════════════════════════════════════════════════════
+// নেগরান নির্ধারণ — ধাপ ৪: দায়িত্ব Firestore-এ সেভ
+// ═══════════════════════════════════════════════════════════════
+
+window.saveInvigilationPlan = async function() {
+    const data = window.invigilationCurrentData;
+
+    if (!data || !data.routine?.id) {
+        showToast('আগে শিক্ষাবর্ষ, সাময়িক ও বিভাগ নির্বাচন করুন।', 'warn');
+        return;
+    }
+
+    if (!currentUser || currentUserData?.role !== 'admin') {
+        showToast('শুধু অ্যাডমিন নেগরানির দায়িত্ব সেভ করতে পারবেন।', 'error');
+        return;
+    }
+
+    const assignments = window.invigilationAssignments || {};
+
+    if (!Object.keys(assignments).length) {
+        showToast('অন্তত একটি দিন ও হলে শিক্ষক নির্বাচন করুন।', 'warn');
+        return;
+    }
+
+    if (!confirm('নির্বাচিত নেগরানির দায়িত্ব সেভ করবেন?')) return;
+
+    const saveBtn = document.querySelector(
+        '#exam-view-invigilation button[onclick="saveInvigilationPlan()"]'
+    );
+
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> সেভ হচ্ছে...';
+    }
+
+    try {
+        const { doc, setDoc, serverTimestamp } = window.fbFuncs;
+
+        const savedData = {
+            routineId: data.routine.id,
+            academicYear: data.year,
+            examType: data.term,
+            dept: data.dept,
+            examTitle: data.routine.examTitle || '',
+            assignments: JSON.parse(JSON.stringify(assignments)),
+            assignedTeacherNames: assignedTeacherNames,
+            updatedAt: serverTimestamp(),
+            updatedBy: currentUser.uid,
+            updatedByEmail: currentUser.email || ''
+        };
+
+        await setDoc(
+            doc(window.fbDB, 'examInvigilationPlans', data.routine.id),
+            savedData,
+            { merge: true }
+        );
+
+        showToast('নেগরানির দায়িত্ব সফলভাবে সেভ হয়েছে।', 'success');
+
+    } catch (err) {
+        console.error('Invigilation save error:', err);
+        showToast('সেভ করা যায়নি: ' + err.message, 'error');
+
+    } finally {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> দায়িত্ব সেভ করুন';
+        }
+    }
+};
+
+
+// নেগরান নির্ধারণ বাটনে ক্লিক করলে সিলেক্টর চালু
+
+// ═══════════════════════════════════════════════════════════════
+// শিক্ষক পোর্টাল — আমার পরীক্ষার হল নেগরানির দায়িত্ব
+// ═══════════════════════════════════════════════════════════════
+
+window.loadMyInvigilationDuties = async function() {
+    const area = document.getElementById('tp-invigilation-list');
+    if (!area) return;
+
+    const teacherName =
+        currentUserData?.teacherName ||
+        currentUserData?.name ||
+        '';
+
+    if (!teacherName) {
+        area.innerHTML = `
+            <div class="text-center p-6 bg-white rounded-xl border text-red-600">
+                আপনার শিক্ষকের নাম পাওয়া যায়নি।
+            </div>
+        `;
+        return;
+    }
+
+    try {
+        const { collection, getDocs, doc, getDoc, query, where } = window.fbFuncs;
+
+        // সব সেভ করা নেগরানি পরিকল্পনা লোড
+        const plansQuery = query(
+            collection(window.fbDB, 'examInvigilationPlans'),
+            where('assignedTeacherNames', 'array-contains', teacherName)
+        );
+
+        const planSnap = await getDocs(plansQuery);
+
+        const myDuties = [];
+
+        for (const planDoc of planSnap.docs) {
+            const plan = planDoc.data();
+            const assignments = plan.assignments || {};
+
+            // প্রতিটি দিন ও হলের দায়িত্বে শিক্ষকটির নাম আছে কি না
+            const myEntries = Object.entries(assignments).filter(
+                ([key, names]) =>
+                    Array.isArray(names) &&
+                    names.includes(teacherName)
+            );
+
+            if (!myEntries.length) continue;
+
+            // মূল পরীক্ষার রুটিন
+            const routineSnap = await getDoc(
+                doc(window.fbDB, 'examRoutines', plan.routineId || planDoc.id)
+            );
+
+            if (!routineSnap.exists()) continue;
+
+            const routine = routineSnap.data();
+            const days = routine.days || [];
+
+            // পরীক্ষার হলের তথ্য
+            const hallSnap = await getDoc(
+                doc(window.fbDB, 'examHalls', plan.routineId || planDoc.id)
+            );
+
+            const halls = hallSnap.exists()
+                ? (hallSnap.data().halls || [])
+                : [];
+
+            myEntries.forEach(([key]) => {
+                const parts = key.split('_');
+                const dayIndex = Number(parts[0]);
+                const hallIndex = Number(parts[1]);
+
+                const day = days[dayIndex];
+                const hall = halls[hallIndex];
+
+                if (!day || !hall) return;
+
+                myDuties.push({
+                    academicYear: plan.academicYear || routine.academicYear || '',
+                    examTitle: plan.examTitle || routine.examTitle || '',
+                    examType: plan.examType || routine.examType || '',
+                    dayName: day.dayNameBn || '',
+                    date: day.displayDate || day.date || '',
+                    hallName: hall.name || `হল ${hallIndex + 1}`,
+                    sortDate: day.date || ''
+                });
+            });
+        }
+
+        // তারিখ অনুযায়ী সাজানো
+        myDuties.sort((a, b) =>
+            String(a.sortDate).localeCompare(String(b.sortDate))
+        );
+
+        if (!myDuties.length) {
+            area.innerHTML = `
+                <div class="bg-white rounded-xl border border-slate-200 p-8 text-center">
+                    <i class="fa-solid fa-calendar-check text-4xl text-slate-300 mb-3"></i>
+                    <p class="font-bold text-slate-700">আপনার নামে কোনো নেগরানির দায়িত্ব পাওয়া যায়নি।</p>
+                    <p class="text-xs text-slate-400 mt-2">
+                        দায়িত্ব নির্ধারণ ও সেভ হলে এখানে দেখা যাবে।
+                    </p>
+                </div>
+            `;
+            return;
+        }
+
+        const typeNames = {
+            term1: '১ম সাময়িক',
+            term2: '২য় সাময়িক',
+            model: 'মডেল টেস্ট',
+            qurbani: 'কুরবানী',
+            annual: 'বার্ষিক'
+        };
+
+        area.innerHTML = `
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-emerald-900">${invigilationEscape(teacherName)}</h3>
+                        <p class="text-xs text-emerald-700">আপনার পরীক্ষার হল নেগরানির দায়িত্ব</p>
+                    </div>
+                </div>
+                <div class="mt-3 text-sm font-bold text-emerald-800">
+                    মোট দায়িত্ব: ${myDuties.length} টি
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                ${myDuties.map((duty, index) => `
+                    <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                        <div class="bg-slate-50 px-4 py-2 flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-500">
+                                দায়িত্ব ${index + 1}
+                            </span>
+                            <span class="text-xs font-bold text-emerald-700">
+                                ${invigilationEscape(duty.academicYear)}
+                            </span>
+                        </div>
+
+                        <div class="p-4">
+                            <h4 class="font-bold text-slate-800 mb-3">
+                                ${invigilationEscape(duty.examTitle || typeNames[duty.examType] || duty.examType)}
+                            </h4>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="bg-sky-50 border border-sky-100 rounded-lg p-3">
+                                    <p class="text-xs text-sky-600 mb-1">
+                                        <i class="fa-solid fa-calendar-day"></i> পরীক্ষার দিন
+                                    </p>
+                                    <p class="font-bold text-sky-900">
+                                        ${invigilationEscape(duty.dayName)}
+                                    </p>
+                                </div>
+
+                                <div class="bg-amber-50 border border-amber-100 rounded-lg p-3">
+                                    <p class="text-xs text-amber-700 mb-1">
+                                        <i class="fa-solid fa-calendar"></i> তারিখ
+                                    </p>
+                                    <p class="font-bold text-amber-900">
+                                        ${invigilationEscape(duty.date)}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="mt-3 bg-emerald-50 border border-emerald-100 rounded-lg p-3">
+                                <p class="text-xs text-emerald-700 mb-1">
+                                    <i class="fa-solid fa-hotel"></i> দায়িত্বপ্রাপ্ত হল
+                                </p>
+                                <p class="font-bold text-emerald-900">
+                                    ${invigilationEscape(duty.hallName)}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+
+    } catch (err) {
+        console.error('My invigilation duties load error:', err);
+
+        area.innerHTML = `
+            <div class="bg-red-50 border border-red-200 rounded-xl p-5 text-center text-red-700">
+                <i class="fa-solid fa-triangle-exclamation text-2xl mb-2"></i>
+                <p class="font-bold">নেগরানির দায়িত্ব লোড করা যায়নি।</p>
+                <p class="text-xs mt-2">${invigilationEscape(err.message)}</p>
+            </div>
+        `;
+    }
+};
+
+// ============================================
+// নেগরানির দায়িত্ব Firestore-এ সেভ
+// ============================================
+window.saveInvigilationPlan = async function() {
+    const data = window.invigilationCurrentData;
+
+    if (!data || !data.routine || !data.routine.id) {
+        showToast('আগে পরীক্ষার রুটিন নির্বাচন করুন', 'error');
+        return;
+    }
+
+    const userData = window.currentUserData || currentUserData;
+
+    if (!currentUser || userData?.role !== 'admin') {
+        showToast('শুধু অ্যাডমিন দায়িত্ব সেভ করতে পারবেন', 'error');
+        return;
+    }
+
+    // গুরুত্বপূর্ণ: এখানে সরাসরি let invigilationAssignments ব্যবহার করা হয়েছে
+    const assignments = invigilationAssignments || {};
+    const assignedTeacherNames = [
+        ...new Set(
+            Object.values(assignments)
+                .flat()
+                .filter(name => typeof name === 'string' && name.trim())
+        )
+    ];
+
+    // খালি দায়িত্ব বাদ দেওয়া
+    const cleanAssignments = {};
+
+    Object.entries(assignments).forEach(([key, names]) => {
+        if (Array.isArray(names)) {
+            const validNames = [...new Set(
+                names
+                    .filter(name => typeof name === 'string')
+                    .map(name => name.trim())
+                    .filter(Boolean)
+            )];
+
+            if (validNames.length) {
+                cleanAssignments[key] = validNames;
+            }
+        }
+    });
+
+    const saveButton = document.querySelector(
+        '#exam-view-invigilation button[onclick="saveInvigilationPlan()"]'
+    );
+
+    if (saveButton) {
+        saveButton.disabled = true;
+        saveButton.dataset.oldText = saveButton.innerHTML;
+        saveButton.innerHTML =
+            '<i class="fa-solid fa-spinner fa-spin mr-2"></i>সেভ হচ্ছে...';
+    }
+
+    try {
+        const { doc, setDoc, serverTimestamp } = window.fbFuncs;
+
+        const routineId = data.routine.id;
+
+        const savedData = {
+            routineId: routineId,
+            academicYear: data.year || data.routine.academicYear || '',
+            examType: data.term || data.routine.examType || '',
+            dept: data.dept || data.routine.dept || '',
+            examTitle: data.routine.examTitle || '',
+            assignments: cleanAssignments,
+            updatedAt: serverTimestamp(),
+            updatedBy: currentUser.uid,
+            updatedByEmail: currentUser.email || ''
+        };
+
+        await setDoc(
+            doc(window.fbDB, 'examInvigilationPlans', routineId),
+            savedData,
+            { merge: true }
+        );
+
+        // স্থানীয় ডাটাও হালনাগাদ রাখা
+        invigilationAssignments = cleanAssignments;
+
+        showToast('✅ নেগরানির দায়িত্ব সফলভাবে সেভ হয়েছে', 'success');
+
+        if (typeof renderInvigilationSummary === 'function') {
+            renderInvigilationSummary();
+        }
+
+    } catch (error) {
+        console.error('নেগরানির দায়িত্ব সেভ করতে সমস্যা:', error);
+
+        if (error.code === 'permission-denied') {
+            showToast(
+                'Firestore Rules-এ অনুমতি যোগ করা হয়নি। পরের ধাপে Rules ঠিক করব।',
+                'error'
+            );
+        } else {
+            showToast('দায়িত্ব সেভ হয়নি: ' + (error.message || error), 'error');
+        }
+
+    } finally {
+        if (saveButton) {
+            saveButton.disabled = false;
+            saveButton.innerHTML =
+                saveButton.dataset.oldText || 'দায়িত্ব সেভ করুন';
+        }
+    }
+};
+window.selectInvigilationRoutine = function(encodedId) {
+    try {
+        window.invigilationChosenRoutineId = decodeURIComponent(encodedId);
+        window.loadInvigilationRoutine();
+    } catch (err) {
+        console.error('Routine selection error:', err);
+        showToast('রুটিন নির্বাচন করতে সমস্যা হয়েছে।', 'error');
+    }
+};
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// রিলোডের পর আগের পোর্টাল ও মূল পেইজে ফিরে যাওয়া
+// ═══════════════════════════════════════════════════════
+(function () {
+    const STORAGE_KEY = 'aljamiah_last_open_page_v1';
+
+    let restorePending = true;
+    let restoreFinished = false;
+
+    function readSavedPage() {
+        try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function savePage(type, page) {
+        if (restorePending || !page) return;
+
+        const saved = readSavedPage();
+        saved[type] = page;
+
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+        } catch (e) {
+            console.warn('Page state save error:', e);
+        }
+    }
+
+    // ১. প্রশাসনিক পোর্টালের পেইজ মনে রাখা
     if (typeof window.switchTab === 'function') {
         const originalSwitchTab = window.switchTab;
 
         window.switchTab = function (tabId) {
-            window._refreshPageState.main = tabId;
-            const result = originalSwitchTab.apply(this, arguments);
-            updateRefreshButton();
-            return result;
+            savePage('admin', tabId);
+            return originalSwitchTab.apply(this, arguments);
         };
     }
 
-    // ─── শিক্ষক পোর্টালের পৃষ্ঠা মনে রাখা ───
+    // ২. শিক্ষক পোর্টালের পেইজ মনে রাখা
     if (typeof window.switchTpTab === 'function') {
         const originalSwitchTpTab = window.switchTpTab;
 
         window.switchTpTab = async function (tab) {
-            window._refreshPageState.teacher = tab;
-            const result = await originalSwitchTpTab.apply(this, arguments);
-            updateRefreshButton();
-            return result;
+            savePage('teacher', tab);
+            return await originalSwitchTpTab.apply(this, arguments);
         };
     }
 
-    // শিক্ষক পোর্টালের সাবপেজ মনে রাখা
-    [
-        ['switchTeacherPortalReportView', 'teacherReport'],
-        ['switchTpRoutineSub', 'teacherRoutine'],
-        ['switchTpStudentSub', 'teacherStudents'],
-        ['switchTpAsbaqSub', 'teacherAsbaq'],
-        ['switchTpExamNewSub', 'teacherExamNew']
-    ].forEach(([functionName, stateName]) => {
-        const original = window[functionName];
-
-        if (typeof original === 'function') {
-            window[functionName] = function (sub) {
-                window._refreshPageState[stateName] = sub;
-                return original.apply(this, arguments);
-            };
-        }
-    });
-
-    // ─── অভিভাবক পোর্টালের পৃষ্ঠা মনে রাখা ───
+    // ৩. অভিভাবক পোর্টালের পেইজ মনে রাখা
     if (typeof window.switchGpTab === 'function') {
         const originalSwitchGpTab = window.switchGpTab;
 
         window.switchGpTab = async function (tab) {
-            window._refreshPageState.guardian = tab;
-            const result = await originalSwitchGpTab.apply(this, arguments);
-            updateRefreshButton();
-            return result;
+            savePage('guardian', tab);
+            return await originalSwitchGpTab.apply(this, arguments);
         };
     }
 
-    // ─── বর্তমান পৃষ্ঠা রিফ্রেশ ───
-    window.refreshCurrentPageOnly = async function () {
-        const state = window._refreshPageState;
+    // ৪. লগইনের পর আগের পেইজ খুলে দেওয়া
+    function restoreLastPage() {
+        if (restoreFinished) return;
 
-        // অসম্পাদিত ফর্মের তথ্য হারানোর আগে সতর্ক করা
-        if (!confirm(
-            'বর্তমান পৃষ্ঠার তথ্য আবার লোড হবে। ' +
-            'ফর্মে লেখা কিন্তু সেভ না করা তথ্য হারাতে পারে।\n\n' +
-            'আপনি কি রিফ্রেশ করতে চান?'
-        )) return;
+        const saved = readSavedPage();
 
-        const btn = document.getElementById('current-page-refresh-btn');
+        const teacherPortal =
+            document.getElementById('teacher-portal-view');
 
-        if (btn) {
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> লোড হচ্ছে';
+        const guardianPortal =
+            document.getElementById('guardian-portal-view');
+
+        const loginScreen =
+            document.getElementById('login-screen');
+
+        // লগইন স্ক্রিন দেখা গেলে অপেক্ষা করবে
+        if (loginScreen && !loginScreen.classList.contains('hidden')) {
+            return;
+        }
+
+        // শিক্ষক পোর্টাল
+        if (teacherPortal) {
+            restoreFinished = true;
+            restorePending = false;
+
+            const page = saved.teacher || 'dashboard';
+
+            setTimeout(() => {
+                window.switchTpTab(page);
+            }, 300);
+
+            return;
+        }
+
+        // অভিভাবক পোর্টাল
+        if (guardianPortal) {
+            restoreFinished = true;
+            restorePending = false;
+
+            const page = saved.guardian || 'dashboard';
+
+            setTimeout(() => {
+                window.switchGpTab(page);
+            }, 300);
+
+            return;
+        }
+
+        // প্রশাসনিক পোর্টাল
+        if (
+            window.currentUser &&
+            window.currentUserData &&
+            window.currentUserData.role === 'admin' &&
+            document.querySelector('main')
+        ) {
+            restoreFinished = true;
+            restorePending = false;
+
+            const page = saved.admin || 'home';
+
+            setTimeout(() => {
+                window.switchTab(page);
+            }, 300);
+
+            return;
+        }
+    }
+
+    // Firebase ও পোর্টাল তৈরি হতে কিছু সময় লাগতে পারে
+    let attempts = 0;
+
+    const restoreTimer = setInterval(() => {
+        attempts++;
+
+        restoreLastPage();
+
+        if (restoreFinished || attempts >= 120) {
+            clearInterval(restoreTimer);
+            restorePending = false;
+        }
+    }, 500);
+
+})();
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// শিক্ষার্থী পেইজ: বিভাগ ও জামাত সংরক্ষণ এবং পুনরুদ্ধার
+// ═══════════════════════════════════════════════════════
+(function () {
+    const KEY = 'aljamiah_last_open_page_v1';
+
+    function readSaved() {
+        try {
+            return JSON.parse(localStorage.getItem(KEY) || '{}');
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function save(data) {
+        const old = readSaved();
+        Object.assign(old, data);
+        localStorage.setItem(KEY, JSON.stringify(old));
+    }
+
+    // মূল ফাংশনগুলো সংরক্ষণ
+    const originalSub = window.switchStudentSub;
+    const originalClass = window.switchStudentClass;
+
+    // বিভাগ নির্বাচন সংরক্ষণ
+    window.switchStudentSub = function (sub) {
+        save({
+            admin: 'students',
+            adminStudentSub: sub,
+            adminStudentClass: ''
+        });
+
+        return originalSub.apply(this, arguments);
+    };
+
+    // জামাত নির্বাচন সংরক্ষণ
+    window.switchStudentClass = function (className) {
+        save({
+            admin: 'students',
+            adminStudentClass: className
+        });
+
+        return originalClass.apply(this, arguments);
+    };
+
+    // রিলোডের পর আগের বিভাগ ও জামাত সরাসরি খুলবে
+    window.restoreStudentPosition = async function () {
+        const saved = readSaved();
+
+        if (
+            saved.admin !== 'students' ||
+            !saved.adminStudentSub ||
+            typeof originalSub !== 'function'
+        ) {
+            return;
         }
 
         try {
-            // ১. অভিভাবক পোর্টাল
-            if (document.getElementById('guardian-portal-view')) {
-                const tab = state.guardian || 'dashboard';
+            await originalSub.call(
+                window,
+                saved.adminStudentSub,
+                saved.adminStudentClass || ''
+            );
 
-                await window.switchGpTab(tab);
-
-                // ড্যাশবোর্ডের প্রোফাইল তথ্যও নতুন করে লোড
-                if (tab === 'dashboard') {
-                    await Promise.allSettled([
-                        window.loadGpProfileAttendance?.(),
-                        window.loadGpProfileResult?.(),
-                        window.loadGpProfileDue?.()
-                    ]);
-                }
-            }
-
-            // ২. শিক্ষক পোর্টাল
-            else if (document.getElementById('teacher-portal-view')) {
-                const tab = state.teacher || 'dashboard';
-
-                await window.switchTpTab(tab);
-
-                // খোলা সাবপেজ পুনরায় দেখানো
-                if (tab === 'report') {
-                    await window.switchTeacherPortalReportView(
-                        state.teacherReport || 'received'
-                    );
-                }
-                else if (tab === 'routine') {
-                    await window.switchTpRoutineSub(
-                        state.teacherRoutine || 'my'
-                    );
-                }
-                else if (tab === 'students') {
-                    await window.switchTpStudentSub(
-                        state.teacherStudents || 'all'
-                    );
-                }
-                else if (tab === 'asbaq') {
-                    await window.switchTpAsbaqSub(
-                        state.teacherAsbaq || 'teacher'
-                    );
-                }
-                else if (tab === 'exam-new' && state.teacherExamNew) {
-                    await window.switchTpExamNewSub(
-                        state.teacherExamNew
-                    );
-                }
-            }
-
-            // ৩. মূল / প্রশাসনিক পোর্টাল
-            else {
-                const tab = state.main || 'home';
-
-                // শিক্ষক বিস্তারিত পৃষ্ঠা
-                if (tab === 'teacher-detail' &&
-                    typeof renderTeacherDetailContent === 'function') {
-                    await renderTeacherDetailContent();
-                }
-
-                // শিক্ষার্থী বিস্তারিত পৃষ্ঠা
-                else if (tab === 'student-detail' &&
-                    typeof renderStudentDetailContent === 'function') {
-                    await renderStudentDetailContent();
-                }
-
-                // অভিভাবক বিস্তারিত পৃষ্ঠা
-                else if (tab === 'guardian-detail' &&
-                    typeof renderGuardianPageContent === 'function') {
-                    await renderGuardianPageContent();
-                }
-
-                // রুটিনের বর্তমান সাবভিউ
-                else if (tab === 'routine' &&
-                    typeof renderRoutineSub === 'function' &&
-                    window.routineState?.subView) {
-                    await renderRoutineSub();
-                }
-
-                // ক্যালেন্ডারের বর্তমান নির্বাচন
-                else if (tab === 'calendar' &&
-                    typeof checkCalReadiness === 'function') {
-                    await checkCalReadiness();
-                }
-
-                // ফলাফল বিভাগ খোলা থাকলে
-                else if (tab === 'exam' &&
-                    window._currentResultDept &&
-                    typeof renderResultDeptPage === 'function') {
-                    await renderResultDeptPage();
-                }
-
-                // হিসাব বিভাগের খোলা সাবপেজ
-                else if (tab === 'accounting' &&
-                    window._acctNew?.subPage &&
-                    typeof openAcctPageNew === 'function') {
-                    await openAcctPageNew(window._acctNew.subPage);
-                }
-
-                // ছাত্রপ্রদেয় পৃষ্ঠা
-                else if (tab === 'accounting' &&
-                    window._studentDuesState &&
-                    typeof openStudentDuesPage === 'function') {
-                    await openStudentDuesPage(
-                        window._studentDuesState.subPage || ''
-                    );
-                }
-
-                // অন্য মূল পৃষ্ঠাগুলো
-                else if (typeof window.switchTab === 'function') {
-                    window.switchTab(tab);
-                }
-            }
-
-            if (typeof showToast === 'function') {
-                showToast('✅ বর্তমান পৃষ্ঠা রিফ্রেশ হয়েছে', 'success');
-            }
-
+            console.log(
+                'শিক্ষার্থী পেইজ পুনরুদ্ধার হয়েছে:',
+                saved.adminStudentSub,
+                saved.adminStudentClass || ''
+            );
         } catch (error) {
-            console.error('Page refresh error:', error);
-
-            if (typeof showToast === 'function') {
-                showToast('❌ রিফ্রেশে সমস্যা হয়েছে: ' + error.message, 'error');
-            }
-        } finally {
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-rotate"></i> রিফ্রেশ';
-            }
+            console.error('Student page restore error:', error);
         }
     };
+})();
+</script>
+<script>
+// ═══════════════════════════════════════════════════════
+// এডমিন প্যানেলের ভেতরের সাব-পেইজ সংরক্ষণ ও পুনরুদ্ধার
+// ═══════════════════════════════════════════════════════
+(function () {
+    const KEY = 'aljamiah_last_open_page_v1';
 
-    // ─── রিফ্রেশ বাটন তৈরি ───
-    function createRefreshButton() {
-        if (document.getElementById('current-page-refresh-btn')) return;
-
-        const btn = document.createElement('button');
-        btn.id = 'current-page-refresh-btn';
-        btn.type = 'button';
-        btn.innerHTML = '<i class="fa-solid fa-rotate"></i> রিফ্রেশ';
-
-        btn.style.cssText = `
-            position: fixed;
-            right: 14px;
-            bottom: 18px;
-            z-index: 99999;
-            background: #0284c7;
-            color: white;
-            border: 1px solid #0369a1;
-            border-radius: 9px;
-            padding: 10px 15px;
-            font-size: 13px;
-            font-weight: bold;
-            font-family: inherit;
-            box-shadow: 0 3px 12px rgba(0,0,0,.18);
-            cursor: pointer;
-            display: none;
-        `;
-
-        btn.addEventListener('click', function () {
-            window.refreshCurrentPageOnly();
-        });
-
-        document.body.appendChild(btn);
+    function readSaved() {
+        try {
+            return JSON.parse(localStorage.getItem(KEY) || '{}');
+        } catch (e) {
+            return {};
+        }
     }
 
-    function updateRefreshButton() {
-        const btn = document.getElementById('current-page-refresh-btn');
-        if (!btn) return;
+    function saveAdminSub(sub) {
+        const saved = readSaved();
+        saved.admin = 'admin';
+        saved.adminSub = sub;
+        localStorage.setItem(KEY, JSON.stringify(saved));
+    }
 
-        const state = window._refreshPageState;
-        let shouldShow = false;
+    // ১. এডমিনের ভেতরের পেইজ খোলার সময় নাম সংরক্ষণ
+    const originalOpenAdminPage = window.openAdminPage;
 
-        function visible(el) {
-            return !!el &&
-                el.getClientRects().length > 0 &&
-                getComputedStyle(el).display !== 'none' &&
-                getComputedStyle(el).visibility !== 'hidden';
-        }
+    if (typeof originalOpenAdminPage === 'function') {
+        window.openAdminPage = function (sub) {
+            saveAdminSub(sub);
+            return originalOpenAdminPage.apply(this, arguments);
+        };
+    }
 
-        // লোডিং, লগইন ও অপেক্ষমাণ অবস্থা
-        const blocked = [
-            'loading-screen',
-            'login-screen',
-            'card-verify-modal',
-            'pending-screen',
-            'denied-screen'
-        ];
+    // ২. এডমিনের মূল মেনুতে ফিরলে সাব-পেইজের নাম মুছে দেবে
+    const originalBackToAdminMenu = window.backToAdminMenu;
 
-        if (blocked.some(id => visible(document.getElementById(id)))) {
-            shouldShow = false;
-        } else {
-            // শিক্ষক পোর্টাল
-            const teacherPortal = document.getElementById('teacher-portal-view');
+    if (typeof originalBackToAdminMenu === 'function') {
+        window.backToAdminMenu = function () {
+            const saved = readSaved();
+            delete saved.adminSub;
+            localStorage.setItem(KEY, JSON.stringify(saved));
 
-            if (visible(teacherPortal)) {
-                shouldShow = !!state.teacher && state.teacher !== 'dashboard';
-            }
+            return originalBackToAdminMenu.apply(this, arguments);
+        };
+    }
 
-            // অভিভাবক পোর্টাল
-            else {
-                const guardianPortal = document.getElementById('guardian-portal-view');
+    // ৩. এডমিন প্যানেল খুললেই আগের সাব-পেইজ ফিরিয়ে আনবে
+    const originalSwitchTab = window.switchTab;
 
-                if (visible(guardianPortal)) {
-                    shouldShow = !!state.guardian && state.guardian !== 'dashboard';
-                }
+    if (typeof originalSwitchTab === 'function') {
+        window.switchTab = function (tabId) {
+            const result = originalSwitchTab.apply(this, arguments);
 
-                // মূল / প্রশাসনিক পোর্টাল
-                else {
-                    const mainPage = state.main;
+            if (tabId === 'admin') {
+                const saved = readSaved();
 
-                    if (mainPage && mainPage !== 'home') {
-                        const activePage = document.getElementById('tab-' + mainPage);
-                        shouldShow = visible(activePage);
-                    }
+                const adminPage = document.getElementById('tab-admin');
+
+                if (
+                    adminPage &&
+                    !adminPage.classList.contains('hidden') &&
+                    saved.adminSub &&
+                    typeof window.openAdminPage === 'function'
+                ) {
+                    window.openAdminPage(saved.adminSub);
+
+                    console.log(
+                        '✅ এডমিন সাব-পেইজ পুনরুদ্ধার:',
+                        saved.adminSub
+                    );
                 }
             }
-        }
 
-        // প্রয়োজন হলেই কেবল পরিবর্তন
-        const newDisplay = shouldShow ? 'flex' : 'none';
-
-        if (btn.style.display !== newDisplay) {
-            btn.style.display = newDisplay;
-        }
+            return result;
+        };
     }
-
-    // DOM প্রস্তুত হলে বাটন তৈরি ও চালু
-    function initializeRefreshSystem() {
-        createRefreshButton();
-        updateRefreshButton();
-
-        // পোর্টালের পরিবর্তন পর্যবেক্ষণ
-        const observer = new MutationObserver(function (records) {
-
-            // নিজের বাটনের পরিবর্তন উপেক্ষা করবে
-            const hasOtherChange = records.some(record => {
-                const target = record.target;
-
-                return !(
-                    target.id === 'current-page-refresh-btn' ||
-                    target.closest?.('#current-page-refresh-btn')
-                );
-            });
-
-            if (hasOtherChange) {
-                updateRefreshButton();
-            }
-        });
-
-        observer.observe(document.body, {
-            childList: true,
-            subtree: true,
-            attributes: true,
-            attributeFilter: ['class', 'style']
-        });
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initializeRefreshSystem);
-    } else {
-        initializeRefreshSystem();
-    }
-
-    })();
-
+})();
 </script>
 </body>
 </html>
