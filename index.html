@@ -18,7 +18,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc, collection, addDoc, updateDoc, deleteDoc, getDocs, query, where, serverTimestamp, onSnapshot, deleteField, orderBy, limit, increment } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, collection, addDoc, updateDoc, deleteDoc, getDocs, query, where, serverTimestamp, onSnapshot, deleteField, orderBy, limit, increment, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import {
         getMessaging,
         isSupported,
@@ -257,7 +257,7 @@ const firebaseConfig = {
     signOut, onAuthStateChanged, doc, getDoc, setDoc,
     collection, addDoc, updateDoc, deleteDoc, getDocs,
     query, where, serverTimestamp, onSnapshot,
-    deleteField, orderBy, limit, increment,
+    deleteField, orderBy, limit, increment, runTransaction,
     getMessaging,
     isSupported,
     getToken,
@@ -4999,6 +4999,81 @@ header button {
             </div>
         </form>
 
+        <!-- ★★★ অভিভাবক পেমেন্ট মাধ্যম সেটিংস ★★★ -->
+        <div class="mt-8 pt-6 border-t border-slate-200">
+            <h3 class="text-sm font-bold text-slate-700 mb-3">
+                <i class="fa-solid fa-money-bill-transfer text-emerald-600"></i>
+                অভিভাবক পেমেন্ট অ্যাকাউন্ট
+            </h3>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-4">
+
+                <div class="text-xs text-slate-500">
+                    এখানে মাদরাসার টাকা গ্রহণের অ্যাকাউন্ট নম্বর ও নির্দেশনা দিন।
+                </div>
+
+                <div class="border rounded-lg bg-white p-3 space-y-2">
+                    <label class="font-bold text-sm text-pink-700">বিকাশ (bKash)</label>
+                    <input id="pay-bkash-number" type="text"
+                        placeholder="বিকাশ নম্বর"
+                        class="w-full border rounded-lg p-2 text-sm">
+                    <input id="pay-bkash-name" type="text"
+                        placeholder="অ্যাকাউন্টের নাম"
+                        class="w-full border rounded-lg p-2 text-sm">
+                    <textarea id="pay-bkash-note" rows="2"
+                        placeholder="পেমেন্টের নির্দেশনা"
+                        class="w-full border rounded-lg p-2 text-sm"></textarea>
+                    <label class="text-xs flex items-center gap-2">
+                        <input id="pay-bkash-enabled" type="checkbox">
+                        অভিভাবকের জন্য চালু থাকবে
+                    </label>
+                </div>
+
+                <div class="border rounded-lg bg-white p-3 space-y-2">
+                    <label class="font-bold text-sm text-orange-600">নগদ (Nagad)</label>
+                    <input id="pay-nagad-number" type="text"
+                        placeholder="নগদ নম্বর"
+                        class="w-full border rounded-lg p-2 text-sm">
+                    <input id="pay-nagad-name" type="text"
+                        placeholder="অ্যাকাউন্টের নাম"
+                        class="w-full border rounded-lg p-2 text-sm">
+                    <textarea id="pay-nagad-note" rows="2"
+                        placeholder="পেমেন্টের নির্দেশনা"
+                        class="w-full border rounded-lg p-2 text-sm"></textarea>
+                    <label class="text-xs flex items-center gap-2">
+                        <input id="pay-nagad-enabled" type="checkbox">
+                        অভিভাবকের জন্য চালু থাকবে
+                    </label>
+                </div>
+
+                <div class="border rounded-lg bg-white p-3 space-y-2">
+                    <label class="font-bold text-sm text-blue-700">সেলফিন (CellFin)</label>
+                    <input id="pay-cellfin-number" type="text"
+                        placeholder="সেলফিন অ্যাকাউন্ট নম্বর"
+                        class="w-full border rounded-lg p-2 text-sm">
+                    <input id="pay-cellfin-name" type="text"
+                        placeholder="অ্যাকাউন্টের নাম"
+                        class="w-full border rounded-lg p-2 text-sm">
+                    <textarea id="pay-cellfin-note" rows="2"
+                        placeholder="পেমেন্টের নির্দেশনা"
+                        class="w-full border rounded-lg p-2 text-sm"></textarea>
+                    <label class="text-xs flex items-center gap-2">
+                        <input id="pay-cellfin-enabled" type="checkbox">
+                        অভিভাবকের জন্য চালু থাকবে
+                    </label>
+                </div>
+
+                <button type="button" onclick="saveGuardianPaymentSettings()"
+                    class="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-sm font-bold">
+                    <i class="fa-solid fa-floppy-disk mr-1"></i>
+                    পেমেন্ট অ্যাকাউন্ট সংরক্ষণ করুন
+                </button>
+
+                <p id="guardian-payment-settings-status"
+                    class="text-xs text-center text-slate-500"></p>
+            </div>
+        </div>
+
         <!-- ★★★ যোগাযোগ ও স্বাক্ষর সেটিংস ★★★ -->
         <div class="mt-8 pt-6 border-t border-slate-200">
             <h3 class="text-sm font-bold text-slate-700 mb-3">
@@ -9351,6 +9426,106 @@ async function loadSettings() {
     
     applySettingsToUI();
 }
+
+// ═══════════════════════════════════════════════════
+// অভিভাবক পেমেন্ট অ্যাকাউন্ট লোড ও সংরক্ষণ
+// ═══════════════════════════════════════════════════
+
+window.loadGuardianPaymentSettings = async function() {
+    try {
+        const { doc, getDoc } = window.fbFuncs;
+        const snap = await getDoc(
+            doc(window.fbDB, 'config', 'main')
+        );
+
+        const methods = snap.exists()
+            ? (snap.data().guardianPaymentMethods || {})
+            : {};
+
+        ['bkash', 'nagad', 'cellfin'].forEach(method => {
+            const data = methods[method] || {};
+
+            document.getElementById(`pay-${method}-number`).value =
+                data.number || '';
+
+            document.getElementById(`pay-${method}-name`).value =
+                data.name || '';
+
+            document.getElementById(`pay-${method}-note`).value =
+                data.note || '';
+
+            document.getElementById(`pay-${method}-enabled`).checked =
+                data.enabled === true;
+        });
+
+    } catch (err) {
+        console.error('Payment settings load error:', err);
+        showToast('পেমেন্ট সেটিংস লোড হয়নি: ' + err.message, 'error');
+    }
+};
+
+window.saveGuardianPaymentSettings = async function() {
+    const status = document.getElementById(
+        'guardian-payment-settings-status'
+    );
+
+    try {
+        if (currentUserData?.role !== 'admin') {
+            showToast('শুধু অ্যাডমিন এই তথ্য পরিবর্তন করতে পারবেন', 'error');
+            return;
+        }
+
+        const { doc, setDoc, serverTimestamp } = window.fbFuncs;
+
+        const methods = {};
+
+        ['bkash', 'nagad', 'cellfin'].forEach(method => {
+            methods[method] = {
+                number: document.getElementById(
+                    `pay-${method}-number`
+                ).value.trim(),
+
+                name: document.getElementById(
+                    `pay-${method}-name`
+                ).value.trim(),
+
+                note: document.getElementById(
+                    `pay-${method}-note`
+                ).value.trim(),
+
+                enabled: document.getElementById(
+                    `pay-${method}-enabled`
+                ).checked
+            };
+        });
+
+        await setDoc(
+            doc(window.fbDB, 'config', 'main'),
+            {
+                guardianPaymentMethods: methods,
+                updatedAt: serverTimestamp()
+            },
+            { merge: true }
+        );
+
+        if (status) {
+            status.textContent = '✓ পেমেন্ট অ্যাকাউন্ট সংরক্ষিত হয়েছে';
+            status.className = 'text-xs text-center text-emerald-700 font-bold';
+        }
+
+        showToast('পেমেন্ট অ্যাকাউন্ট সংরক্ষিত হয়েছে', 'success');
+
+    } catch (err) {
+        console.error('Payment settings save error:', err);
+
+        if (status) {
+            status.textContent = 'সংরক্ষণ ব্যর্থ: ' + err.message;
+            status.className = 'text-xs text-center text-red-600';
+        }
+
+        showToast('সংরক্ষণ ব্যর্থ: ' + err.message, 'error');
+    }
+};
 
 // ═══════════════════ শিক্ষক ম্যানেজমেন্ট ═══════════════════
 let teachers = [];
@@ -32510,7 +32685,11 @@ function switchTab(tabId) {
     if (tabId === 'jamat-report') renderJamatReport();
     if (tabId === 'teacher-report') renderTeacherReport();
     if (tabId === 'data-list') { renderSavedDataTable(); populateTeacherFilterDropdown(); }
-    if (tabId === 'settings') updateStats(); loadContactSettings();
+    if (tabId === 'settings') {
+        updateStats();
+        loadContactSettings();
+        loadGuardianPaymentSettings();
+    }
     if (tabId === 'admin') switchAdminSub('dept');
     if (tabId === 'dashboard') renderDashboard();
     if (tabId === 'routine') {
@@ -36205,7 +36384,7 @@ function showApp() {
         return;
     }
     if (window._guardianSession) {
-        showGuardianPortal();
+        window.showGuardianPortal();
         return; 
     }
     const loadScreen = document.getElementById('loading-screen');
@@ -45772,7 +45951,7 @@ window.addEventListener('load', async () => {
             // সেশন খুঁজে পেলে সরাসরি পোর্টালে ঢুকিয়ে দেব
             if (foundStudent) {
                 _guardianSession = foundStudent;
-                showGuardianPortal();
+                window.window.showGuardianPortal();
             }
         } catch (error) {
             console.error("অটো-লগইন চেকার এরর:", error);
@@ -45786,7 +45965,7 @@ window.addEventListener('load', async () => {
                     if (found) {
                         _guardianSession = found;
                         document.getElementById('gp-temp-loader')?.remove();
-                        showGuardianPortal();
+                        window.window.showGuardianPortal();
                         return;
                     }
                 } catch(e) {}
@@ -57010,7 +57189,7 @@ window.verifyGuardianLogin = async function() {
 
         await loadPublishStatusForGuardian();
         closeGuardianLogin();
-        showGuardianPortal();
+        window.showGuardianPortal();
         showToast('✅ সফলভাবে লগইন হয়েছে', 'success');
 
     } catch (err) {
@@ -62146,24 +62325,58 @@ async function loadGpFeesData() {
             };
         }
 
+        // ─── খণ্ডকালীন প্রদেয় লোড ───
+        const partialQ = query(
+            collection(window.fbDB, 'studentDuesPartial'),
+            where('studentDbId', '==', student.id),
+            where('yearMonth', '==', state.selectedMonth)
+        );
+
+        const partialSnap = await getDocs(partialQ);
+        let partialDues = {};
+
+        if (!partialSnap.empty) {
+            partialDues = partialSnap.docs[0].data().items || {};
+        }
+
         // ─── ৩. সব পেমেন্ট ───
         const payQ = query(
             collection(window.fbDB, STUDENT_DUES_FS.PAYMENTS),
             where('studentDbId', '==', student.id)
         );
+
         const paySnap = await getDocs(payQ);
         const payments = {};
+
         paySnap.forEach(d => {
             const p = d.data();
             const key = `${p.type}::${p.itemKey}::${p.yearMonth || ''}`;
-            payments[key] = p;
+
+            if (!payments[key]) {
+                payments[key] = {
+                    amount: 0,
+                    paidAt: '',
+                    receiptNo: ''
+                };
+            }
+
+            payments[key].amount += Number(p.amount) || 0;
+
+            if (p.paidAt) payments[key].paidAt = p.paidAt;
+            if (p.receiptNo) payments[key].receiptNo = p.receiptNo;
         });
 
-        // ─── ৪. প্রদেয় বাকি বার্তা লোড করি ★ নতুন ───
+        // ─── ৪. প্রদেয় বাকি বার্তা লোড ───
         const duesMessages = await loadGpDuesMessages();
 
-        // ─── ৫. ক্যাশে সেভ ───
-        state.data = { onetimeDues, monthlyDues, payments, duesMessages };
+        // ─── ৫. সব ডাটা ক্যাশে সেভ ───
+        state.data = {
+            onetimeDues,
+            monthlyDues,
+            partialDues,
+            payments,
+            duesMessages
+        };
 
         // ─── ৫. ৩টি বার আপডেট (মাসিক হিসাব) ───
         const config = window._studentDuesConfig;
@@ -62224,7 +62437,464 @@ async function loadGpFeesData() {
         }
     }
 }
+// ═══════════════════════════════════════════════════════════════
+// হেল্পার
+// ═══════════════════════════════════════════════════════════════
 
+const gpEscapeHtml = value => String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const gpToast = (msg, type) => {
+    if (typeof showToast === 'function') showToast(msg, type);
+    else console.warn(`[${type}] ${msg}`);
+};
+
+const gpMoney = n => (Number(n) || 0).toLocaleString('bn-BD');
+
+// ═══════════════════════════════════════════════════════════════
+// বকেয়া আইটেম বের করার হেল্পার
+// আপনার _gpFeesState.data[type] অ্যারের সাথে ম্যাপিং মিলিয়ে নিন
+// ═══════════════════════════════════════════════════════════════
+
+window.getGuardianDueItems = function(type) {
+    const state = window._gpFeesState || {};
+    const data = state.data || {};
+    const config = window._studentDuesConfig || {};
+
+    let items = [];
+    let dueMap = {};
+    let yearMonth = '';
+
+    if (type === 'onetime') {
+        items = config.onetime?.items || [];
+        dueMap = data.onetimeDues || {};
+    } else if (type === 'monthly') {
+        items = config.monthly?.items || [];
+        dueMap = data.monthlyDues || {};
+        yearMonth = state.selectedMonth || '';
+    } else if (type === 'partial') {
+        items = config.partial?.items || [];
+        dueMap = data.partialDues || {};
+        yearMonth = state.selectedMonth || '';
+    }
+
+    return items.map(item => {
+        const due = Number(dueMap[item.key]) || 0;
+
+        const payKey = `${type}::${item.key}::${yearMonth}`;
+        const payment = data.payments?.[payKey];
+
+        const paid = Number(payment?.amount) || 0;
+        const remaining = Math.max(0, due - paid);
+
+        return {
+            key: String(item.key),
+            label: String(item.label || item.key),
+            due,
+            paid,
+            remaining,
+            yearMonth
+        };
+    }).filter(item => item.key && item.remaining > 0);
+};
+
+// ═══════════════════════════════════════════════════════════════
+// গার্ডিয়ান পেমেন্ট জমা মডাল
+// ═══════════════════════════════════════════════════════════════
+
+window.openGuardianPaymentModal = async function() {
+    const student = window._guardianSession;
+    if (!student?.id) {
+        return gpToast('শিক্ষার্থীর তথ্য পাওয়া যায়নি', 'error');
+    }
+
+    // ইতিমধ্যে খোলা থাকলে ফোকাস
+    const existing = document.getElementById('guardian-payment-modal');
+    if (existing) {
+        existing.scrollIntoView({ behavior: 'smooth' });
+        return;
+    }
+
+    // পেমেন্ট মাধ্যম লোড
+    let methods = {};
+    try {
+        const { doc, getDoc } = window.fbFuncs;
+        const snap = await getDoc(doc(window.fbDB, 'config', 'main'));
+        if (snap.exists()) {
+            methods = snap.data().guardianPaymentMethods || {};
+        }
+    } catch (err) {
+        return gpToast('পেমেন্ট মাধ্যম লোড হয়নি', 'error');
+    }
+
+    const available = [
+        { key: 'bkash', label: 'বিকাশ' },
+        { key: 'nagad', label: 'নগদ' },
+        { key: 'cellfin', label: 'সেলফিন' }
+    ].filter(m => methods[m.key]?.enabled && methods[m.key]?.number);
+
+    if (!available.length) {
+        return gpToast('এখন কোনো পেমেন্ট মাধ্যম চালু নেই', 'warn');
+    }
+
+    const state = window._gpFeesState || {};
+
+    const typeOptions = [
+        { key: 'monthly', label: 'মাসিক' },
+        { key: 'onetime', label: 'এককালীন' },
+        { key: 'partial', label: 'খণ্ডকালীন' }
+    ];
+
+    const methodOptions = available.map(m =>
+        `<option value="${m.key}">${m.label}</option>`
+    ).join('');
+
+    const modal = document.createElement('div');
+    modal.id = 'guardian-payment-modal';
+    modal.style.cssText =
+        'position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:12px;overflow-y:auto;';
+
+    modal.innerHTML = `
+      <div class="bg-white rounded-2xl shadow-xl w-full max-w-md my-auto overflow-hidden">
+
+        <div class="bg-emerald-700 text-white p-4">
+          <h3 class="font-bold text-base">
+            <i class="fa-solid fa-money-bill-transfer mr-2"></i>
+            পেমেন্ট জমা দিন
+          </h3>
+          <p class="text-xs text-emerald-100 mt-1">
+            ${gpEscapeHtml(student.name)} — ${gpEscapeHtml(student.className)}
+          </p>
+        </div>
+
+        <div class="p-4 space-y-3">
+
+          <div class="bg-slate-50 border rounded-lg p-3 text-xs space-y-1">
+            <p>শিক্ষার্থীর আইডি: <b>${gpEscapeHtml(student.studentId || '—')}</b></p>
+            <p>অভিভাবক: <b>${gpEscapeHtml(student.guardianName || student.parentName || '—')}</b></p>
+            <p>মোবাইল: <b>${gpEscapeHtml(student.mobile1 || student.guardianMobile || '—')}</b></p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">প্রদেয় ধরন</label>
+            <select id="gpay-type" onchange="guardianPaymentTypeChanged()"
+                class="w-full border rounded-lg p-2 text-sm">
+              ${typeOptions.map(t =>
+                `<option value="${t.key}" ${t.key === state.activeTab ? 'selected' : ''}>${t.label}</option>`
+              ).join('')}
+            </select>
+          </div>
+
+          <div id="gpay-due-box">
+            <label class="block text-xs font-bold mb-1">
+              কোন বকেয়ার টাকা <span class="text-rose-600">*</span>
+            </label>
+            <select id="gpay-due" onchange="guardianPaymentDueChanged()"
+                class="w-full border rounded-lg p-2 text-sm">
+              <option value="">লোড হচ্ছে...</option>
+            </select>
+            <p id="gpay-due-info" class="text-[11px] text-slate-600 mt-1"></p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">পেমেন্ট মাধ্যম</label>
+            <select id="gpay-method" onchange="guardianPaymentMethodChanged()"
+                class="w-full border rounded-lg p-2 text-sm">
+              ${methodOptions}
+            </select>
+          </div>
+
+          <div id="gpay-account-box"
+              class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-xs"></div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">যে পরিমাণ টাকা পাঠিয়েছেন</label>
+            <input id="gpay-amount" type="number" min="1" step="1"
+                placeholder="টাকার পরিমাণ"
+                class="w-full border rounded-lg p-2 text-sm">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">ট্রানজেকশন আইডি</label>
+            <input id="gpay-trx" type="text" maxlength="40"
+                placeholder="Transaction ID লিখুন"
+                class="w-full border rounded-lg p-2 text-sm">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">অতিরিক্ত তথ্য (ঐচ্ছিক)</label>
+            <textarea id="gpay-note" rows="2" maxlength="300"
+                placeholder="প্রয়োজন হলে লিখুন"
+                class="w-full border rounded-lg p-2 text-sm"></textarea>
+          </div>
+
+          <p class="text-[11px] text-amber-700 bg-amber-50 rounded-lg p-2">
+            পেমেন্ট জমা দেওয়ার পর অ্যাডমিন যাচাই করবেন।
+            অনুমোদনের আগে বকেয়া থেকে টাকা কমবে না।
+          </p>
+
+        </div>
+
+        <div class="p-3 bg-slate-50 flex gap-2">
+          <button type="button"
+            onclick="document.getElementById('guardian-payment-modal').remove()"
+            class="flex-1 py-2 rounded-lg bg-slate-200 text-slate-700 text-sm font-bold">
+            বাতিল
+          </button>
+
+          <button type="button" id="gpay-submit-btn"
+            onclick="submitGuardianPaymentRequest()"
+            class="flex-1 py-2 rounded-lg bg-emerald-700 text-white text-sm font-bold disabled:opacity-60">
+            জমা দিন
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    window._guardianPaymentMethods = methods;
+
+    // প্রাথমিক রেন্ডার
+    window.guardianPaymentMethodChanged();
+    window.guardianPaymentTypeChanged();
+
+    // ESC চাপলে বন্ধ
+    const onKey = e => {
+        if (e.key === 'Escape') {
+            modal.remove();
+            document.removeEventListener('keydown', onKey);
+        }
+    };
+    document.addEventListener('keydown', onKey);
+
+    // ব্যাকড্রপ ক্লিকে বন্ধ
+    modal.addEventListener('click', e => {
+        if (e.target === modal) modal.remove();
+    });
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ধরন বদলালে বকেয়া ড্রপডাউন রিফ্রেশ
+// ═══════════════════════════════════════════════════════════════
+
+window.guardianPaymentTypeChanged = function() {
+    const type = document.getElementById('gpay-type')?.value;
+    const sel = document.getElementById('gpay-due');
+    const info = document.getElementById('gpay-due-info');
+    const amountInput = document.getElementById('gpay-amount');
+
+    if (!sel) return;
+
+    const items = window.getGuardianDueItems(type);
+
+    if (!items.length) {
+        sel.innerHTML = '<option value="">-- কোনো বকেয়া নেই --</option>';
+        sel.disabled = true;
+        sel.value = '';
+        if (info) info.textContent = 'এই খাতে বকেয়া নেই।';
+        if (amountInput) {
+            amountInput.value = '';
+            amountInput.removeAttribute('max');
+        }
+        return;
+    }
+
+    sel.disabled = false;
+    sel.innerHTML = items.map(x =>
+        `<option value="${gpEscapeHtml(x.key)}"
+            data-remaining="${x.remaining}">
+            ${gpEscapeHtml(x.label)} — বাকি ৳${gpMoney(x.remaining)}
+        </option>`
+    ).join('');
+
+    window.guardianPaymentDueChanged();
+};
+
+// ═══════════════════════════════════════════════════════════════
+// বকেয়া বদলালে পরিমাণ অটো-ফিল
+// ═══════════════════════════════════════════════════════════════
+
+window.guardianPaymentDueChanged = function() {
+    const sel = document.getElementById('gpay-due');
+    const info = document.getElementById('gpay-due-info');
+    const amountInput = document.getElementById('gpay-amount');
+
+    if (!sel) return;
+
+    if (!sel.value) {
+        if (info) info.textContent = '';
+        return;
+    }
+
+    const opt = sel.options[sel.selectedIndex];
+    const remaining = Number(opt?.dataset?.remaining) || 0;
+
+    if (amountInput && remaining > 0) {
+        amountInput.value = remaining;
+        amountInput.max = remaining;
+    }
+
+    if (info) {
+        info.innerHTML =
+            `বাকি: <b>৳ ${gpMoney(remaining)}</b> — ` +
+            `এই পরিমাণের বেশি লিখলে অ্যাডমিন যাচাই করবেন।`;
+    }
+};
+
+// ═══════════════════════════════════════════════════════════════
+// পেমেন্ট মাধ্যম বদলালে অ্যাকাউন্ট তথ্য
+// ═══════════════════════════════════════════════════════════════
+
+window.guardianPaymentMethodChanged = function() {
+    const key = document.getElementById('gpay-method')?.value;
+    const data = window._guardianPaymentMethods?.[key] || {};
+    const box = document.getElementById('gpay-account-box');
+    if (!box) return;
+
+    box.innerHTML = `
+      <p class="font-bold text-emerald-900">${gpEscapeHtml(data.name || 'মাদরাসার অ্যাকাউন্ট')}</p>
+      <p class="text-lg font-bold font-mono text-slate-900">${gpEscapeHtml(data.number || '')}</p>
+      <p class="text-slate-600 whitespace-pre-wrap mt-1">${gpEscapeHtml(data.note || 'উপরের অ্যাকাউন্টে টাকা পাঠান।')}</p>
+    `;
+};
+
+// ═══════════════════════════════════════════════════════════════
+// গার্ডিয়ান পেমেন্ট অনুরোধ Firestore-এ জমা
+// ═══════════════════════════════════════════════════════════════
+
+window.submitGuardianPaymentRequest = async function() {
+    const student = window._guardianSession;
+    if (!student?.id) return;
+
+    const btn = document.getElementById('gpay-submit-btn');
+
+    const type = document.getElementById('gpay-type')?.value;
+    const dueKey = document.getElementById('gpay-due')?.value || '';
+    const method = document.getElementById('gpay-method')?.value;
+    const amountRaw = document.getElementById('gpay-amount')?.value;
+    const trxId = (document.getElementById('gpay-trx')?.value || '').trim();
+    const note = (document.getElementById('gpay-note')?.value || '').trim();
+
+    // ---- ধরন ----
+    if (!['monthly', 'onetime', 'partial'].includes(type)) {
+        return gpToast('প্রদেয় ধরন নির্বাচন করুন', 'warn');
+    }
+
+    // ---- বকেয়া ----
+    if (!dueKey) {
+        return gpToast('কোন বকেয়ার টাকা তা নির্বাচন করুন', 'warn');
+    }
+
+    const dueItems = window.getGuardianDueItems(type);
+    const dueItem = dueItems.find(x => x.key === dueKey);
+
+    if (!dueItem) {
+        return gpToast('নির্বাচিত বকেয়া পাওয়া যায়নি', 'warn');
+    }
+
+    // ---- মাধ্যম ----
+    if (!method || !window._guardianPaymentMethods?.[method]?.enabled) {
+        return gpToast('সঠিক পেমেন্ট মাধ্যম নির্বাচন করুন', 'warn');
+    }
+
+    // ---- পরিমাণ ----
+    const amount = Number(amountRaw);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        return gpToast('সঠিক টাকার পরিমাণ লিখুন', 'warn');
+    }
+
+    if (amount > 1000000) {
+        return gpToast('পরিমাণ সীমার বাইরে (সর্বোচ্চ ১০,০০,০০০)', 'warn');
+    }
+
+    if (amount > dueItem.remaining) {
+        return gpToast(
+            `সর্বোচ্চ ৳${gpMoney(dueItem.remaining)} দেওয়া যাবে এই বকেয়ায়`,
+            'warn'
+        );
+    }
+
+    // ---- ট্রানজেকশন আইডি ----
+    if (!trxId) {
+        return gpToast('ট্রানজেকশন আইডি লিখুন', 'warn');
+    }
+
+    if (trxId.length < 4) {
+        return gpToast('ট্রানজেকশন আইডি খুব ছোট', 'warn');
+    }
+
+    if (!/^[A-Za-z0-9\-_]+$/.test(trxId)) {
+        return gpToast(
+            'ট্রানজেকশন আইডিতে শুধু ইংরেজি অক্ষর, সংখ্যা, - বা _ ব্যবহার করুন',
+            'warn'
+        );
+    }
+
+    // ---- ডুপ্লিকেট সাবমিট প্রতিরোধ ----
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> জমা হচ্ছে...';
+    }
+
+    try {
+        const { collection, addDoc, serverTimestamp } = window.fbFuncs;
+
+        const methodLabels = {
+            bkash: 'বিকাশ',
+            nagad: 'নগদ',
+            cellfin: 'সেলফিন'
+        };
+
+        await addDoc(
+            collection(window.fbDB, 'guardianPaymentRequests'),
+            {
+                studentDbId: student.id,
+                studentName: student.name || '',
+                studentId: student.studentId || '',
+                className: student.className || '',
+                dept: student.dept || '',
+                guardianName: student.guardianName || student.parentName || '',
+                guardianMobile: student.mobile1 || student.guardianMobile || '',
+
+                type: type,
+                dueKey: dueKey,
+                dueLabel: dueItem.label,
+                dueAmount: dueItem.remaining,
+                yearMonth: dueItem.yearMonth || '',
+
+                method: method,
+                methodLabel: methodLabels[method],
+                accountNumber: window._guardianPaymentMethods[method].number,
+
+                amount: amount,
+                transactionId: trxId,
+                note: note,
+
+                status: 'pending',
+                submittedBy: student.id,
+                submittedAt: serverTimestamp()
+            }
+        );
+
+        document.getElementById('guardian-payment-modal')?.remove();
+        gpToast('পেমেন্ট জমা হয়েছে। অ্যাডমিন যাচাই করবেন।', 'success');
+
+    } catch (err) {
+        console.error('Guardian payment submit error:', err);
+        gpToast('পেমেন্ট জমা ব্যর্থ: ' + err.message, 'error');
+
+        // বাটন পুনরায় সক্রিয়
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = 'জমা দিন';
+        }
+    }
+};
 // ═══════════════════════════════════════════════════════════════
 // ★ স্মার্ট মেসেজ (তারিখ ও স্ট্যাটাস ভিত্তিক)
 // ═══════════════════════════════════════════════════════════════
@@ -62425,9 +63095,23 @@ function renderGpFeesTabContent() {
         renderGpMonthlyFeesChart(inner);
     } else if (state.activeTab === 'onetime') {
         renderGpOnetimeFeesChart(inner);
+
     } else {
         renderGpPartialFeesChart(inner);
     }
+
+    // অভিভাবকের পেমেন্ট জমা বাটন
+    const payButton = document.createElement('button');
+    payButton.type = 'button';
+    payButton.className =
+        'w-full mt-3 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow';
+
+    payButton.innerHTML =
+        '<i class="fa-solid fa-money-bill-transfer mr-2"></i> পেমেন্ট জমা দিন';
+
+    payButton.onclick = () => openGuardianPaymentModal();
+
+    content.appendChild(payButton);
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -72206,147 +72890,1083 @@ window.printAcctMonthlyReport = function() {
 // ═══════════════════════════════════════════════════════════════
 // 【 ৫. বার্ষিক রিপোর্ট — বাজেট বনাম প্রকৃত 】
 // ═══════════════════════════════════════════════════════════════
+
 async function renderAcctAnnualReport(container) {
-    const year = window._acctNew.currentYear;
-    if (!year) {
-        container.innerHTML = `<div class="bg-white rounded-xl shadow-md p-10 text-center"><p class="font-bold text-slate-700">প্রথমে অর্থবছর তৈরি করুন</p></div>`;
+    const money = n => (Number(n) || 0).toLocaleString('bn-BD');
+
+    const escapeHtml = value => String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    // তারিখকে YYYY-MM-DD আকারে রূপান্তর
+    function getDateKey(value) {
+        if (!value) return '';
+
+        if (typeof value === 'string') {
+            const match = value.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+            if (!match) return '';
+
+            const key = match[1];
+            const d = new Date(key + 'T00:00:00');
+
+            if (isNaN(d.getTime())) return '';
+
+            const check =
+                `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+            return check === key ? key : '';
+        }
+
+        if (value instanceof Date) {
+            if (isNaN(value.getTime())) return '';
+
+            return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+        }
+
+        if (typeof value.toDate === 'function') {
+            return getDateKey(value.toDate());
+        }
+
+        return '';
+    }
+
+    function getMonthKey(date) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getMonthLabel(date) {
+        return date.toLocaleDateString('bn-BD', {
+            year: 'numeric',
+            month: 'long'
+        });
+    }
+
+    // সব অর্থবছর লোড
+    let years = [];
+
+    try {
+        const { collection, getDocs } = window.fbFuncs;
+
+        const snap = await getDocs(
+            collection(window.fbDB, ACCT_FS.YEARS)
+        );
+
+        snap.forEach(d => {
+            years.push({
+                id: d.id,
+                ...d.data()
+            });
+        });
+
+        years.sort((a, b) =>
+            String(b.startDate || '').localeCompare(
+                String(a.startDate || '')
+            )
+        );
+
+    } catch (e) {
+        console.error('Annual year loading:', e);
+
+        container.innerHTML = `
+            <div class="bg-red-50 border border-red-200 rounded-xl p-4 text-red-700">
+                অর্থবছর লোড করতে সমস্যা হয়েছে:
+                ${escapeHtml(e.message)}
+            </div>`;
         return;
     }
 
-    // বাজেট + সাধারণ আয়/ব্যয় + মাহফিল — সব একসাথে লোড
-    let budget = null;
-    let actualIncome = 0, actualExpense = 0;
-    let generalIncome = 0, generalExpense = 0;
-    let mahfilIncome = 0, mahfilExpense = 0;
+    if (!years.length) {
+        container.innerHTML = `
+            <div class="bg-white rounded-xl p-10 text-center">
+                <i class="fa-solid fa-calendar-xmark text-4xl text-slate-300 mb-3"></i>
+                <p class="font-bold text-slate-700">
+                    প্রথমে একটি অর্থবছর তৈরি করুন।
+                </p>
+            </div>`;
+        return;
+    }
 
-    try {
-        const { collection, getDocs, query, where } = window.fbFuncs;
+    let selectedYearId =
+        window._acctNew.currentYearId ||
+        window._acctNew.currentYear?.id ||
+        years.find(y => y.isActive)?.id ||
+        years[0].id;
 
-        const [bSnap, iSnap, eSnap, mIncSnap, mExpSnap] = await Promise.all([
-            getDocs(query(collection(window.fbDB, ACCT_FS.BUDGETS),        where('yearId', '==', year.id))),
-            getDocs(query(collection(window.fbDB, ACCT_FS.INCOME),         where('yearId', '==', year.id))),
-            getDocs(query(collection(window.fbDB, ACCT_FS.EXPENSE),        where('yearId', '==', year.id))),
-            getDocs(query(collection(window.fbDB, ACCT_FS.MAHFIL_INCOME),  where('yearId', '==', year.id))),
-            getDocs(query(collection(window.fbDB, ACCT_FS.MAHFIL_EXPENSE), where('yearId', '==', year.id)))
-        ]);
+    if (!years.some(y => y.id === selectedYearId)) {
+        selectedYearId = years[0].id;
+    }
 
-        if (!bSnap.empty) budget = { id: bSnap.docs[0].id, ...bSnap.docs[0].data() };
+    // ==========================================
+    // রিপোর্ট লোড
+    // ==========================================
 
-        // সাধারণ আয়/ব্যয়
-        iSnap.forEach(d => generalIncome  += Number(d.data().amount) || 0);
-        eSnap.forEach(d => generalExpense += Number(d.data().amount) || 0);
+    async function loadAnnualData() {
+        const year = years.find(y => y.id === selectedYearId);
+        if (!year) return;
 
-        // মাহফিল আয়/ব্যয় (একই yearId নিয়মে)
-        mIncSnap.forEach(d => mahfilIncome  += Number(d.data().amount) || 0);
-        mExpSnap.forEach(d => mahfilExpense += Number(d.data().amount) || 0);
+        window._acctNew.currentYear = year;
+        window._acctNew.currentYearId = year.id;
 
-        // মোট প্রকৃত হিসাব = সাধারণ + মাহফিল
-        actualIncome  = generalIncome  + mahfilIncome;
-        actualExpense = generalExpense + mahfilExpense;
+        container.innerHTML = `
+            <div class="text-center py-12 text-slate-500">
+                <i class="fa-solid fa-circle-notch fa-spin text-3xl"></i>
+                <p class="mt-3 text-sm font-bold">
+                    বার্ষিক রিপোর্ট তৈরি হচ্ছে...
+                </p>
+            </div>`;
 
-    } catch (e) { console.warn('annual:', e); }
+        // অর্থবছরের তারিখ
+        const startKey = getDateKey(year.startDate);
+        const endKey = getDateKey(year.endDate);
 
-    const budgetIncome  = budget ? (Number(budget.totalIncome)  || 0) : 0;
-    const budgetExpense = budget ? (Number(budget.totalExpense) || 0) : 0;
-    const budgetSurplus = budgetIncome - budgetExpense;
-    const actualSurplus = actualIncome - actualExpense;
+        if (!startKey || !endKey || startKey > endKey) {
+            container.innerHTML = `
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-5">
+                    <h3 class="font-bold text-amber-800">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        অর্থবছরের তারিখ সঠিক নয়
+                    </h3>
+                    <p class="text-sm text-amber-700 mt-2">
+                        নির্বাচিত অর্থবছরের শুরু ও শেষের তারিখ পরীক্ষা করুন।
+                        সঠিক তারিখ ছাড়া নির্ভুল বার্ষিক রিপোর্ট তৈরি করা সম্ভব নয়।
+                    </p>
+                </div>`;
+            return;
+        }
 
-    // মাহফিলের অংশ আলাদাভাবে প্রদর্শনের জন্য
-    const hasMahfil = (mahfilIncome > 0 || mahfilExpense > 0);
+        let budget = null;
 
-    container.innerHTML = `
-        <div class="bg-white rounded-xl shadow-md border border-slate-200 p-4 md:p-6">
-            <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
-                <h3 class="text-base font-bold text-slate-800"><i class="fa-solid fa-chart-line text-amber-600"></i> বার্ষিক রিপোর্ট — ${year.name}</h3>
-                <div class="flex gap-2">
-                    <button onclick="printAcctAnnualReport()" class="px-3 py-2 bg-blue-700 text-white text-xs font-bold rounded"><i class="fa-solid fa-print"></i> প্রিন্ট</button>
-                    <button onclick="exportAcctAnnualCSV()" class="px-3 py-2 bg-emerald-100 text-emerald-700 text-xs font-bold rounded"><i class="fa-solid fa-file-csv"></i> CSV</button>
+        let incomeRecords = [];
+        let expenseRecords = [];
+        let mahfilIncomeRecords = [];
+        let mahfilExpenseRecords = [];
+
+        try {
+            const {
+                collection,
+                getDocs,
+                query,
+                where
+            } = window.fbFuncs;
+
+            const [
+                bSnap,
+                iSnap,
+                eSnap,
+                mIncSnap,
+                mExpSnap
+            ] = await Promise.all([
+                getDocs(query(
+                    collection(window.fbDB, ACCT_FS.BUDGETS),
+                    where('yearId', '==', year.id)
+                )),
+
+                getDocs(query(
+                    collection(window.fbDB, ACCT_FS.INCOME),
+                    where('yearId', '==', year.id)
+                )),
+
+                getDocs(query(
+                    collection(window.fbDB, ACCT_FS.EXPENSE),
+                    where('yearId', '==', year.id)
+                )),
+
+                getDocs(query(
+                    collection(window.fbDB, ACCT_FS.MAHFIL_INCOME),
+                    where('yearId', '==', year.id)
+                )),
+
+                getDocs(query(
+                    collection(window.fbDB, ACCT_FS.MAHFIL_EXPENSE),
+                    where('yearId', '==', year.id)
+                ))
+            ]);
+
+            if (!bSnap.empty) {
+                budget = {
+                    id: bSnap.docs[0].id,
+                    ...bSnap.docs[0].data()
+                };
+            }
+
+            iSnap.forEach(d => incomeRecords.push(d.data()));
+            eSnap.forEach(d => expenseRecords.push(d.data()));
+            mIncSnap.forEach(d => mahfilIncomeRecords.push(d.data()));
+            mExpSnap.forEach(d => mahfilExpenseRecords.push(d.data()));
+
+        } catch (e) {
+            console.error('Annual report loading:', e);
+
+            container.innerHTML = `
+                <div class="bg-red-50 border border-red-200 rounded-xl p-4 text-red-700">
+                    <strong>রিপোর্ট লোড করতে সমস্যা হয়েছে</strong>
+                    <p class="text-sm mt-1">${escapeHtml(e.message)}</p>
+                </div>`;
+            return;
+        }
+
+        // ==========================================
+        // অর্থবছরের বাইরে থাকা রেকর্ড বাদ
+        // ==========================================
+
+        let excludedRecords = 0;
+
+        function filterYearRecords(records) {
+            return records.filter(r => {
+                const key = getDateKey(r.date);
+
+                if (!key || key < startKey || key > endKey) {
+                    excludedRecords++;
+                    return false;
+                }
+
+                return true;
+            });
+        }
+
+        incomeRecords = filterYearRecords(incomeRecords);
+        expenseRecords = filterYearRecords(expenseRecords);
+        mahfilIncomeRecords = filterYearRecords(mahfilIncomeRecords);
+        mahfilExpenseRecords = filterYearRecords(mahfilExpenseRecords);
+
+        // মাহফিলের রেকর্ড আলাদা হিসাব
+        const mahfilIncome = mahfilIncomeRecords.reduce(
+            (sum, r) => sum + (Number(r.amount) || 0), 0
+        );
+
+        const mahfilExpense = mahfilExpenseRecords.reduce(
+            (sum, r) => sum + (Number(r.amount) || 0), 0
+        );
+
+        const mahfilBalance = mahfilIncome - mahfilExpense;
+
+        const hasMahfil =
+            mahfilIncomeRecords.length > 0 ||
+            mahfilExpenseRecords.length > 0;
+
+        // সাধারণ হিসাব
+        const generalIncome = incomeRecords.reduce(
+            (sum, r) => sum + (Number(r.amount) || 0), 0
+        );
+
+        const generalExpense = expenseRecords.reduce(
+            (sum, r) => sum + (Number(r.amount) || 0), 0
+        );
+
+        // মাহফিলসহ মোট রেকর্ড
+        const allIncome = [
+            ...incomeRecords,
+            ...mahfilIncomeRecords.map(r => ({
+                ...r,
+                category: 'মাহফিল: ' + (r.category || 'অন্যান্য')
+            }))
+        ];
+
+        const allExpense = [
+            ...expenseRecords,
+            ...mahfilExpenseRecords.map(r => ({
+                ...r,
+                category: 'মাহফিল: ' + (r.category || 'অন্যান্য')
+            }))
+        ];
+
+        // ==========================================
+        // অর্থবছরের মাস তৈরি
+        // ==========================================
+
+        const startDate = new Date(startKey + 'T00:00:00');
+        const endDate = new Date(endKey + 'T00:00:00');
+
+        const months = [];
+
+        let cursor = new Date(
+            startDate.getFullYear(),
+            startDate.getMonth(),
+            1
+        );
+
+        const lastMonth = new Date(
+            endDate.getFullYear(),
+            endDate.getMonth(),
+            1
+        );
+
+        while (cursor <= lastMonth) {
+            const monthStart = new Date(
+                cursor.getFullYear(),
+                cursor.getMonth(),
+                1
+            );
+
+            const monthEnd = new Date(
+                cursor.getFullYear(),
+                cursor.getMonth() + 1,
+                0
+            );
+
+            const actualStart = monthStart < startDate
+                ? startDate
+                : monthStart;
+
+            const actualEnd = monthEnd > endDate
+                ? endDate
+                : monthEnd;
+
+            months.push({
+                key: getMonthKey(cursor),
+                label: getMonthLabel(cursor),
+                startKey: getDateKey(actualStart),
+                endKey: getDateKey(actualEnd)
+            });
+
+            cursor.setMonth(cursor.getMonth() + 1);
+        }
+
+        // ==========================================
+        // খাতভিত্তিক টেবিল
+        // ==========================================
+
+        function makeCategoryTable(records, type) {
+            const isIncome = type === 'income';
+
+            const categoryMap = new Map();
+
+            records.forEach(r => {
+                const category = r.category || 'অন্যান্য';
+                const amount = Number(r.amount) || 0;
+
+                if (!categoryMap.has(category)) {
+                    categoryMap.set(category, {
+                        amount: 0,
+                        count: 0
+                    });
+                }
+
+                const item = categoryMap.get(category);
+                item.amount += amount;
+                item.count++;
+            });
+
+            const entries = Array.from(categoryMap.entries());
+
+            entries.sort((a, b) =>
+                b[1].amount - a[1].amount
+            );
+
+            const total = entries.reduce(
+                (sum, item) => sum + item[1].amount, 0
+            );
+
+            const rows = entries.map(([category, item]) => `
+                <tr class="border-b border-slate-100 hover:bg-slate-50">
+                    <td class="p-2 text-xs">
+                        ${escapeHtml(category)}
+                        <span class="text-slate-400">
+                            (${money(item.count)}টি)
+                        </span>
+                    </td>
+
+                    <td class="p-2 text-xs text-right font-bold ${
+                        isIncome ? 'text-emerald-700' : 'text-rose-700'
+                    } whitespace-nowrap">
+                        ৳ ${money(item.amount)}
+                    </td>
+                </tr>
+            `).join('') || `
+                <tr>
+                    <td colspan="2" class="p-5 text-center text-slate-400 text-xs">
+                        কোনো ${isIncome ? 'আয়' : 'ব্যয়'} নেই
+                    </td>
+                </tr>`;
+
+            const headClass = isIncome
+                ? 'bg-emerald-50'
+                : 'bg-rose-50';
+
+            const footClass = isIncome
+                ? 'bg-emerald-100 text-emerald-900'
+                : 'bg-rose-100 text-rose-900';
+
+            return `
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="${headClass}">
+                            <tr>
+                                <th class="p-2 text-left text-xs">খাত</th>
+                                <th class="p-2 text-right text-xs">টাকা</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>${rows}</tbody>
+
+                        <tfoot>
+                            <tr class="${footClass} font-bold">
+                                <td class="p-2 text-xs">
+                                    মোট ${isIncome ? 'আয়' : 'ব্যয়'}
+                                </td>
+                                <td class="p-2 text-right text-xs whitespace-nowrap">
+                                    ৳ ${money(total)}
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
                 </div>
-            </div>
+            `;
+        }
 
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-sm" style="min-width:600px;">
-                    <thead class="bg-amber-700 text-white">
-                        <tr>
-                            <th class="p-3 text-xs">বিবরণ</th>
-                            <th class="p-3 text-xs text-right">বাজেট</th>
-                            <th class="p-3 text-xs text-right">প্রকৃত হিসাব</th>
-                            <th class="p-3 text-xs text-right">পার্থক্য</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr class="border-b">
-                            <td class="p-3 font-bold text-emerald-800">মোট আয়</td>
-                            <td class="p-3 text-right font-mono">৳ ${budgetIncome.toLocaleString('bn-BD')}</td>
-                            <td class="p-3 text-right font-mono font-bold text-emerald-700">৳ ${actualIncome.toLocaleString('bn-BD')}</td>
-                            <td class="p-3 text-right font-mono ${actualIncome - budgetIncome >= 0 ? 'text-emerald-600' : 'text-red-600'}">
-                                ${(actualIncome - budgetIncome).toLocaleString('bn-BD')}
-                            </td>
-                        </tr>
-                        <tr class="border-b">
-                            <td class="p-3 font-bold text-rose-800">মোট ব্যয়</td>
-                            <td class="p-3 text-right font-mono">৳ ${budgetExpense.toLocaleString('bn-BD')}</td>
-                            <td class="p-3 text-right font-mono font-bold text-rose-700">৳ ${actualExpense.toLocaleString('bn-BD')}</td>
-                            <td class="p-3 text-right font-mono ${budgetExpense - actualExpense >= 0 ? 'text-emerald-600' : 'text-red-600'}">
-                                ${(budgetExpense - actualExpense).toLocaleString('bn-BD')}
-                            </td>
-                        </tr>
-                        <tr class="bg-amber-100 font-bold">
-                            <td class="p-3">উদ্বৃত্ত/ঘাটতি</td>
-                            <td class="p-3 text-right font-mono ${budgetSurplus >= 0 ? 'text-emerald-800' : 'text-red-800'}">৳ ${budgetSurplus.toLocaleString('bn-BD')}</td>
-                            <td class="p-3 text-right font-mono ${actualSurplus >= 0 ? 'text-emerald-800' : 'text-red-800'}">৳ ${actualSurplus.toLocaleString('bn-BD')}</td>
-                            <td class="p-3 text-right font-mono">—</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+        // ==========================================
+        // মাসভিত্তিক রিপোর্ট
+        // ==========================================
 
-            ${hasMahfil ? `
-            <!-- ★★★ মাহফিলের আলাদা ব্রেকডাউন ★★★ -->
-            <div class="mt-4 bg-amber-50 border border-amber-200 rounded-lg p-4">
-                <h4 class="text-sm font-bold text-amber-900 mb-2">
-                    <i class="fa-solid fa-mosque"></i> মাহফিলের অবদান (মোট প্রকৃত হিসাবের অন্তর্ভুক্ত)
-                </h4>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div class="bg-white border border-emerald-200 rounded-lg p-3 text-center">
-                        <p class="text-[10px] font-bold text-emerald-700">মাহফিল আয়</p>
-                        <p class="text-lg font-bold text-emerald-900">৳ ${mahfilIncome.toLocaleString('bn-BD')}</p>
+        let monthlyGrandIncome = 0;
+        let monthlyGrandExpense = 0;
+
+        const monthlyHTML = months.map((month, index) => {
+            const monthIncome = allIncome.filter(r => {
+                const key = getDateKey(r.date);
+                return key >= month.startKey && key <= month.endKey;
+            });
+
+            const monthExpense = allExpense.filter(r => {
+                const key = getDateKey(r.date);
+                return key >= month.startKey && key <= month.endKey;
+            });
+
+            const incomeTotal = monthIncome.reduce(
+                (sum, r) => sum + (Number(r.amount) || 0), 0
+            );
+
+            const expenseTotal = monthExpense.reduce(
+                (sum, r) => sum + (Number(r.amount) || 0), 0
+            );
+
+            const balance = incomeTotal - expenseTotal;
+
+            monthlyGrandIncome += incomeTotal;
+            monthlyGrandExpense += expenseTotal;
+
+            return `
+                <div class="border border-slate-200 rounded-xl overflow-hidden mb-5">
+
+                    <div class="bg-slate-800 text-white p-3 flex justify-between items-center flex-wrap gap-2">
+                        <div>
+                            <h4 class="font-bold text-sm">
+                                <i class="fa-solid fa-calendar-days mr-1"></i>
+                                ${index + 1}. ${escapeHtml(month.label)}
+                            </h4>
+
+                            <p class="text-[10px] text-slate-300 mt-1">
+                                ${month.startKey} থেকে ${month.endKey}
+                            </p>
+                        </div>
+
+                        <div class="text-xs text-slate-200">
+                            ${money(monthIncome.length)}টি আয় |
+                            ${money(monthExpense.length)}টি ব্যয়
+                        </div>
                     </div>
-                    <div class="bg-white border border-rose-200 rounded-lg p-3 text-center">
-                        <p class="text-[10px] font-bold text-rose-700">মাহফিল ব্যয়</p>
-                        <p class="text-lg font-bold text-rose-900">৳ ${mahfilExpense.toLocaleString('bn-BD')}</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-3">
+
+                        <div class="border border-emerald-200 rounded-lg overflow-hidden">
+                            <div class="bg-emerald-700 text-white p-2 text-xs font-bold">
+                                <i class="fa-solid fa-arrow-down mr-1"></i>
+                                আয়ের খাত
+                            </div>
+
+                            ${makeCategoryTable(monthIncome, 'income')}
+                        </div>
+
+                        <div class="border border-rose-200 rounded-lg overflow-hidden">
+                            <div class="bg-rose-700 text-white p-2 text-xs font-bold">
+                                <i class="fa-solid fa-arrow-up mr-1"></i>
+                                ব্যয়ের খাত
+                            </div>
+
+                            ${makeCategoryTable(monthExpense, 'expense')}
+                        </div>
+
                     </div>
-                    <div class="bg-white border border-amber-300 rounded-lg p-3 text-center">
-                        <p class="text-[10px] font-bold text-amber-800">মাহফিল উদ্বৃত্ত/ঘাটতি</p>
-                        <p class="text-lg font-bold ${(mahfilIncome - mahfilExpense) >= 0 ? 'text-emerald-900' : 'text-red-900'}">
-                            ৳ ${Math.abs(mahfilIncome - mahfilExpense).toLocaleString('bn-BD')}
-                            ${(mahfilIncome - mahfilExpense) >= 0 ? '(উদ্বৃত্ত)' : '(ঘাটতি)'}
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 bg-slate-50 border-t">
+
+                        <div class="bg-white border border-emerald-200 rounded-lg p-3 text-center">
+                            <p class="text-xs text-emerald-700 font-bold">মোট আয়</p>
+                            <p class="text-base font-bold text-emerald-800">
+                                ৳ ${money(incomeTotal)}
+                            </p>
+                        </div>
+
+                        <div class="bg-white border border-rose-200 rounded-lg p-3 text-center">
+                            <p class="text-xs text-rose-700 font-bold">মোট ব্যয়</p>
+                            <p class="text-base font-bold text-rose-800">
+                                ৳ ${money(expenseTotal)}
+                            </p>
+                        </div>
+
+                        <div class="bg-white border border-slate-300 rounded-lg p-3 text-center">
+                            <p class="text-xs font-bold ${
+                                balance >= 0 ? 'text-emerald-700' : 'text-red-700'
+                            }">
+                                ${balance >= 0 ? 'উদ্বৃত্ত' : 'ঘাটতি'}
+                            </p>
+
+                            <p class="text-base font-bold ${
+                                balance >= 0 ? 'text-emerald-800' : 'text-red-800'
+                            }">
+                                ৳ ${money(Math.abs(balance))}
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        // ==========================================
+        // বার্ষিক মোট হিসাব
+        // ==========================================
+
+        const actualIncome = monthlyGrandIncome;
+        const actualExpense = monthlyGrandExpense;
+        const actualSurplus = actualIncome - actualExpense;
+
+        const budgetIncome = Number(budget?.totalIncome) || 0;
+        const budgetExpense = Number(budget?.totalExpense) || 0;
+        const budgetSurplus = budgetIncome - budgetExpense;
+
+        const yearOptions = years.map(y => `
+            <option value="${escapeHtml(y.id)}"
+                ${y.id === year.id ? 'selected' : ''}>
+                ${escapeHtml(y.name)}${y.isActive ? ' (সক্রিয়)' : ''}
+            </option>
+        `).join('');
+
+        const incomeProgress = budgetIncome > 0
+            ? actualIncome / budgetIncome * 100
+            : 0;
+
+        const expenseProgress = budgetExpense > 0
+            ? actualExpense / budgetExpense * 100
+            : 0;
+
+        // ==========================================
+        // সম্পূর্ণ রিপোর্ট UI
+        // ==========================================
+
+        container.innerHTML = `
+            <div id="acct-annual-report"
+                class="bg-white rounded-xl shadow-md border border-slate-200 p-4 md:p-6">
+
+                <!-- শিরোনাম -->
+                <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
+
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">
+                            <i class="fa-solid fa-chart-line text-amber-600"></i>
+                            বার্ষিক আয়-ব্যয় রিপোর্ট
+                        </h3>
+
+                        <p class="text-xs text-slate-500 mt-1">
+                            ${escapeHtml(year.name)}
+                            | ${startKey} থেকে ${endKey}
                         </p>
                     </div>
-                </div>
-                <p class="text-[10px] text-amber-800 mt-2 text-center">
-                    <i class="fa-solid fa-info-circle"></i>
-                    সাধারণ হিসাব: আয় ৳${generalIncome.toLocaleString('bn-BD')} | ব্যয় ৳${generalExpense.toLocaleString('bn-BD')} — মাহফিলসহ সর্বমোট উপরে দেখানো হয়েছে।
-                </p>
-            </div>
-            ` : ''}
 
-            <div class="mt-4 bg-slate-50 rounded-lg p-4">
-                <h4 class="text-sm font-bold text-slate-700 mb-2">বাজেট অগ্রগতি</h4>
-                <div class="space-y-2">
-                    <div>
-                        <div class="flex justify-between text-xs mb-1"><span>আয়</span><span>${budgetIncome > 0 ? ((actualIncome / budgetIncome) * 100).toFixed(1) : 0}%</span></div>
-                        <div class="w-full bg-slate-200 rounded-full h-2"><div class="bg-emerald-500 h-2 rounded-full" style="width:${budgetIncome > 0 ? Math.min((actualIncome / budgetIncome) * 100, 100) : 0}%"></div></div>
-                    </div>
-                    <div>
-                        <div class="flex justify-between text-xs mb-1"><span>ব্যয়</span><span>${budgetExpense > 0 ? ((actualExpense / budgetExpense) * 100).toFixed(1) : 0}%</span></div>
-                        <div class="w-full bg-slate-200 rounded-full h-2"><div class="bg-rose-500 h-2 rounded-full" style="width:${budgetExpense > 0 ? Math.min((actualExpense / budgetExpense) * 100, 100) : 0}%"></div></div>
+                    <div class="flex gap-2 no-print">
+                        <button onclick="printAcctAnnualReport()"
+                            class="px-3 py-2 bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold rounded-lg">
+                            <i class="fa-solid fa-print"></i> প্রিন্ট
+                        </button>
+
+                        <button onclick="exportAcctAnnualCSV()"
+                            class="px-3 py-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold rounded-lg">
+                            <i class="fa-solid fa-file-csv"></i> CSV
+                        </button>
                     </div>
                 </div>
+
+                <!-- অর্থবছর নির্বাচন -->
+                <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 mb-5 no-print">
+
+                    <label class="block text-xs font-bold text-slate-700 mb-2">
+                        <i class="fa-solid fa-calendar-check text-blue-600"></i>
+                        অর্থবছর নির্বাচন করুন
+                    </label>
+
+                    <select id="acctAnnualYearSelect"
+                        onchange="window.changeAcctAnnualYear(this.value)"
+                        class="w-full border border-slate-300 rounded-lg p-3 text-sm bg-white font-bold">
+
+                        ${yearOptions}
+
+                    </select>
+                </div>
+
+                <!-- এজমালি রিপোর্ট -->
+                <div class="border border-amber-200 rounded-xl overflow-hidden mb-5">
+
+                    <div class="bg-amber-700 text-white p-3 font-bold text-sm">
+                        <i class="fa-solid fa-calculator"></i>
+                        ${escapeHtml(year.name)} — এজমালি আয়-ব্যয়
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm" style="min-width:540px;">
+
+                            <thead class="bg-amber-50">
+                                <tr>
+                                    <th class="p-3 text-left text-xs">বিবরণ</th>
+                                    <th class="p-3 text-right text-xs">বাজেট</th>
+                                    <th class="p-3 text-right text-xs">প্রকৃত হিসাব</th>
+                                    <th class="p-3 text-right text-xs">পার্থক্য</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <tr class="border-b">
+                                    <td class="p-3 font-bold text-emerald-800">মোট আয়</td>
+                                    <td class="p-3 text-right">৳ ${money(budgetIncome)}</td>
+                                    <td class="p-3 text-right font-bold text-emerald-700">
+                                        ৳ ${money(actualIncome)}
+                                    </td>
+                                    <td class="p-3 text-right ${
+                                        actualIncome >= budgetIncome
+                                            ? 'text-emerald-700'
+                                            : 'text-red-700'
+                                    }">
+                                        ৳ ${money(actualIncome - budgetIncome)}
+                                    </td>
+                                </tr>
+
+                                <tr class="border-b">
+                                    <td class="p-3 font-bold text-rose-800">মোট ব্যয়</td>
+                                    <td class="p-3 text-right">৳ ${money(budgetExpense)}</td>
+                                    <td class="p-3 text-right font-bold text-rose-700">
+                                        ৳ ${money(actualExpense)}
+                                    </td>
+                                    <td class="p-3 text-right ${
+                                        budgetExpense >= actualExpense
+                                            ? 'text-emerald-700'
+                                            : 'text-red-700'
+                                    }">
+                                        ৳ ${money(budgetExpense - actualExpense)}
+                                    </td>
+                                </tr>
+
+                                <tr class="bg-amber-100 font-bold">
+                                    <td class="p-3">উদ্বৃত্ত / ঘাটতি</td>
+                                    <td class="p-3 text-right">৳ ${money(budgetSurplus)}</td>
+                                    <td class="p-3 text-right ${
+                                        actualSurplus >= 0
+                                            ? 'text-emerald-800'
+                                            : 'text-red-800'
+                                    }">
+                                        ৳ ${money(Math.abs(actualSurplus))}
+                                        ${actualSurplus >= 0 ? '(উদ্বৃত্ত)' : '(ঘাটতি)'}
+                                    </td>
+                                    <td class="p-3 text-right">—</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- মাহফিলের হিসাব -->
+                ${hasMahfil ? `
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-5">
+
+                        <h4 class="text-sm font-bold text-amber-900 mb-3">
+                            <i class="fa-solid fa-mosque"></i>
+                            মাহফিলের হিসাব
+                            <span class="text-[10px] font-normal">
+                                (এজমালি হিসাবের অন্তর্ভুক্ত)
+                            </span>
+                        </h4>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+
+                            <div class="bg-white border border-emerald-200 rounded-lg p-3 text-center">
+                                <p class="text-xs font-bold text-emerald-700">মাহফিল আয়</p>
+                                <p class="text-lg font-bold text-emerald-900">
+                                    ৳ ${money(mahfilIncome)}
+                                </p>
+                            </div>
+
+                            <div class="bg-white border border-rose-200 rounded-lg p-3 text-center">
+                                <p class="text-xs font-bold text-rose-700">মাহফিল ব্যয়</p>
+                                <p class="text-lg font-bold text-rose-900">
+                                    ৳ ${money(mahfilExpense)}
+                                </p>
+                            </div>
+
+                            <div class="bg-white border border-amber-300 rounded-lg p-3 text-center">
+                                <p class="text-xs font-bold text-amber-800">
+                                    ${mahfilBalance >= 0 ? 'উদ্বৃত্ত' : 'ঘাটতি'}
+                                </p>
+                                <p class="text-lg font-bold ${
+                                    mahfilBalance >= 0
+                                        ? 'text-emerald-900'
+                                        : 'text-red-900'
+                                }">
+                                    ৳ ${money(Math.abs(mahfilBalance))}
+                                </p>
+                            </div>
+
+                        </div>
+                    </div>
+                ` : ''}
+
+                <!-- সতর্কতা -->
+                ${excludedRecords > 0 ? `
+                    <div class="bg-orange-50 border border-orange-200 rounded-lg p-3 mb-5">
+                        <p class="text-xs font-bold text-orange-800">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            ${money(excludedRecords)}টি রেকর্ড মাসভিত্তিক রিপোর্টে অন্তর্ভুক্ত হয়নি।
+                        </p>
+                        <p class="text-xs text-orange-700 mt-1">
+                            এসব রেকর্ডের তারিখ পরীক্ষা করুন। তারিখ অনুপস্থিত,
+                            ভুল অথবা নির্বাচিত অর্থবছরের বাইরে হলে এমন হতে পারে।
+                        </p>
+                    </div>
+                ` : ''}
+
+                <!-- মাসভিত্তিক রিপোর্ট -->
+                <div class="mb-4">
+                    <h3 class="text-base font-bold text-slate-800">
+                        <i class="fa-solid fa-calendar-days text-teal-600"></i>
+                        মাসভিত্তিক খাতওয়ারী আয়-ব্যয়
+                    </h3>
+
+                    <p class="text-xs text-slate-500 mt-1">
+                        অর্থবছরের প্রতিটি মাসের পৃথক আয় ও ব্যয়ের হিসাব
+                    </p>
+                </div>
+
+                ${monthlyHTML}
+
+                <!-- পুরো বছরের মোট -->
+                <div class="border-2 border-slate-300 rounded-xl overflow-hidden mt-5">
+
+                    <div class="bg-slate-800 text-white p-3 font-bold text-sm">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        পুরো অর্থবছরের সর্বমোট
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-50">
+
+                        <div class="bg-white border border-emerald-200 rounded-lg p-3 text-center">
+                            <p class="text-xs font-bold text-emerald-700">বার্ষিক মোট আয়</p>
+                            <p class="text-xl font-bold text-emerald-800">
+                                ৳ ${money(actualIncome)}
+                            </p>
+                        </div>
+
+                        <div class="bg-white border border-rose-200 rounded-lg p-3 text-center">
+                            <p class="text-xs font-bold text-rose-700">বার্ষিক মোট ব্যয়</p>
+                            <p class="text-xl font-bold text-rose-800">
+                                ৳ ${money(actualExpense)}
+                            </p>
+                        </div>
+
+                        <div class="bg-white border border-slate-300 rounded-lg p-3 text-center">
+                            <p class="text-xs font-bold ${
+                                actualSurplus >= 0
+                                    ? 'text-emerald-700'
+                                    : 'text-red-700'
+                            }">
+                                ${actualSurplus >= 0 ? 'বার্ষিক উদ্বৃত্ত' : 'বার্ষিক ঘাটতি'}
+                            </p>
+
+                            <p class="text-xl font-bold ${
+                                actualSurplus >= 0
+                                    ? 'text-emerald-800'
+                                    : 'text-red-800'
+                            }">
+                                ৳ ${money(Math.abs(actualSurplus))}
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- বাজেট অগ্রগতি -->
+                <div class="mt-5 bg-slate-50 rounded-xl p-4">
+
+                    <h4 class="text-sm font-bold text-slate-700 mb-4">
+                        <i class="fa-solid fa-chart-column"></i>
+                        বাজেট অগ্রগতি
+                    </h4>
+
+                    <div class="space-y-4">
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>আয়</span>
+                                <strong>${incomeProgress.toFixed(1)}%</strong>
+                            </div>
+
+                            <div class="w-full bg-slate-200 rounded-full h-2">
+                                <div class="bg-emerald-500 h-2 rounded-full"
+                                    style="width:${Math.min(incomeProgress, 100)}%">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>ব্যয়</span>
+                                <strong>${expenseProgress.toFixed(1)}%</strong>
+                            </div>
+
+                            <div class="w-full bg-slate-200 rounded-full h-2">
+                                <div class="bg-rose-500 h-2 rounded-full"
+                                    style="width:${Math.min(expenseProgress, 100)}%">
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="text-center text-[10px] text-slate-400 mt-5">
+                    রিপোর্ট তৈরি: ${new Date().toLocaleString('bn-BD')}
+                </div>
+
             </div>
-        </div>
-    `;
+        `;
+    }
+
+    // প্রথম রিপোর্ট লোড
+    await loadAnnualData();
+
+    // অর্থবছর পরিবর্তন
+    window.changeAcctAnnualYear = async function(yearId) {
+        if (!years.some(y => y.id === yearId)) return;
+
+        selectedYearId = yearId;
+
+        window._acctNew.currentYearId = yearId;
+        window._acctNew.currentYear = years.find(y => y.id === yearId);
+
+        await loadAnnualData();
+    };
 }
+
+// ==========================================
+// বার্ষিক রিপোর্ট প্রিন্ট
+// ==========================================
+
+window.printAcctAnnualReport = function() {
+    const el = document.getElementById('acct-annual-report');
+    if (!el) return;
+
+    const w = window.open('', '_blank');
+    if (!w) {
+        showToast('প্রিন্ট উইন্ডো খোলা যায়নি। Pop-up অনুমতি দিন।', 'warn');
+        return;
+    }
+
+    w.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <title>বার্ষিক আয়-ব্যয় রিপোর্ট</title>
+
+            <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+            <style>
+                * {
+                    box-sizing: border-box;
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                }
+
+                body {
+                    font-family: 'Hind Siliguri', sans-serif;
+                    margin: 0;
+                    padding: 8mm;
+                    color: #1e293b;
+                }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                }
+
+                th, td {
+                    border: 1px solid #cbd5e1;
+                    padding: 5px;
+                }
+
+                .no-print {
+                    display: none !important;
+                }
+
+                @page {
+                    size: A4 landscape;
+                    margin: 8mm;
+                }
+
+                @media print {
+                    .grid {
+                        break-inside: avoid;
+                    }
+
+                    .border {
+                        break-inside: avoid;
+                    }
+                }
+            </style>
+        </head>
+
+        <body>
+            ${el.innerHTML}
+        </body>
+        </html>
+    `);
+
+    w.document.close();
+
+    setTimeout(() => {
+        w.focus();
+        w.print();
+        w.close();
+    }, 900);
+};
+
+// ==========================================
+// বার্ষিক CSV Export
+// সাধারণ + মাহফিল উভয় হিসাব
+// ==========================================
+
+window.exportAcctAnnualCSV = async function() {
+    const year = window._acctNew.currentYear;
+    if (!year) return;
+
+    try {
+        const startKey = String(year.startDate || '');
+        const endKey = String(year.endDate || '');
+
+        if (!startKey || !endKey) {
+            showToast('অর্থবছরের তারিখ পাওয়া যায়নি', 'warn');
+            return;
+        }
+
+        const {
+            collection,
+            getDocs,
+            query,
+            where
+        } = window.fbFuncs;
+
+        const [
+            iSnap,
+            eSnap,
+            mIncSnap,
+            mExpSnap
+        ] = await Promise.all([
+            getDocs(query(
+                collection(window.fbDB, ACCT_FS.INCOME),
+                where('yearId', '==', year.id)
+            )),
+
+            getDocs(query(
+                collection(window.fbDB, ACCT_FS.EXPENSE),
+                where('yearId', '==', year.id)
+            )),
+
+            getDocs(query(
+                collection(window.fbDB, ACCT_FS.MAHFIL_INCOME),
+                where('yearId', '==', year.id)
+            )),
+
+            getDocs(query(
+                collection(window.fbDB, ACCT_FS.MAHFIL_EXPENSE),
+                where('yearId', '==', year.id)
+            ))
+        ]);
+
+        const rows = [[
+            'ধরন',
+            'উৎস',
+            'তারিখ',
+            'খাত',
+            'নাম / বিবরণ',
+            'পরিমাণ',
+            'পদ্ধতি',
+            'মন্তব্য'
+        ]];
+
+        function addRows(snapshot, type, source) {
+            snapshot.forEach(d => {
+                const r = d.data();
+                const date = String(r.date || '');
+
+                if (date < startKey || date > endKey) return;
+
+                rows.push([
+                    type,
+                    source,
+                    date,
+                    r.category || 'অন্যান্য',
+                    r.donorName || r.payee || '',
+                    Number(r.amount) || 0,
+                    r.method || '',
+                    r.note || ''
+                ]);
+            });
+        }
+
+        addRows(iSnap, 'আয়', 'সাধারণ হিসাব');
+        addRows(eSnap, 'ব্যয়', 'সাধারণ হিসাব');
+        addRows(mIncSnap, 'আয়', 'মাহফিল');
+        addRows(mExpSnap, 'ব্যয়', 'মাহফিল');
+
+        // তারিখ অনুযায়ী সাজানো
+        const header = rows.shift();
+
+        rows.sort((a, b) =>
+            String(a[2]).localeCompare(String(b[2]))
+        );
+
+        rows.unshift(header);
+
+        // CSV নিরাপদভাবে তৈরি
+        const csv = '\uFEFF' + rows.map(row =>
+            row.map(value =>
+                `"${String(value ?? '').replace(/"/g, '""')}"`
+            ).join(',')
+        ).join('\r\n');
+
+        const blob = new Blob(
+            [csv],
+            { type: 'text/csv;charset=utf-8;' }
+        );
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+
+        a.href = url;
+        a.download = `annual_${year.name}_${new Date().toISOString().split('T')[0]}.csv`;
+
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+        showToast('✅ সম্পূর্ণ বার্ষিক CSV তৈরি হয়েছে', 'success');
+
+    } catch (err) {
+        console.error('Annual CSV:', err);
+        showToast('❌ CSV তৈরি হয়নি: ' + err.message, 'error');
+    }
+};
 
 window.printAcctAnnualReport = function() {
     const el = document.querySelector('#acct-content .bg-white');
@@ -74199,6 +75819,10 @@ async function loadStudentDuesConfig() {
                 window._studentDuesConfig.monthly.items =
                     data.monthly.items;
             }
+            if (data.partial?.items) {
+                window._studentDuesConfig.partial.items =
+                    data.partial.items;
+            }
         }
 
         // ★ সফলভাবে Firestore থেকে পড়ার পরই Loaded হবে
@@ -74224,6 +75848,7 @@ async function saveStudentDuesConfig() {
         await setDoc(doc(window.fbDB, STUDENT_DUES_FS.CONFIG, 'main'), {
             onetime: window._studentDuesConfig.onetime,
             monthly: window._studentDuesConfig.monthly,
+            partial: window._studentDuesConfig.partial,
             updatedAt: serverTimestamp(),
             updatedBy: currentUser?.uid || 'unknown'
         }, { merge: true });
@@ -74273,6 +75898,7 @@ window.openStudentDuesPage = async function(subPage) {
     else if (subPage === 'payment') await renderStudentDuesPayment(container);
     else if (subPage === 'deposit') await renderStudentDuesDeposit(container);
     else if (subPage === 'pending') await renderStudentDuesPending(container);
+    else if (subPage === 'guardianRequests') await renderGuardianPaymentRequests(container);
     else                            renderStudentDuesMenu(container);
 };
 
@@ -74296,7 +75922,7 @@ function renderStudentDuesMenu(container) {
             </div>
 
             <!-- ★ ৪টি কার্ড (অন্যান্য পেজের মতো ডিজাইন) -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-6xl mx-auto mt-6">
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 max-w-6xl mx-auto mt-6">
                 
                 <!-- ১. প্রদেয় তথ্য (নীল) -->
                 <button onclick="openStudentDuesPage('info')" class="group bg-white border border-slate-200 rounded-2xl p-5 md:p-7 shadow-md hover:shadow-xl transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-3 min-h-[140px] md:min-h-[170px]">
@@ -74334,10 +75960,530 @@ function renderStudentDuesMenu(container) {
                     </div>
                 </button>
 
+                <!-- ৫. অভিভাবকের পেমেন্ট অনুরোধ -->
+                <button onclick="openStudentDuesPage('guardianRequests')" class="group bg-white border border-slate-200 rounded-2xl p-5 md:p-7 shadow-md hover:shadow-xl transition-all transform hover:-translate-y-1 flex flex-col items-center gap-3">
+                    <i class="fa-solid fa-money-check-dollar text-white bg-purple-600 rounded-xl w-12 h-12 flex items-center justify-center text-3xl md:text-4xl group-hover:scale-110 transition-transform"></i>
+                    <div class="text-center">
+                        <span class="text-sm md:text-base font-bold text-slate-800 leading-tight block">৫. অভিভাবক পেমেন্ট</span>
+                        <span class="text-[10px] text-slate-500 mt-1 block">জমা হওয়া পেমেন্ট অনুরোধ</span>
+                    </div>
+                </button>
+
             </div>
         </div>
     `;
 }
+
+// ═══════════════════════════════════════════════════════════════
+// অভিভাবকের পেমেন্ট অনুরোধ — অ্যাডমিন তালিকা
+// ═══════════════════════════════════════════════════════════════
+async function renderGuardianPaymentRequests(container) {
+
+    container.innerHTML = `
+        <div class="text-center py-10 text-slate-500">
+            <i class="fa-solid fa-circle-notch fa-spin text-2xl"></i>
+            <p class="mt-2 text-sm">পেমেন্ট অনুরোধ লোড হচ্ছে...</p>
+        </div>
+    `;
+
+    try {
+        const { collection, getDocs } = window.fbFuncs;
+
+        const snap = await getDocs(
+            collection(window.fbDB, 'guardianPaymentRequests')
+        );
+
+        const requests = [];
+
+        snap.forEach(d => {
+            const data = d.data();
+            if (data.status === 'pending') {
+                requests.push({ id: d.id, ...data });
+            }
+        });
+
+        requests.sort((a, b) => {
+            const timeA = a.submittedAt?.toMillis
+                ? a.submittedAt.toMillis() : 0;
+            const timeB = b.submittedAt?.toMillis
+                ? b.submittedAt.toMillis() : 0;
+            return timeB - timeA;
+        });
+
+        if (!requests.length) {
+            container.innerHTML = `
+                <div class="bg-white border border-slate-200 rounded-xl p-8 text-center">
+                    <i class="fa-solid fa-inbox text-4xl text-slate-300 mb-3"></i>
+                    <p class="font-bold text-slate-600">
+                        কোনো অপেক্ষমাণ পেমেন্ট অনুরোধ নেই
+                    </p>
+                </div>
+            `;
+            return;
+        }
+
+        const typeLabels = {
+            onetime: 'এককালীন',
+            monthly: 'মাসিক',
+            partial: 'খণ্ডকালীন'
+        };
+
+        const rowsHTML = requests.map((r, i) => {
+
+            const submittedDate = r.submittedAt?.toDate
+                ? r.submittedAt.toDate().toLocaleString('bn-BD')
+                : '—';
+
+            return `
+                <div class="bg-white border border-amber-200 rounded-xl p-4 shadow-sm">
+
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <span class="text-xs font-bold text-slate-500">
+                            অনুরোধ #${i + 1}
+                        </span>
+                        <span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">
+                            যাচাই অপেক্ষমাণ
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
+
+                        <div>
+                            <p class="text-slate-500">শিক্ষার্থী</p>
+                            <p class="font-bold">${gpEscapeHtml(r.studentName || '—')}</p>
+                        </div>
+
+                        <div>
+                            <p class="text-slate-500">শিক্ষার্থী আইডি</p>
+                            <p class="font-bold">${gpEscapeHtml(r.studentId || '—')}</p>
+                        </div>
+
+                        <div>
+                            <p class="text-slate-500">শ্রেণি</p>
+                            <p class="font-bold">${gpEscapeHtml(r.className || '—')}</p>
+                        </div>
+
+                        <div>
+                            <p class="text-slate-500">অভিভাবক</p>
+                            <p class="font-bold">${gpEscapeHtml(r.guardianName || '—')}</p>
+                        </div>
+
+                        <div>
+                            <p class="text-slate-500">মোবাইল</p>
+                            <p class="font-bold">${gpEscapeHtml(r.guardianMobile || '—')}</p>
+                        </div>
+
+                        <div>
+                            <p class="text-slate-500">প্রদেয় ধরন</p>
+                            <p class="font-bold">${typeLabels[r.type] || '—'}</p>
+                        </div>
+
+                        <div>
+                            <p class="text-slate-500">প্রদেয় খাত</p>
+                            <p class="font-bold">${gpEscapeHtml(r.dueLabel || '—')}</p>
+                        </div>
+
+                        <div>
+                            <p class="text-slate-500">মাস</p>
+                            <p class="font-bold">${gpEscapeHtml(r.yearMonth || 'প্রযোজ্য নয়')}</p>
+                        </div>
+
+                        <div>
+                            <p class="text-slate-500">পেমেন্ট মাধ্যম</p>
+                            <p class="font-bold">${gpEscapeHtml(r.methodLabel || '—')}</p>
+                        </div>
+
+                        <div>
+                            <p class="text-slate-500">ট্রানজেকশন আইডি</p>
+                            <p class="font-bold font-mono break-all">${gpEscapeHtml(r.transactionId || '—')}</p>
+                        </div>
+
+                        <div>
+                            <p class="text-slate-500">জমার সময়</p>
+                            <p class="font-bold">${gpEscapeHtml(submittedDate)}</p>
+                        </div>
+
+                        <div>
+                            <p class="text-slate-500">দাবিকৃত টাকা</p>
+                            <p class="font-bold text-emerald-700 text-base">
+                                ৳ ${gpMoney(r.amount)}
+                            </p>
+                        </div>
+
+                    </div>
+
+                    ${r.note ? `
+                        <div class="mt-3 bg-slate-50 rounded-lg p-2 text-xs">
+                            <span class="font-bold">অভিভাবকের মন্তব্য:</span>
+                            ${gpEscapeHtml(r.note)}
+                        </div>
+                    ` : ''}
+
+                    <div class="flex gap-2 mt-4 pt-3 border-t border-slate-100">
+
+                        <button
+                            onclick="approveGuardianPaymentRequest('${r.id}')"
+                            class="flex-1 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">
+                            <i class="fa-solid fa-check-circle mr-1"></i>
+                            পেমেন্ট অনুমোদন
+                        </button>
+
+                        <button
+                            onclick="rejectGuardianPaymentRequest('${r.id}')"
+                            class="flex-1 py-2.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold">
+                            <i class="fa-solid fa-xmark mr-1"></i>
+                            বাতিল
+                        </button>
+
+                    </div>
+
+                </div>
+            `;
+        }).join('');
+
+        container.innerHTML = `
+            <div class="space-y-3">
+
+                <div class="bg-purple-50 border border-purple-200 rounded-xl p-3 flex items-center justify-between">
+                    <span class="text-sm font-bold text-purple-900">
+                        <i class="fa-solid fa-money-check-dollar mr-1"></i>
+                        অপেক্ষমাণ পেমেন্ট অনুরোধ
+                    </span>
+                    <span class="bg-purple-700 text-white rounded-full px-3 py-1 text-xs font-bold">
+                        ${requests.length} টি
+                    </span>
+                </div>
+
+                ${rowsHTML}
+
+            </div>
+        `;
+
+    } catch (err) {
+        console.error('Guardian payment requests load error:', err);
+
+        container.innerHTML = `
+            <div class="bg-red-50 border border-red-200 rounded-xl p-4 text-center text-red-700 text-sm">
+                অনুরোধ লোড করা যায়নি: ${gpEscapeHtml(err.message)}
+            </div>
+        `;
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// অভিভাবকের পেমেন্ট অনুমোদন — নিরাপদ Firestore Transaction
+// ═══════════════════════════════════════════════════════════════
+
+window.approveGuardianPaymentRequest = async function(requestId) {
+
+    if (!requestId) {
+        return showToast('অনুরোধের আইডি পাওয়া যায়নি', 'error');
+    }
+
+    if (!confirm(
+        'আপনি কি নিশ্চিত যে টাকা পাওয়া ও Transaction ID যাচাই করেছেন?\n\nঅনুমোদন করলে ছাত্রপ্রদেয় ও আয়-হিসাবে টাকা যোগ হবে।'
+    )) return;
+
+    try {
+
+        const {
+            doc,
+            collection,
+            runTransaction,
+            serverTimestamp
+        } = window.fbFuncs;
+
+        // অর্থবছর নিশ্চিত
+        const year = await loadCurrentAcctYear();
+
+        if (!year?.id) {
+            return showToast('⚠️ আগে হিসাব বিভাগের অর্থবছর তৈরি/নির্বাচন করুন', 'warn');
+        }
+
+        const db = window.fbDB;
+
+        const requestRef = doc(
+            db,
+            'guardianPaymentRequests',
+            requestId
+        );
+
+        // একই অনুরোধের জন্য নির্দিষ্ট রেকর্ড আইডি
+        const paymentRef = doc(
+            collection(db, STUDENT_DUES_FS.PAYMENTS)
+        );
+
+        const incomeRef = doc(
+            collection(db, ACCT_FS.INCOME)
+        );
+
+        const result = await runTransaction(db, async (transaction) => {
+
+            // ১. অনুরোধ পড়া
+            const requestSnap = await transaction.get(requestRef);
+
+            if (!requestSnap.exists()) {
+                throw new Error('পেমেন্ট অনুরোধটি পাওয়া যায়নি');
+            }
+
+            const r = requestSnap.data();
+
+            // ২. আগেই অনুমোদিত/বাতিল কি না
+            if (r.status !== 'pending') {
+                throw new Error('এই অনুরোধটি ইতিমধ্যে প্রক্রিয়া করা হয়েছে');
+            }
+
+            // ৩. তথ্য যাচাই
+            const amount = Number(r.amount);
+            const type = String(r.type || '');
+            const dueKey = String(r.dueKey || '');
+            const trxId = String(r.transactionId || '').trim();
+
+            if (!['onetime', 'monthly', 'partial'].includes(type)) {
+                throw new Error('প্রদেয় ধরন সঠিক নয়');
+            }
+
+            if (!dueKey || !r.studentDbId) {
+                throw new Error('শিক্ষার্থী বা প্রদেয় খাতের তথ্য অসম্পূর্ণ');
+            }
+
+            if (!Number.isFinite(amount) || amount <= 0) {
+                throw new Error('পেমেন্টের পরিমাণ সঠিক নয়');
+            }
+
+            if (amount > (Number(r.dueAmount) || 0) + 0.01) {
+                throw new Error('অনুরোধের টাকা প্রদেয় বকেয়ার চেয়ে বেশি');
+            }
+
+            if (trxId.length < 4) {
+                throw new Error('Transaction ID সঠিক নয়');
+            }
+
+            if (type !== 'onetime' && !r.yearMonth) {
+                throw new Error(
+                    'এই অনুরোধে মাসের তথ্য নেই। অভিভাবককে নতুন করে অনুরোধ জমা দিতে বলুন।'
+                );
+            }
+
+            if (!['bkash', 'nagad', 'cellfin'].includes(r.method)) {
+                throw new Error('পেমেন্ট মাধ্যম সঠিক নয়');
+            }
+
+            // ৪. একই Transaction ID আগে ব্যবহার হয়েছে কি না
+            const normalizedTrxId = trxId.toUpperCase();
+
+            const lockRef = doc(
+                db,
+                'guardianPaymentTransactionIds',
+                'trx_' + normalizedTrxId
+            );
+
+            const lockSnap = await transaction.get(lockRef);
+
+            if (lockSnap.exists()) {
+                throw new Error(
+                    'এই Transaction ID দিয়ে ইতিমধ্যে একটি পেমেন্ট অনুমোদিত হয়েছে'
+                );
+            }
+
+            // ৫. পেমেন্টের রেকর্ড তৈরি
+            const paidAt = new Date().toISOString().slice(0, 10);
+            const receiptNo = 'GP-' + requestId;
+
+            const typeLabels = {
+                onetime: 'এককালীন',
+                monthly: 'মাসিক',
+                partial: 'খণ্ডকালীন'
+            };
+
+            const paymentData = {
+                studentDbId: r.studentDbId,
+
+                studentName: r.studentName || '',
+                studentId: r.studentId || '',
+                className: r.className || '',
+                dept: r.dept || '',
+
+                type: type,
+                itemKey: dueKey,
+                yearMonth: type === 'onetime'
+                    ? ''
+                    : String(r.yearMonth),
+
+                amount: amount,
+                dueAmount: Number(r.dueAmount) || 0,
+
+                receiptNo: receiptNo,
+
+                yearId: year.id,
+                yearName: year.name || '',
+
+                paidAt: paidAt,
+                paidBy: currentUser?.uid || 'admin',
+
+                method: r.method,
+                methodLabel: r.methodLabel || '',
+                transactionId: trxId,
+
+                paymentSource: 'guardian',
+                guardianPaymentRequestId: requestId,
+
+                createdAt: serverTimestamp()
+            };
+
+            const incomeData = {
+                yearId: year.id,
+                yearName: year.name || '',
+
+                date: paidAt,
+                category: 'ছাত্রপ্রদেয়',
+
+                donorName: r.studentName || '',
+                mobile: r.guardianMobile || '',
+
+                amount: amount,
+
+                method: r.methodLabel || r.method,
+                receiptNo: receiptNo,
+
+                note:
+                    'অভিভাবকের পেমেন্ট — ' +
+                    typeLabels[type] + ' — ' +
+                    (r.dueLabel || dueKey) +
+                    (r.yearMonth ? ' — ' + r.yearMonth : '') +
+                    ' — TrxID: ' + trxId,
+
+                createdAt: serverTimestamp(),
+                createdBy: currentUser?.uid || 'admin',
+
+                _fromStudentDues: true,
+                _fromGuardianPaymentRequest: true,
+                guardianPaymentRequestId: requestId
+            };
+
+            // ৬. তিনটি রেকর্ড একই Transaction-এ লেখা
+            transaction.set(paymentRef, paymentData);
+
+            transaction.set(incomeRef, incomeData);
+
+            // Transaction ID ব্যবহৃত হিসেবে লক
+            transaction.set(lockRef, {
+                transactionId: trxId,
+                normalizedTransactionId: normalizedTrxId,
+                requestId: requestId,
+                studentDbId: r.studentDbId,
+                amount: amount,
+                method: r.method,
+                approvedAt: serverTimestamp(),
+                approvedBy: currentUser?.uid || 'admin'
+            });
+
+            // অনুরোধ অনুমোদিত
+            transaction.update(requestRef, {
+                status: 'approved',
+                approvedAt: serverTimestamp(),
+                approvedBy: currentUser?.uid || 'admin',
+                receiptNo: receiptNo,
+                paymentDocId: paymentRef.id,
+                incomeDocId: incomeRef.id
+            });
+
+            return {
+                amount: amount,
+                receiptNo: receiptNo
+            };
+        });
+
+        showToast(
+            '✅ পেমেন্ট অনুমোদিত হয়েছে। ৳' +
+            gpMoney(result.amount) +
+            ' হিসাবভুক্ত হয়েছে। রসিদ: ' +
+            result.receiptNo,
+            'success'
+        );
+
+        await openStudentDuesPage('guardianRequests');
+
+    } catch (err) {
+
+        console.error('Guardian payment approval error:', err);
+
+        showToast(
+            '❌ অনুমোদন ব্যর্থ: ' + err.message,
+            'error'
+        );
+    }
+};
+
+
+// ═══════════════════════════════════════════════════════════════
+// অভিভাবকের পেমেন্ট অনুরোধ বাতিল
+// ═══════════════════════════════════════════════════════════════
+
+window.rejectGuardianPaymentRequest = async function(requestId) {
+
+    if (!requestId) {
+        return showToast('অনুরোধের আইডি পাওয়া যায়নি', 'error');
+    }
+
+    const reason = prompt(
+        'পেমেন্ট অনুরোধ বাতিলের কারণ লিখুন:'
+    );
+
+    if (reason === null) return;
+
+    if (!confirm('আপনি কি এই পেমেন্ট অনুরোধটি বাতিল করতে চান?')) {
+        return;
+    }
+
+    try {
+
+        const {
+            doc,
+            runTransaction,
+            serverTimestamp
+        } = window.fbFuncs;
+
+        const requestRef = doc(
+            window.fbDB,
+            'guardianPaymentRequests',
+            requestId
+        );
+
+        await runTransaction(window.fbDB, async (transaction) => {
+
+            const snap = await transaction.get(requestRef);
+
+            if (!snap.exists()) {
+                throw new Error('অনুরোধটি পাওয়া যায়নি');
+            }
+
+            if (snap.data().status !== 'pending') {
+                throw new Error('এই অনুরোধটি ইতিমধ্যে প্রক্রিয়া করা হয়েছে');
+            }
+
+            transaction.update(requestRef, {
+                status: 'rejected',
+                rejectionReason: reason.trim(),
+                rejectedAt: serverTimestamp(),
+                rejectedBy: currentUser?.uid || 'admin'
+            });
+        });
+
+        showToast('অনুরোধটি বাতিল করা হয়েছে', 'success');
+
+        await openStudentDuesPage('guardianRequests');
+
+    } catch (err) {
+
+        console.error('Guardian payment rejection error:', err);
+
+        showToast(
+            '❌ বাতিল করা যায়নি: ' + err.message,
+            'error'
+        );
+    }
+};
 
 // ═══════════════════════════════════════════════════════════════
 // 【 সাব-পেজ ১: প্রদেয় তথ্য 】
@@ -75190,7 +77336,30 @@ window.undoStudentPayment = async function(paymentId) {
             await deleteDoc(doc(window.fbDB, ACCT_FS.INCOME, d.id));
         }
 
-        // ৪. সবশেষে পেমেন্ট রেকর্ডটি ডিলিট করা
+        // ৪. অভিভাবকের অনুমোদিত পেমেন্ট হলে সংশ্লিষ্ট রেকর্ডও মুছব
+        if (payData.paymentSource === 'guardian') {
+
+            const requestId = payData.guardianPaymentRequestId;
+            const trxId = String(payData.transactionId || '').trim();
+
+            // অভিভাবকের মূল পেমেন্ট অনুরোধ মুছে ফেলা
+            if (requestId) {
+                await deleteDoc(
+                    doc(window.fbDB, 'guardianPaymentRequests', requestId)
+                );
+            }
+
+            // Transaction ID-এর লক মুছে ফেলা
+            if (trxId) {
+                const lockId = 'trx_' + trxId.toUpperCase();
+
+                await deleteDoc(
+                    doc(window.fbDB, 'guardianPaymentTransactionIds', lockId)
+                );
+            }
+        }
+
+        // ৫. সবশেষে পেমেন্ট রেকর্ডটি ডিলিট
         await deleteDoc(payRef);
 
         showToast('✅ পরিশোধ বাতিল হয়েছে এবং আয় থেকে বাদ দেওয়া হয়েছে', 'success');
@@ -75332,17 +77501,37 @@ async function loadStudentDuesDepositTable() {
         }
         
         // টেবিল রেন্ডার
-        let rowsHTML = filtered.map((p, i) => `
-            <tr class="border-b hover:bg-teal-50">
-                <td class="p-2 text-xs text-center">${i + 1}</td>
-                <td class="p-2 text-xs font-bold">${p.studentName || '—'}</td>
-                <td class="p-2 text-xs font-mono text-center">${p.studentId || '—'}</td>
-                <td class="p-2 text-xs text-center font-arabic">${p.className || '—'}</td>
-                <td class="p-2 text-xs text-center font-mono">${p.receiptNo || '—'}</td>
-                <td class="p-2 text-xs text-center">${p.paidAt || '—'}</td>
-                <td class="p-2 text-xs text-right font-bold text-emerald-700">৳ ${(Number(p.amount)||0).toLocaleString('bn-BD')}</td>
-            </tr>
-        `).join('');
+        let rowsHTML = filtered.map((p, i) => {
+            const student = (studentsCache || []).find(
+                s => String(s.id) === String(p.studentDbId)
+            );
+
+            const studentName = p.studentName || student?.name || '—';
+            const studentId = p.studentId || student?.studentId || '—';
+            const className = p.className || student?.className || '—';
+
+            return `
+                <tr class="border-b hover:bg-teal-50">
+                    <td class="p-2 text-xs text-center">${i + 1}</td>
+                    <td class="p-2 text-xs font-bold">${gpEscapeHtml(studentName)}</td>
+                    <td class="p-2 text-xs font-mono text-center">${gpEscapeHtml(studentId)}</td>
+                    <td class="p-2 text-xs text-center font-arabic">${gpEscapeHtml(className)}</td>
+                    <td class="p-2 text-xs text-center font-mono">${gpEscapeHtml(p.receiptNo || '—')}</td>
+                    <td class="p-2 text-xs text-center">${gpEscapeHtml(p.paidAt || '—')}</td>
+                    <td class="p-2 text-xs text-right font-bold text-emerald-700">
+                        ৳ ${(Number(p.amount) || 0).toLocaleString('bn-BD')}
+                    </td>
+                    <td class="p-2 text-center">
+                        <button
+                            onclick="undoStudentPayment('${p.id}')"
+                            class="px-2 py-1.5 bg-red-100 hover:bg-red-600 text-red-700 hover:text-white rounded"
+                            title="এই জমার তথ্য সবখান থেকে মুছুন">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
         
         content.innerHTML = `
             <div class="overflow-x-auto">
@@ -75356,6 +77545,7 @@ async function loadStudentDuesDepositTable() {
                             <th class="p-2 text-[10px] text-center">রসিদ</th>
                             <th class="p-2 text-[10px] text-center">তারিখ</th>
                             <th class="p-2 text-[10px] text-right">পরিমাণ</th>
+                            <th class="p-2 text-[10px] text-center">মুছুন</th>
                         </tr>
                     </thead>
                     <tbody>${rowsHTML}</tbody>
