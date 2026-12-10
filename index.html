@@ -2351,19 +2351,34 @@ header button {
 /* ★★★ গার্ডিয়ান পোর্টাল — ১৩টি প্রিমিয়াম রেসপনসিভ মেনু বাটন ★★★ */
 /* ═══════════════════════════════════════════════════════════════ */
 
+/* ─────────────────────────────────────────────────────────────── */
+/* ★ গ্রিড কন্টেইনার — আরও হালকা আকাশী প্লেট                       */
+/* ─────────────────────────────────────────────────────────────── */
 #gp-dashboard-area > .grid {
     display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 12px !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
     width: 100% !important;
     max-width: 1100px !important;
     margin-left: auto !important;
     margin-right: auto !important;
+
+    /* ★ আরও হালকা আকাশী প্লেট */
+    position: relative !important;
+    padding: 12px !important;
+    background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%) !important;
+    border: 1px solid #e0f2fe !important;
+    border-radius: 18px !important;
+    box-shadow:
+        0 1px 2px rgba(2, 132, 199, 0.03),
+        0 6px 18px rgba(2, 132, 199, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
 }
 
-/* বাটনের মূল ডিজাইন */
+/* বাটন — প্লেটের ওপরে */
 #gp-dashboard-area > .grid > button {
     position: relative !important;
+    z-index: 1 !important;
     isolation: isolate !important;
     overflow: hidden !important;
     display: flex !important;
@@ -2372,21 +2387,21 @@ header button {
     justify-content: center !important;
 
     min-width: 0 !important;
-    min-height: 118px !important;
-    padding: 14px 8px !important;
-    gap: 10px !important;
+    min-height: 92px !important;
+    padding: 10px 4px !important;
+    gap: 6px !important;
 
     background: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 16px !important;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06) !important;
+    border: 1px solid #f0f9ff !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
 
     transition: transform .25s ease, box-shadow .25s ease,
                 border-color .25s ease !important;
 }
 
 /* ─────────────────────────────────────────────────────────────── */
-/* ★ প্যাটার্ন 레이어 — প্রতিটি বাটনের জন্য আলাদা                  */
+/* ★ প্যাটার্ন লেয়ার — সব বাটনে একই ডট-গ্রিড প্যাটার্ন              */
 /* ─────────────────────────────────────────────────────────────── */
 #gp-dashboard-area > .grid > button::before {
     content: "" !important;
@@ -2396,89 +2411,72 @@ header button {
     pointer-events: none !important;
     opacity: .28 !important;
     background-repeat: repeat !important;
-    background-size: 60px 60px !important;
+    background-size: 20px 20px !important;
 }
-
-/* ─────────────────────────────────────────────────────────────── */
-/* ★ প্যাটার্ন লেয়ার — সব বাটনে একই ডট-গ্রিড প্যাটার্ন              */
-/* ─────────────────────────────────────────────────────────────── */
 
 /* ১ — নীল */
 #gp-dashboard-area > .grid > button:nth-child(1)::before {
     background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%230ea5e9'/%3E%3C/svg%3E") !important;
-    background-size: 20px 20px !important;
 }
 
 /* ২ — সবুজ */
 #gp-dashboard-area > .grid > button:nth-child(2)::before {
     background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%2310b981'/%3E%3C/svg%3E") !important;
-    background-size: 20px 20px !important;
 }
 
 /* ৩ — বেগুনি */
 #gp-dashboard-area > .grid > button:nth-child(3)::before {
     background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%238b5cf6'/%3E%3C/svg%3E") !important;
-    background-size: 20px 20px !important;
 }
 
 /* ৪ — কমলা */
 #gp-dashboard-area > .grid > button:nth-child(4)::before {
     background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%23f59e0b'/%3E%3C/svg%3E") !important;
-    background-size: 20px 20px !important;
 }
 
 /* ৫ — রোজ */
 #gp-dashboard-area > .grid > button:nth-child(5)::before {
     background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%23f43f5e'/%3E%3C/svg%3E") !important;
-    background-size: 20px 20px !important;
 }
 
 /* ৬ — টিল */
 #gp-dashboard-area > .grid > button:nth-child(6)::before {
     background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%2314b8a6'/%3E%3C/svg%3E") !important;
-    background-size: 20px 20px !important;
 }
 
 /* ৭ — ইন্ডিগো */
 #gp-dashboard-area > .grid > button:nth-child(7)::before {
     background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%236366f1'/%3E%3C/svg%3E") !important;
-    background-size: 20px 20px !important;
 }
 
 /* ৮ — সায়ান */
 #gp-dashboard-area > .grid > button:nth-child(8)::before {
     background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%2306b6d4'/%3E%3C/svg%3E") !important;
-    background-size: 20px 20px !important;
 }
 
 /* ৯ — অলিভ */
 #gp-dashboard-area > .grid > button:nth-child(9)::before {
     background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%2384cc16'/%3E%3C/svg%3E") !important;
-    background-size: 20px 20px !important;
 }
 
 /* ১০ — ফুশিয়া */
 #gp-dashboard-area > .grid > button:nth-child(10)::before {
     background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%23d946ef'/%3E%3C/svg%3E") !important;
-    background-size: 20px 20px !important;
 }
 
 /* ১১ — আকাশি */
 #gp-dashboard-area > .grid > button:nth-child(11)::before {
     background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%2338bdf8'/%3E%3C/svg%3E") !important;
-    background-size: 20px 20px !important;
 }
 
 /* ১২ — অ্যাম্বার */
 #gp-dashboard-area > .grid > button:nth-child(12)::before {
     background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%23fb923c'/%3E%3C/svg%3E") !important;
-    background-size: 20px 20px !important;
 }
 
 /* ১৩ — স্লেট */
 #gp-dashboard-area > .grid > button:nth-child(13)::before {
     background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%2364748b'/%3E%3C/svg%3E") !important;
-    background-size: 20px 20px !important;
 }
 
 /* ─────────────────────────────────────────────────────────────── */
@@ -2488,16 +2486,16 @@ header button {
     position: relative !important;
     z-index: 1 !important;
 
-    width: 46px !important;
-    height: 46px !important;
-    min-width: 46px !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
     margin: 0 !important;
 
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
 
-    border-radius: 14px !important;
+    border-radius: 12px !important;
     color: #ffffff !important;
 
     transition: transform .3s ease, box-shadow .3s ease !important;
@@ -2584,7 +2582,7 @@ header button {
 /* আইকন */
 #gp-dashboard-area > .grid > button > div:first-child i {
     color: #ffffff !important;
-    font-size: 21px !important;
+    font-size: 17px !important;
 }
 
 /* বাটনের লেখা */
@@ -2594,31 +2592,51 @@ header button {
 
     display: block !important;
     width: 100% !important;
-    padding: 0 2px !important;
+    padding: 0 1px !important;
 
     color: #1e293b !important;
-    font-size: 13px !important;
+    font-size: 11px !important;
     font-weight: 700 !important;
-    line-height: 1.4 !important;
+    line-height: 1.25 !important;
     text-align: center !important;
     white-space: normal !important;
     overflow-wrap: anywhere !important;
 }
 
-/* বড় মোবাইল ও ছোট ট্যাবলেট */
+/* ─────────────────────────────────────────────────────────────── */
+/* ★ বড় মোবাইল (৪৮০px+) — ৩ কলাম, সামান্য বড়                      */
+/* ─────────────────────────────────────────────────────────────── */
 @media (min-width: 480px) {
     #gp-dashboard-area > .grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        gap: 14px !important;
+        gap: 10px !important;
     }
 
     #gp-dashboard-area > .grid > button {
-        min-height: 128px !important;
-        padding: 16px 10px !important;
+        min-height: 108px !important;
+        padding: 12px 6px !important;
+        gap: 8px !important;
+        border-radius: 14px !important;
+    }
+
+    #gp-dashboard-area > .grid > button > div:first-child {
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px !important;
+        border-radius: 14px !important;
+    }
+
+    #gp-dashboard-area > .grid > button > div:first-child i {
+        font-size: 20px !important;
+    }
+
+    #gp-dashboard-area > .grid > button > span {
+        font-size: 12px !important;
     }
 }
 
-/* ট্যাবলেট ও ডেস্কটপ */
+/* ─────────────────────────────────────────────────────────────── */
+/* ★ ট্যাবলেট ও ডেস্কটপ (৭৬৮px+) — ৪ কলাম                          */
+/* ─────────────────────────────────────────────────────────────── */
 @media (min-width: 768px) {
     #gp-dashboard-area > .grid {
         grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
@@ -2628,6 +2646,7 @@ header button {
     #gp-dashboard-area > .grid > button {
         min-height: 145px !important;
         padding: 20px 12px !important;
+        gap: 10px !important;
         border-radius: 18px !important;
     }
 
@@ -31745,6 +31764,7 @@ async function loadStudentsFromFirestore() {
                         admittedStudents.push({
                             id: 'admission_' + form.id,
                             academicYear: fd.academicYear || form.academicYear || '',
+                            monthlyFeeHistory: form.monthlyFeeHistory || [],
                             name: fd.name,
                             guardian: fd.guardianName || fd.fatherName,
                             fatherName: fd.fatherName || '',
@@ -41034,6 +41054,77 @@ window.saveStudentForm = async function () {
             updatedAt: serverTimestamp()
         };
 
+        // ★ মাসিক ফি পরিবর্তনের ইতিহাস সংরক্ষণ
+        const oldStudent = (studentsCache || []).find(
+            s => s.id === _editingStudentId
+        );
+
+        const effectiveFrom = new Date().toISOString().slice(0, 7);
+
+        const newMonthlyFees = {
+            monthlyFood: Number(studentData.monthlyFood) || 0,
+            monthlySalary: Number(studentData.monthlySalary) || 0,
+            hostelFee: Number(studentData.hostelFee) || 0
+        };
+
+        let feeHistory = Array.isArray(oldStudent?.monthlyFeeHistory)
+            ? [...oldStudent.monthlyFeeHistory]
+            : [];
+
+        if (!oldStudent) {
+            // নতুন ছাত্রের প্রথম ফি
+            feeHistory = [{
+                effectiveFrom,
+                ...newMonthlyFees
+            }];
+        } else {
+            const oldFees = {
+                monthlyFood: Number(oldStudent.monthlyFood) || 0,
+                monthlySalary: Number(oldStudent.monthlySalary) || 0,
+                hostelFee: Number(oldStudent.hostelFee) || 0
+            };
+
+            const feeChanged =
+                oldFees.monthlyFood !== newMonthlyFees.monthlyFood ||
+                oldFees.monthlySalary !== newMonthlyFees.monthlySalary ||
+                oldFees.hostelFee !== newMonthlyFees.hostelFee;
+
+            if (feeChanged) {
+                // ইতিহাস না থাকলে আগের ফি-কে প্রাথমিক ইতিহাস হিসেবে রাখি
+                if (feeHistory.length === 0) {
+                    let firstMonth = effectiveFrom;
+
+                    const createdAt = oldStudent.createdAt;
+                    if (createdAt?.toDate) {
+                        firstMonth = createdAt.toDate().toISOString().slice(0, 7);
+                    } else if (typeof createdAt === 'string' && /^\d{4}-\d{2}/.test(createdAt)) {
+                        firstMonth = createdAt.slice(0, 7);
+                    }
+
+                    feeHistory.push({
+                        effectiveFrom: firstMonth,
+                        ...oldFees
+                    });
+                }
+
+                // একই মাসে একাধিকবার পরিবর্তন হলে ওই মাসের সর্বশেষ ফি রাখি
+                feeHistory = feeHistory.filter(
+                    h => h.effectiveFrom !== effectiveFrom
+                );
+
+                feeHistory.push({
+                    effectiveFrom,
+                    ...newMonthlyFees
+                });
+
+                feeHistory.sort((a, b) =>
+                    String(a.effectiveFrom).localeCompare(String(b.effectiveFrom))
+                );
+            }
+        }
+
+        studentData.monthlyFeeHistory = feeHistory;
+
         // ★★★ ভর্তি থেকে আসা ছাত্র হলে মূল ভর্তি ফরমেও সিঙ্ক করি ★★★
         const isFromAdmission = String(_editingStudentId || '').startsWith('admission_');
         const realFormId = isFromAdmission
@@ -41082,13 +41173,13 @@ window.saveStudentForm = async function () {
 
                 await updateDoc(formRef, {
                     data: updatedFormData,
+                    monthlyFeeHistory: studentData.monthlyFeeHistory || [],
                     dept: dept,
                     studentId: studentId,
                     updatedAt: serverTimestamp(),
                     updatedBy: currentUser?.uid || 'admin',
                     editedFromAdmin: true
                 });
-
                 showToast('✅ ভর্তি ফরম ও ছাত্র তালিকা — দুটোই আপডেট হয়েছে', 'success');
             } else {
                 showToast('⚠️ মূল ভর্তি ফরম পাওয়া যায়নি — শুধু ক্যাশ আপডেট', 'warn');
@@ -76838,7 +76929,7 @@ function renderStudentDuesMenu(container) {
                 <button onclick="openStudentDuesPage('info')" class="group bg-white border border-slate-200 rounded-2xl p-5 md:p-7 shadow-md hover:shadow-xl transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-3 min-h-[140px] md:min-h-[170px]">
                     <i class="fa-solid fa-clipboard-list text-white bg-blue-500 rounded-xl w-12 h-12 flex items-center justify-center text-3xl md:text-4xl group-hover:scale-110 transition-transform"></i>
                     <div class="text-center">
-                        <span class="text-sm md:text-base font-bold text-slate-800 leading-tight block">১. প্রদেয় তথ্য</span>
+                        <span class="text-sm md:text-base font-bold text-slate-800 leading-tight block">প্রদেয় তথ্য</span>
                         <span class="text-[10px] text-slate-500 mt-1 block">এককালীন, মাসিক ও খন্ডকালীন</span>
                     </div>
                 </button>
@@ -76847,7 +76938,7 @@ function renderStudentDuesMenu(container) {
                 <button onclick="openStudentDuesPage('payment')" class="group bg-white border border-slate-200 rounded-2xl p-5 md:p-7 shadow-md hover:shadow-xl transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-3 min-h-[140px] md:min-h-[170px]">
                     <i class="fa-solid fa-money-bill-wave text-white bg-emerald-500 rounded-xl w-12 h-12 flex items-center justify-center text-3xl md:text-4xl group-hover:scale-110 transition-transform"></i>
                     <div class="text-center">
-                        <span class="text-sm md:text-base font-bold text-slate-800 leading-tight block">২. পরিশোধ তথ্য</span>
+                        <span class="text-sm md:text-base font-bold text-slate-800 leading-tight block">পরিশোধ তথ্য</span>
                         <span class="text-[10px] text-slate-500 mt-1 block">কে কী দিয়েছে, কখন দিয়েছে</span>
                     </div>
                 </button>
@@ -76856,7 +76947,7 @@ function renderStudentDuesMenu(container) {
                 <button onclick="openStudentDuesPage('deposit')" class="group bg-white border border-slate-200 rounded-2xl p-5 md:p-7 shadow-md hover:shadow-xl transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-3 min-h-[140px] md:min-h-[170px]">
                     <i class="fa-solid fa-check-circle text-white bg-teal-500 rounded-xl w-12 h-12 flex items-center justify-center text-3xl md:text-4xl group-hover:scale-110 transition-transform"></i>
                     <div class="text-center">
-                        <span class="text-sm md:text-base font-bold text-slate-800 leading-tight block">৩. জমা তথ্য</span>
+                        <span class="text-sm md:text-base font-bold text-slate-800 leading-tight block">জমা তথ্য</span>
                         <span class="text-[10px] text-slate-500 mt-1 block">যারা প্রদেয় জমা দিয়েছে</span>
                     </div>
                 </button>
@@ -76865,7 +76956,7 @@ function renderStudentDuesMenu(container) {
                 <button onclick="openStudentDuesPage('pending')" class="group bg-white border border-slate-200 rounded-2xl p-5 md:p-7 shadow-md hover:shadow-xl transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-3 min-h-[140px] md:min-h-[170px]">
                     <i class="fa-solid fa-triangle-exclamation text-white bg-rose-500 rounded-xl w-12 h-12 flex items-center justify-center text-3xl md:text-4xl group-hover:scale-110 transition-transform"></i>
                     <div class="text-center">
-                        <span class="text-sm md:text-base font-bold text-slate-800 leading-tight block">৪. বাকি তথ্য</span>
+                        <span class="text-sm md:text-base font-bold text-slate-800 leading-tight block">বাকি তথ্য</span>
                         <span class="text-[10px] text-slate-500 mt-1 block">যারা এখনো দেয়নি বা আংশিক</span>
                     </div>
                 </button>
@@ -76874,7 +76965,7 @@ function renderStudentDuesMenu(container) {
                 <button onclick="openStudentDuesPage('guardianRequests')" class="group bg-white border border-slate-200 rounded-2xl p-5 md:p-7 shadow-md hover:shadow-xl transition-all transform hover:-translate-y-1 flex flex-col items-center gap-3">
                     <i class="fa-solid fa-money-check-dollar text-white bg-purple-600 rounded-xl w-12 h-12 flex items-center justify-center text-3xl md:text-4xl group-hover:scale-110 transition-transform"></i>
                     <div class="text-center">
-                        <span class="text-sm md:text-base font-bold text-slate-800 leading-tight block">৫. অভিভাবক পেমেন্ট</span>
+                        <span class="text-sm md:text-base font-bold text-slate-800 leading-tight block">অভিভাবক পেমেন্ট</span>
                         <span class="text-[10px] text-slate-500 mt-1 block">জমা হওয়া পেমেন্ট অনুরোধ</span>
                     </div>
                 </button>
@@ -77405,6 +77496,39 @@ async function renderStudentDuesInfo(container) {
     const state = window._studentDuesState;
     const config = window._studentDuesConfig;
     const depts = configData?.departments || [];
+
+    // ডিফল্ট শিক্ষাবর্ষ
+    if (!state.infoAcademicYear) {
+        state.infoAcademicYear = getCurrentYear() || '';
+    }
+
+    // শিক্ষাবর্ষের অপশন
+    const academicYearOptions = (academicYears || [])
+        .map(y => `
+            <option value="${y.name}"
+                ${state.infoAcademicYear === y.name ? 'selected' : ''}>
+                ${y.name}${y.isCurrent ? ' (বর্তমান)' : ''}
+            </option>
+        `).join('');
+
+    // নির্বাচিত শিক্ষাবর্ষের ছাত্র
+    const yearStudents = (studentsCache || []).filter(s =>
+        String(s.academicYear || '').trim() ===
+        String(state.infoAcademicYear || '').trim()
+    );
+
+    const yearFilterHTML = `
+        <div class="bg-white rounded-lg p-3 mb-3 border border-slate-200">
+            <label class="block text-xs font-bold text-slate-600 mb-1">
+                <i class="fa-solid fa-calendar-days"></i> শিক্ষাবর্ষ নির্বাচন
+            </label>
+            <select
+                onchange="_studentDuesState.infoAcademicYear=this.value; openStudentDuesPage('info')"
+                class="w-full rounded border border-slate-300 p-2 text-sm">
+                ${academicYearOptions}
+            </select>
+        </div>
+    `;
     
     // এই পেজের ট্যাব
     const tabsHTML = `
@@ -77438,14 +77562,14 @@ async function renderStudentDuesInfo(container) {
                 </div>
                 ${state.infoDept ? `
                     <div class="bg-blue-50 border border-blue-200 rounded p-2 text-xs text-blue-800">
-                        <i class="fa-solid fa-info-circle"></i> এই বিভাগে ${(studentsCache||[]).filter(s => s.dept === state.infoDept).length} জন ছাত্র
+                        <i class="fa-solid fa-info-circle"></i> এই বিভাগে ${yearStudents.filter(s => s.dept === state.infoDept).length} জন ছাত্র
                     </div>
                 ` : ''}
             </div>
         `;
         
         if (state.infoDept) {
-            filteredStudents = (studentsCache||[]).filter(s => s.dept === state.infoDept);
+            filteredStudents = yearStudents.filter(s => s.dept === state.infoDept);
         }
     } else if (state.infoTab === 'class') {
         const classList = state.infoDept ? getClassesForDept(state.infoDept) : depts.flatMap(d => getClassesForDept(d.key));
@@ -77473,15 +77597,15 @@ async function renderStudentDuesInfo(container) {
         `;
         
         if (state.infoClass) {
-            filteredStudents = (studentsCache||[]).filter(s => s.className === state.infoClass);
+            filteredStudents = yearStudents.filter(s => s.className === state.infoClass);
         }
     } else {
         filter = `
             <div class="bg-white rounded-lg p-3 mb-3 border border-slate-200">
-                <p class="text-xs text-slate-600"><i class="fa-solid fa-info-circle"></i> মোট ${(studentsCache||[]).length} জন ছাত্রের প্রদেয় তথ্য দেখানো হচ্ছে।</p>
+                <p class="text-xs text-slate-600"><i class="fa-solid fa-info-circle"></i> মোট ${yearStudents.length} জন ছাত্রের প্রদেয় তথ্য দেখানো হচ্ছে।</p>
             </div>
         `;
-        filteredStudents = (studentsCache||[]).slice();
+        filteredStudents = yearStudents.slice();
     }
     
     // ডাটা লোড করি (এখন অটো-লোড লজিকসহ)
@@ -77503,6 +77627,7 @@ async function renderStudentDuesInfo(container) {
                 </div>
             </div>
 
+            ${yearFilterHTML}
             ${tabsHTML}
             ${filter}
 
@@ -77590,11 +77715,7 @@ async function loadStudentDuesData(studentsList) {
                     studentDbId: student.id,
                     yearMonth: currentMonth,
                     items: {
-                        food: Number(student.monthlyFood) || 0,
-                        salary: Number(student.monthlySalary) || 0,
-                        hostel: Number(student.hostelFee) || 0,
-                        electricity: 0,
-                        iron: 0,
+                        ...getStudentMonthlyDuesForMonth(student, currentMonth),
                         _isAutoLoaded: true
                     }
                 };
@@ -77960,14 +78081,8 @@ async function renderStudentDuesPayment(container) {
         yearOptions = years.map(y => `<option value="${y.id}" ${state.paymentYear === y.id ? 'selected' : ''}>${y.name}</option>`).join('');
     } catch (err) { console.warn(err); }
 
-    // মাস লিস্ট
-    const monthNames = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+    // যেকোনো অতীত বা ভবিষ্যৎ মাস নির্বাচন
     const currentMonth = state.paymentMonth || new Date().toISOString().slice(0, 7);
-    const [cy, cm] = currentMonth.split('-').map(Number);
-    const monthOptions = monthNames.map((m, i) => {
-        const val = `${cy}-${String(i + 1).padStart(2, '0')}`;
-        return `<option value="${val}" ${state.paymentMonth === val ? 'selected' : ''}>${m}</option>`;
-    }).join('');
 
     // ক্লাস
     const classList = state.paymentDept ? getClassesForDept(state.paymentDept) : depts.flatMap(d => getClassesForDept(d.key));
@@ -78000,9 +78115,11 @@ async function renderStudentDuesPayment(container) {
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold text-slate-600 mb-1">মাস</label>
-                    <select onchange="_studentDuesState.paymentMonth=this.value; openStudentDuesPage('payment')" class="w-full rounded border border-slate-300 p-1.5 text-xs">
-                        ${monthOptions}
-                    </select>
+                    <input
+                        type="month"
+                        value="${currentMonth}"
+                        onchange="_studentDuesState.paymentMonth=this.value; openStudentDuesPage('payment')"
+                        class="w-full rounded border border-slate-300 p-1.5 text-xs">
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold text-slate-600 mb-1">বিভাগ</label>
@@ -78153,21 +78270,35 @@ window.toggleStudentPayment = async function(studentId, type, itemKey, yearMonth
         const receiptNo = 'SD-' + String(paySnap.size + 1).padStart(4, '0');
         
         const currentYM = type === 'onetime' ? '' : yearMonth;
+        const actualPaidAt = new Date().toISOString().split('T')[0];
+
         const paymentData = {
             studentDbId: studentId,
             studentName: student.name || '',
             studentId: student.studentId || '',
             className: student.className || '',
             dept: student.dept || '',
+
             type: type,
             itemKey: itemKey,
+
+            // যে মাসের বকেয়া, সেই মাস
             yearMonth: currentYM,
+            dueYearMonth: currentYM,
+
             amount: payAmount,
             dueAmount: totalDue,
             receiptNo: receiptNo,
+
+            // টাকা জমার অর্থবছর
             yearId: year.id,
             yearName: year.name,
-            paidAt: new Date().toISOString().split('T')[0],
+            paymentYearId: year.id,
+            paymentYearName: year.name,
+
+            // প্রকৃত টাকা জমার তারিখ
+            paidAt: actualPaidAt,
+
             paidBy: currentUser?.uid || 'system',
             createdAt: serverTimestamp()
         };
@@ -78640,6 +78771,38 @@ async function loadStudentDuesPendingTable() {
     `;
 }
 
+// নির্দিষ্ট মাসে ছাত্রের কার্যকর মাসিক ফি বের করে
+function getStudentMonthlyDuesForMonth(student, monthKey) {
+    const history = Array.isArray(student.monthlyFeeHistory)
+        ? [...student.monthlyFeeHistory]
+        : [];
+
+    // পুরোনো থেকে নতুন কার্যকর মাস অনুযায়ী সাজানো
+    history.sort((a, b) =>
+        String(a.effectiveFrom || '').localeCompare(String(b.effectiveFrom || ''))
+    );
+
+    // নির্বাচিত মাস পর্যন্ত সর্বশেষ কার্যকর ফি
+    let selectedFee = null;
+
+    history.forEach(entry => {
+        if (String(entry.effectiveFrom || '') <= monthKey) {
+            selectedFee = entry.monthlyFees || entry;
+        }
+    });
+
+    // ইতিহাসে ওই মাসের আগের কোনো রেকর্ড না থাকলে পুরোনো ছাত্র-ডাটা
+    const fee = selectedFee || student;
+
+    return {
+        food: Number(fee.monthlyFood) || 0,
+        salary: Number(fee.monthlySalary) || 0,
+        hostel: Number(fee.hostelFee) || 0,
+        electricity: 0,
+        iron: 0
+    };
+}
+
 async function loadStudentDuesPaymentTable() {
     const content = document.getElementById('student-dues-payment-content');
     if (!content) return;
@@ -78686,13 +78849,23 @@ async function loadStudentDuesPaymentTable() {
     let rowsHTML = students.map((s, i) => {
         // ★★★ ডাটা বের করার লজিক (এককালীন, মাসিক, খন্ডকালীন) ★★★
         let studentDues = {};
+
         if (isOnetime) {
             studentDues = duesData.onetime[s.id]?.items || {};
+
         } else if (isPartialTab) {
             studentDues = duesData.partial?.[s.id]?.[monthKey]?.items || {};
+
         } else {
-            studentDues = duesData.monthly[s.id]?.[monthKey]?.items || {};
+            // আগে সেভ করা মাসের প্রদেয় থাকলে সেটিই ব্যবহার হবে
+            const savedMonthlyDues = duesData.monthly[s.id]?.[monthKey]?.items;
+
+            // সেভ না থাকলে ফি-পরিবর্তনের ইতিহাস থেকে হিসাব হবে
+            studentDues = savedMonthlyDues
+                ? savedMonthlyDues
+                : getStudentMonthlyDuesForMonth(s, monthKey);
         }
+
         
         const cells = items.map(item => {
             const dueAmount = Number(studentDues[item.key] || 0);
