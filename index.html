@@ -1930,86 +1930,751 @@ header button {
 }
 
 /* ═══════════════════════════════════════════════════════════════ */
-/* ★★★ শিক্ষক পোর্টালের ১৪টি বাটন মোবাইলে ৩ কলামে (বড় আইকন) ★★★ */
+/* ★★★ শিক্ষক পোর্টাল — ১৫টি প্রিমিয়াম রেসপনসিভ মেনু বাটন ★★★ */
 /* ═══════════════════════════════════════════════════════════════ */
+
+/* ─────────────────────────────────────────────────────────────── */
+/* ★ গ্রিড কন্টেইনার — প্লেট/প্যানেল সহ                           */
+/* ─────────────────────────────────────────────────────────────── */
+#tp-dashboard-area > .grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    max-width: 1100px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+
+    position: relative !important;
+    padding: 14px !important;
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%) !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 20px !important;
+    box-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        0 8px 24px rgba(15, 23, 42, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+/* প্লেটের ভেতরে সূক্ষ্ম ডট-টেক্সচার */
+#tp-dashboard-area > .grid::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+    border-radius: 20px !important;
+    opacity: .35 !important;
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='0.9' fill='%23cbd5e1'/%3E%3C/svg%3E") !important;
+    background-size: 16px 16px !important;
+    background-repeat: repeat !important;
+}
+
+/* বাটন */
+#tp-dashboard-area > .grid > button {
+    position: relative !important;
+    z-index: 1 !important;
+    isolation: isolate !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    min-width: 0 !important;
+    min-height: 118px !important;
+    padding: 14px 8px !important;
+    gap: 10px !important;
+
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06) !important;
+
+    transition: transform .25s ease, box-shadow .25s ease,
+                border-color .25s ease !important;
+}
+
+/* ─────────────────────────────────────────────────────────────── */
+/* ★ প্যাটার্ন লেয়ার — সবার জন্য একই বিন্দু-বিন্দু (dot grid)      */
+/* ─────────────────────────────────────────────────────────────── */
+#tp-dashboard-area > .grid > button::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+    opacity: .30 !important;
+    background-repeat: repeat !important;
+    background-size: 16px 16px !important;
+}
+
+/* ১ — নীল */
+#tp-dashboard-area > .grid > button:nth-child(1)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%230ea5e9'/%3E%3C/svg%3E") !important;
+}
+
+/* ২ — সবুজ */
+#tp-dashboard-area > .grid > button:nth-child(2)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%2310b981'/%3E%3C/svg%3E") !important;
+}
+
+/* ৩ — বেগুনি */
+#tp-dashboard-area > .grid > button:nth-child(3)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%238b5cf6'/%3E%3C/svg%3E") !important;
+}
+
+/* ৪ — কমলা */
+#tp-dashboard-area > .grid > button:nth-child(4)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%23f59e0b'/%3E%3C/svg%3E") !important;
+}
+
+/* ৫ — রোজ */
+#tp-dashboard-area > .grid > button:nth-child(5)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%23f43f5e'/%3E%3C/svg%3E") !important;
+}
+
+/* ৬ — টিল */
+#tp-dashboard-area > .grid > button:nth-child(6)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%2314b8a6'/%3E%3C/svg%3E") !important;
+}
+
+/* ৭ — ইন্ডিগো */
+#tp-dashboard-area > .grid > button:nth-child(7)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%236366f1'/%3E%3C/svg%3E") !important;
+}
+
+/* ৮ — সায়ান */
+#tp-dashboard-area > .grid > button:nth-child(8)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%2306b6d4'/%3E%3C/svg%3E") !important;
+}
+
+/* ৯ — অলিভ */
+#tp-dashboard-area > .grid > button:nth-child(9)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%2384cc16'/%3E%3C/svg%3E") !important;
+}
+
+/* ১০ — ফুশিয়া */
+#tp-dashboard-area > .grid > button:nth-child(10)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%23d946ef'/%3E%3C/svg%3E") !important;
+}
+
+/* ১১ — আকাশি */
+#tp-dashboard-area > .grid > button:nth-child(11)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%2338bdf8'/%3E%3C/svg%3E") !important;
+}
+
+/* ১২ — অ্যাম্বার */
+#tp-dashboard-area > .grid > button:nth-child(12)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%23fb923c'/%3E%3C/svg%3E") !important;
+}
+
+/* ১৩ — স্লেট */
+#tp-dashboard-area > .grid > button:nth-child(13)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%2364748b'/%3E%3C/svg%3E") !important;
+}
+
+/* ১৪ — পিংক */
+#tp-dashboard-area > .grid > button:nth-child(14)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%23ec4899'/%3E%3C/svg%3E") !important;
+}
+
+/* ১৫ — হিসাব বিভাগ */
+#tp-dashboard-area > .grid > button:nth-child(15)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='8' cy='8' r='1.1' fill='%23a855f7'/%3E%3C/svg%3E") !important;
+}
+
+/* ─────────────────────────────────────────────────────────────── */
+/* ★ আইকন — সরাসরি <i> ট্যাগে (HTML-এ div wrapper নেই)              */
+/* ─────────────────────────────────────────────────────────────── */
+#tp-dashboard-area > .grid > button > i {
+    position: relative !important;
+    z-index: 1 !important;
+
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    margin: 0 !important;
+
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    border-radius: 14px !important;
+    color: #ffffff !important;
+    font-size: 21px !important;
+    line-height: 1 !important;
+
+    transition: transform .3s ease, box-shadow .3s ease !important;
+}
+
+/* ১ — নীল */
+#tp-dashboard-area > .grid > button:nth-child(1) > i {
+    background: linear-gradient(135deg, #0ea5e9, #0369a1) !important;
+    box-shadow: 0 5px 12px rgba(14, 116, 144, .22) !important;
+}
+
+/* ২ — সবুজ */
+#tp-dashboard-area > .grid > button:nth-child(2) > i {
+    background: linear-gradient(135deg, #10b981, #047857) !important;
+    box-shadow: 0 5px 12px rgba(5, 150, 105, .22) !important;
+}
+
+/* ৩ — বেগুনি */
+#tp-dashboard-area > .grid > button:nth-child(3) > i {
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9) !important;
+    box-shadow: 0 5px 12px rgba(109, 40, 217, .22) !important;
+}
+
+/* ৪ — কমলা */
+#tp-dashboard-area > .grid > button:nth-child(4) > i {
+    background: linear-gradient(135deg, #f59e0b, #b45309) !important;
+    box-shadow: 0 5px 12px rgba(180, 83, 9, .22) !important;
+}
+
+/* ৫ — রোজ */
+#tp-dashboard-area > .grid > button:nth-child(5) > i {
+    background: linear-gradient(135deg, #f43f5e, #be123c) !important;
+    box-shadow: 0 5px 12px rgba(190, 18, 60, .22) !important;
+}
+
+/* ৬ — টিল */
+#tp-dashboard-area > .grid > button:nth-child(6) > i {
+    background: linear-gradient(135deg, #14b8a6, #0f766e) !important;
+    box-shadow: 0 5px 12px rgba(15, 118, 110, .22) !important;
+}
+
+/* ৭ — ইন্ডিগো */
+#tp-dashboard-area > .grid > button:nth-child(7) > i {
+    background: linear-gradient(135deg, #6366f1, #4338ca) !important;
+    box-shadow: 0 5px 12px rgba(67, 56, 202, .22) !important;
+}
+
+/* ৮ — সায়ান */
+#tp-dashboard-area > .grid > button:nth-child(8) > i {
+    background: linear-gradient(135deg, #06b6d4, #0e7490) !important;
+    box-shadow: 0 5px 12px rgba(14, 116, 144, .22) !important;
+}
+
+/* ৯ — অলিভ */
+#tp-dashboard-area > .grid > button:nth-child(9) > i {
+    background: linear-gradient(135deg, #84cc16, #4d7c0f) !important;
+    box-shadow: 0 5px 12px rgba(77, 124, 15, .22) !important;
+}
+
+/* ১০ — ফুশিয়া */
+#tp-dashboard-area > .grid > button:nth-child(10) > i {
+    background: linear-gradient(135deg, #d946ef, #a21caf) !important;
+    box-shadow: 0 5px 12px rgba(162, 28, 175, .22) !important;
+}
+
+/* ১১ — আকাশি */
+#tp-dashboard-area > .grid > button:nth-child(11) > i {
+    background: linear-gradient(135deg, #38bdf8, #0284c7) !important;
+    box-shadow: 0 5px 12px rgba(2, 132, 199, .22) !important;
+}
+
+/* ১২ — অ্যাম্বার */
+#tp-dashboard-area > .grid > button:nth-child(12) > i {
+    background: linear-gradient(135deg, #fb923c, #c2410c) !important;
+    box-shadow: 0 5px 12px rgba(194, 65, 12, .22) !important;
+}
+
+/* ১৩ — স্লেট */
+#tp-dashboard-area > .grid > button:nth-child(13) > i {
+    background: linear-gradient(135deg, #64748b, #334155) !important;
+    box-shadow: 0 5px 12px rgba(51, 65, 85, .22) !important;
+}
+
+/* ১৪ — পিংক */
+#tp-dashboard-area > .grid > button:nth-child(14) > i {
+    background: linear-gradient(135deg, #ec4899, #9d174d) !important;
+    box-shadow: 0 5px 12px rgba(157, 23, 77, .22) !important;
+}
+
+/* ১৫ — হিসাব বিভাগ */
+#tp-dashboard-area > .grid > button:nth-child(15) > i {
+    background: linear-gradient(135deg, #a855f7, #6b21a8) !important;
+    box-shadow: 0 5px 12px rgba(107, 33, 168, .22) !important;
+}
+
+/* বাটনের লেখা */
+#tp-dashboard-area > .grid > button > span {
+    position: relative !important;
+    z-index: 1 !important;
+
+    display: block !important;
+    width: 100% !important;
+    padding: 0 2px !important;
+
+    color: #1e293b !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+}
+
+/* ─────────────────────────────────────────────────────────────── */
+/* ★ মোবাইল — ৩ কলাম, ছোট সাইজ                                     */
+/* ─────────────────────────────────────────────────────────────── */
 @media (max-width: 767px) {
-    /* ১. মূল গ্রিড কন্টেইনার টার্গেট করা */
     #tp-dashboard-area > .grid {
-        grid-template-columns: repeat(3, 1fr) !important;
-        gap: 0.4rem !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 8px !important;
         max-width: 100% !important;
+        padding: 10px !important;
+        border-radius: 16px !important;
     }
 
-    /* ২. বাটনগুলোর সাইজ ছোট ও কমপ্যাক্ট করা */
+    #tp-dashboard-area > .grid::before {
+        border-radius: 16px !important;
+    }
+
     #tp-dashboard-area > .grid > button {
-        padding: 0.6rem 0.2rem !important; /* প্যাডিং একটু বাড়ালাম */
-        min-height: 95px !important;       /* বাটনের উচ্চতা একটু বাড়ালাম */
-        border-radius: 0.6rem !important;
-        gap: 0.3rem !important;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.05) !important;
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        justify-content: center !important;
+        min-height: 95px !important;
+        padding: 10px 4px !important;
+        gap: 6px !important;
+        border-radius: 13px !important;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
     }
 
-    /* ৩. ★★★ বাটনের ভেতরের আইকন বড় করা হলো ★★★ */
-    #tp-dashboard-area > .grid > button > div:first-child {
-        width: 2.8rem !important;      /* আগে ছিল 2.2rem */
-        height: 2.8rem !important;     /* আগে ছিল 2.2rem */
-        font-size: 1.4rem !important;  /* আগে ছিল 1rem */
-        border-radius: 50% !important; 
-        margin-bottom: 0.2rem !important;
+    #tp-dashboard-area > .grid > button > i {
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px !important;
+        border-radius: 13px !important;
+        font-size: 20px !important;
     }
 
-    /* ৪. বাটনের লেখা ছোট করা */
     #tp-dashboard-area > .grid > button > span {
-        font-size: 0.7rem !important;  /* লেখাটাও একটু বড় করলাম যাতে মানায় */
-        line-height: 1.15 !important;
-        text-align: center !important;
+        font-size: 10.5px !important;
+        line-height: 1.2 !important;
         word-break: break-word !important;
     }
 }
 
+/* ─────────────────────────────────────────────────────────────── */
+/* ★ বড় মোবাইল (৪৮০px+)                                            */
+/* ─────────────────────────────────────────────────────────────── */
+@media (min-width: 480px) and (max-width: 767px) {
+    #tp-dashboard-area > .grid {
+        gap: 10px !important;
+        padding: 12px !important;
+    }
+
+    #tp-dashboard-area > .grid > button {
+        min-height: 110px !important;
+        padding: 12px 6px !important;
+    }
+
+    #tp-dashboard-area > .grid > button > i {
+        width: 48px !important;
+        height: 48px !important;
+        min-width: 48px !important;
+        font-size: 22px !important;
+    }
+
+    #tp-dashboard-area > .grid > button > span {
+        font-size: 12px !important;
+    }
+}
+
+/* ─────────────────────────────────────────────────────────────── */
+/* ★ ট্যাবলেট ও ডেস্কটপ (৭৬৮px+) — ৪ কলাম                          */
+/* ─────────────────────────────────────────────────────────────── */
+@media (min-width: 768px) {
+    #tp-dashboard-area > .grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 18px !important;
+        padding: 18px !important;
+        border-radius: 22px !important;
+    }
+
+    #tp-dashboard-area > .grid::before {
+        border-radius: 22px !important;
+    }
+
+    #tp-dashboard-area > .grid > button {
+        min-height: 145px !important;
+        padding: 20px 12px !important;
+        border-radius: 18px !important;
+    }
+
+    #tp-dashboard-area > .grid > button > i {
+        width: 58px !important;
+        height: 58px !important;
+        min-width: 58px !important;
+        border-radius: 17px !important;
+        font-size: 25px !important;
+    }
+
+    #tp-dashboard-area > .grid > button > span {
+        font-size: 14px !important;
+    }
+}
+
+/* ডেস্কটপ হোভার */
+@media (hover: hover) and (pointer: fine) {
+    #tp-dashboard-area > .grid > button:hover {
+        transform: translateY(-4px) !important;
+        border-color: #7dd3fc !important;
+        box-shadow: 0 12px 25px rgba(14, 116, 144, .13) !important;
+    }
+
+    #tp-dashboard-area > .grid > button:hover::before {
+        opacity: .55 !important;
+    }
+
+    #tp-dashboard-area > .grid > button:hover > i {
+        transform: scale(1.08) rotate(4deg) !important;
+        box-shadow: 0 8px 16px rgba(15, 23, 42, .25) !important;
+    }
+}
+
+/* মোবাইলে চাপ দিলে */
+#tp-dashboard-area > .grid > button:active {
+    transform: scale(.97) !important;
+}
+
+/* অ্যানিমেশন বন্ধ রাখতে চাইলে */
+@media (prefers-reduced-motion: reduce) {
+    #tp-dashboard-area > .grid > button,
+    #tp-dashboard-area > .grid > button > i {
+        transition: none !important;
+    }
+}
+
+
 /* ═══════════════════════════════════════════════════════════════ */
-/* ★★★ গার্ডিয়ান পোর্টালের ১৩টি বাটন মোবাইলে ৩ কলামে (বড় আইকন) ★★★ */
+/* ★★★ গার্ডিয়ান পোর্টাল — ১৩টি প্রিমিয়াম রেসপনসিভ মেনু বাটন ★★★ */
 /* ═══════════════════════════════════════════════════════════════ */
-@media (max-width: 767px) {
-    /* ১. মূল গ্রিড কন্টেইনার টার্গেট করা (গার্ডিয়ান পোর্টালের ড্যাশবোর্ড) */
+
+#gp-dashboard-area > .grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    max-width: 1100px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+
+/* বাটনের মূল ডিজাইন */
+#gp-dashboard-area > .grid > button {
+    position: relative !important;
+    isolation: isolate !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    min-width: 0 !important;
+    min-height: 118px !important;
+    padding: 14px 8px !important;
+    gap: 10px !important;
+
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06) !important;
+
+    transition: transform .25s ease, box-shadow .25s ease,
+                border-color .25s ease !important;
+}
+
+/* ─────────────────────────────────────────────────────────────── */
+/* ★ প্যাটার্ন 레이어 — প্রতিটি বাটনের জন্য আলাদা                  */
+/* ─────────────────────────────────────────────────────────────── */
+#gp-dashboard-area > .grid > button::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+    opacity: .28 !important;
+    background-repeat: repeat !important;
+    background-size: 60px 60px !important;
+}
+
+/* ─────────────────────────────────────────────────────────────── */
+/* ★ প্যাটার্ন লেয়ার — সব বাটনে একই ডট-গ্রিড প্যাটার্ন              */
+/* ─────────────────────────────────────────────────────────────── */
+
+/* ১ — নীল */
+#gp-dashboard-area > .grid > button:nth-child(1)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%230ea5e9'/%3E%3C/svg%3E") !important;
+    background-size: 20px 20px !important;
+}
+
+/* ২ — সবুজ */
+#gp-dashboard-area > .grid > button:nth-child(2)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%2310b981'/%3E%3C/svg%3E") !important;
+    background-size: 20px 20px !important;
+}
+
+/* ৩ — বেগুনি */
+#gp-dashboard-area > .grid > button:nth-child(3)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%238b5cf6'/%3E%3C/svg%3E") !important;
+    background-size: 20px 20px !important;
+}
+
+/* ৪ — কমলা */
+#gp-dashboard-area > .grid > button:nth-child(4)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%23f59e0b'/%3E%3C/svg%3E") !important;
+    background-size: 20px 20px !important;
+}
+
+/* ৫ — রোজ */
+#gp-dashboard-area > .grid > button:nth-child(5)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%23f43f5e'/%3E%3C/svg%3E") !important;
+    background-size: 20px 20px !important;
+}
+
+/* ৬ — টিল */
+#gp-dashboard-area > .grid > button:nth-child(6)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%2314b8a6'/%3E%3C/svg%3E") !important;
+    background-size: 20px 20px !important;
+}
+
+/* ৭ — ইন্ডিগো */
+#gp-dashboard-area > .grid > button:nth-child(7)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%236366f1'/%3E%3C/svg%3E") !important;
+    background-size: 20px 20px !important;
+}
+
+/* ৮ — সায়ান */
+#gp-dashboard-area > .grid > button:nth-child(8)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%2306b6d4'/%3E%3C/svg%3E") !important;
+    background-size: 20px 20px !important;
+}
+
+/* ৯ — অলিভ */
+#gp-dashboard-area > .grid > button:nth-child(9)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%2384cc16'/%3E%3C/svg%3E") !important;
+    background-size: 20px 20px !important;
+}
+
+/* ১০ — ফুশিয়া */
+#gp-dashboard-area > .grid > button:nth-child(10)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%23d946ef'/%3E%3C/svg%3E") !important;
+    background-size: 20px 20px !important;
+}
+
+/* ১১ — আকাশি */
+#gp-dashboard-area > .grid > button:nth-child(11)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%2338bdf8'/%3E%3C/svg%3E") !important;
+    background-size: 20px 20px !important;
+}
+
+/* ১২ — অ্যাম্বার */
+#gp-dashboard-area > .grid > button:nth-child(12)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%23fb923c'/%3E%3C/svg%3E") !important;
+    background-size: 20px 20px !important;
+}
+
+/* ১৩ — স্লেট */
+#gp-dashboard-area > .grid > button:nth-child(13)::before {
+    background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1.2' fill='%2364748b'/%3E%3C/svg%3E") !important;
+    background-size: 20px 20px !important;
+}
+
+/* ─────────────────────────────────────────────────────────────── */
+/* ★ আইকনের রঙিন স্কয়ার — প্রতিটি বাটনে আলাদা গ্রেডিয়েন্ট        */
+/* ─────────────────────────────────────────────────────────────── */
+#gp-dashboard-area > .grid > button > div:first-child {
+    position: relative !important;
+    z-index: 1 !important;
+
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    margin: 0 !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    border-radius: 14px !important;
+    color: #ffffff !important;
+
+    transition: transform .3s ease, box-shadow .3s ease !important;
+}
+
+/* ১ — নীল */
+#gp-dashboard-area > .grid > button:nth-child(1) > div:first-child {
+    background: linear-gradient(135deg, #0ea5e9, #0369a1) !important;
+    box-shadow: 0 5px 12px rgba(14, 116, 144, .22) !important;
+}
+
+/* ২ — সবুজ */
+#gp-dashboard-area > .grid > button:nth-child(2) > div:first-child {
+    background: linear-gradient(135deg, #10b981, #047857) !important;
+    box-shadow: 0 5px 12px rgba(5, 150, 105, .22) !important;
+}
+
+/* ৩ — বেগুনি */
+#gp-dashboard-area > .grid > button:nth-child(3) > div:first-child {
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9) !important;
+    box-shadow: 0 5px 12px rgba(109, 40, 217, .22) !important;
+}
+
+/* ৪ — কমলা */
+#gp-dashboard-area > .grid > button:nth-child(4) > div:first-child {
+    background: linear-gradient(135deg, #f59e0b, #b45309) !important;
+    box-shadow: 0 5px 12px rgba(180, 83, 9, .22) !important;
+}
+
+/* ৫ — রোজ */
+#gp-dashboard-area > .grid > button:nth-child(5) > div:first-child {
+    background: linear-gradient(135deg, #f43f5e, #be123c) !important;
+    box-shadow: 0 5px 12px rgba(190, 18, 60, .22) !important;
+}
+
+/* ৬ — টিল */
+#gp-dashboard-area > .grid > button:nth-child(6) > div:first-child {
+    background: linear-gradient(135deg, #14b8a6, #0f766e) !important;
+    box-shadow: 0 5px 12px rgba(15, 118, 110, .22) !important;
+}
+
+/* ৭ — ইন্ডিগো */
+#gp-dashboard-area > .grid > button:nth-child(7) > div:first-child {
+    background: linear-gradient(135deg, #6366f1, #4338ca) !important;
+    box-shadow: 0 5px 12px rgba(67, 56, 202, .22) !important;
+}
+
+/* ৮ — সায়ান */
+#gp-dashboard-area > .grid > button:nth-child(8) > div:first-child {
+    background: linear-gradient(135deg, #06b6d4, #0e7490) !important;
+    box-shadow: 0 5px 12px rgba(14, 116, 144, .22) !important;
+}
+
+/* ৯ — অলিভ */
+#gp-dashboard-area > .grid > button:nth-child(9) > div:first-child {
+    background: linear-gradient(135deg, #84cc16, #4d7c0f) !important;
+    box-shadow: 0 5px 12px rgba(77, 124, 15, .22) !important;
+}
+
+/* ১০ — ফুশিয়া */
+#gp-dashboard-area > .grid > button:nth-child(10) > div:first-child {
+    background: linear-gradient(135deg, #d946ef, #a21caf) !important;
+    box-shadow: 0 5px 12px rgba(162, 28, 175, .22) !important;
+}
+
+/* ১১ — আকাশি */
+#gp-dashboard-area > .grid > button:nth-child(11) > div:first-child {
+    background: linear-gradient(135deg, #38bdf8, #0284c7) !important;
+    box-shadow: 0 5px 12px rgba(2, 132, 199, .22) !important;
+}
+
+/* ১২ — অ্যাম্বার */
+#gp-dashboard-area > .grid > button:nth-child(12) > div:first-child {
+    background: linear-gradient(135deg, #fb923c, #c2410c) !important;
+    box-shadow: 0 5px 12px rgba(194, 65, 12, .22) !important;
+}
+
+/* ১৩ — স্লেট */
+#gp-dashboard-area > .grid > button:nth-child(13) > div:first-child {
+    background: linear-gradient(135deg, #64748b, #334155) !important;
+    box-shadow: 0 5px 12px rgba(51, 65, 85, .22) !important;
+}
+
+/* আইকন */
+#gp-dashboard-area > .grid > button > div:first-child i {
+    color: #ffffff !important;
+    font-size: 21px !important;
+}
+
+/* বাটনের লেখা */
+#gp-dashboard-area > .grid > button > span {
+    position: relative !important;
+    z-index: 1 !important;
+
+    display: block !important;
+    width: 100% !important;
+    padding: 0 2px !important;
+
+    color: #1e293b !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+}
+
+/* বড় মোবাইল ও ছোট ট্যাবলেট */
+@media (min-width: 480px) {
     #gp-dashboard-area > .grid {
-        grid-template-columns: repeat(3, 1fr) !important;
-        gap: 0.4rem !important;
-        max-width: 100% !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 14px !important;
     }
 
-    /* ২. বাটনগুলোর সাইজ ছোট ও কমপ্যাক্ট করা */
     #gp-dashboard-area > .grid > button {
-        padding: 0.6rem 0.2rem !important; 
-        min-height: 95px !important;       
-        border-radius: 0.6rem !important;
-        gap: 0.3rem !important;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.05) !important;
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        justify-content: center !important;
+        min-height: 128px !important;
+        padding: 16px 10px !important;
+    }
+}
+
+/* ট্যাবলেট ও ডেস্কটপ */
+@media (min-width: 768px) {
+    #gp-dashboard-area > .grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 18px !important;
     }
 
-    /* ৩. ★★★ বাটনের ভেতরের আইকন বড় করা হলো ★★★ */
+    #gp-dashboard-area > .grid > button {
+        min-height: 145px !important;
+        padding: 20px 12px !important;
+        border-radius: 18px !important;
+    }
+
     #gp-dashboard-area > .grid > button > div:first-child {
-        width: 2.8rem !important;      
-        height: 2.8rem !important;     
-        font-size: 1.4rem !important;  
-        border-radius: 50% !important; 
-        margin-bottom: 0.2rem !important;
+        width: 58px !important;
+        height: 58px !important;
+        min-width: 58px !important;
+        border-radius: 17px !important;
     }
 
-    /* ৪. বাটনের লেখা ছোট ও সুন্দর করা */
+    #gp-dashboard-area > .grid > button > div:first-child i {
+        font-size: 25px !important;
+    }
+
     #gp-dashboard-area > .grid > button > span {
-        font-size: 0.7rem !important;  
-        line-height: 1.15 !important;
-        text-align: center !important;
-        word-break: break-word !important;
+        font-size: 14px !important;
+    }
+}
+
+/* ডেস্কটপ হোভার */
+@media (hover: hover) and (pointer: fine) {
+    #gp-dashboard-area > .grid > button:hover {
+        transform: translateY(-4px) !important;
+        border-color: #7dd3fc !important;
+        box-shadow: 0 12px 25px rgba(14, 116, 144, .13) !important;
+    }
+
+    #gp-dashboard-area > .grid > button:hover::before {
+        opacity: .55 !important;
+    }
+
+    #gp-dashboard-area > .grid > button:hover > div:first-child {
+        transform: scale(1.08) rotate(4deg) !important;
+        box-shadow: 0 8px 16px rgba(15, 23, 42, .25) !important;
+    }
+}
+
+/* মোবাইলে চাপ দিলে */
+#gp-dashboard-area > .grid > button:active {
+    transform: scale(.97) !important;
+}
+
+/* অ্যানিমেশন বন্ধ রাখতে চাইলে */
+@media (prefers-reduced-motion: reduce) {
+    #gp-dashboard-area > .grid > button,
+    #gp-dashboard-area > .grid > button > div:first-child {
+        transition: none !important;
     }
 }
 
@@ -2186,7 +2851,42 @@ header button {
         gap: .45rem !important;
     }
 }
+/* শিক্ষক পোর্টালের সব সাব-পেইজের মেনু বাটন */
+#teacher-portal-view #tp-dynamic-content button[onclick*="backToTpDashboard"] {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
 
+    margin-top: 10px !important;
+    margin-bottom: 14px !important;
+
+    min-height: 34px !important;
+    padding: 6px 12px !important;
+
+    background: linear-gradient(135deg, #0f766e, #0e7490) !important;
+    color: #ffffff !important;
+
+    border: 1px solid #0f766e !important;
+    border-radius: 9px !important;
+
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+
+    box-shadow: 0 3px 8px rgba(15, 118, 110, .18) !important;
+    transition: all .2s ease !important;
+}
+
+#teacher-portal-view #tp-dynamic-content button[onclick*="backToTpDashboard"] i {
+    font-size: 12px !important;
+    color: #ffffff !important;
+    line-height: 1 !important;
+}
+
+#teacher-portal-view #tp-dynamic-content button[onclick*="backToTpDashboard"]:active {
+    transform: scale(.96) !important;
+}
 /* শিক্ষক পোর্টাল — হিসাব বিভাগের পরিশোধ ও বাকি বাটন */
 
 #tp-dynamic-content .grid > button.tp-dues-toggle-btn {
@@ -57301,53 +58001,88 @@ window.showTeacherPortal = function() {
                     </div>
                 </div>
             </header>
+           
+            <!-- ★★★ ড্যাশবোর্ড এরিয়া (এখানে আইডি যোগ করা হলো) ★★★ -->
+            <div id="tp-dashboard-area" class="max-w-4xl mx-auto px-4 mt-0">
+                <!-- ★★★ শিক্ষক পোর্টালের একীভূত স্ট্যাটাস বার ★★★ -->
+                <div class="max-w-4xl mx-auto px-4 pt-4">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-2 md:p-4 relative overflow-hidden mb-4">
 
-            <!-- শিক্ষক প্রোফাইল কার্ড (শুধু ক্লাস সংক্রান্ত তথ্য) -->
-            <div class="max-w-4xl mx-auto px-4 pt-6">
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 md:p-5 relative overflow-hidden">
-                    <!-- ★★★ ডেকোরেটিভ বৃত্ত (লেখার পেছনে থাকবে) ★★★ -->
-                    <div class="absolute top-0 right-0 w-24 h-24 bg-teal-50 rounded-bl-full z-0"></div>
-                    
-                    <!-- ৩টি তথ্য পাশাপাশি (z-10 দিয়ে লেখাকে উপরে আনা হলো) -->
-                    <div class="relative z-10 grid grid-cols-3 gap-2 md:gap-4 divide-x divide-slate-200">
-                        
-                        <!-- বাম: শ্রেণি -->
-                        <div class="px-1 md:px-2 flex flex-col items-center justify-center text-center">
-                            <span class="text-[9px] md:text-[11px] font-bold text-slate-500 mb-1 leading-tight">
-                                <i class="fa-solid fa-chalkboard text-teal-500"></i> শ্রেণি
-                            </span>
-                            <div id="tp-profile-classes" class="text-[10px] md:text-sm font-bold text-slate-800 font-arabic leading-tight">
-                                লোড হচ্ছে...
+                        <!-- মূল পোর্টালের মতো ব্যাকগ্রাউন্ড ডিজাইন -->
+                        <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-50 rounded-bl-full z-0"></div>
+
+                        <div class="relative z-10">
+
+                            <!-- প্রথম লাইন: শিক্ষকের তথ্য -->
+                            <div class="grid grid-cols-3 gap-1 md:gap-4">
+
+                                <!-- শ্রেণি -->
+                                <div class="flex flex-col items-center justify-center text-center border-r border-slate-200 px-1">
+                                    <span class="text-[9px] md:text-xs font-bold text-slate-500 mb-1 leading-tight">
+                                        <i class="fa-solid fa-chalkboard text-teal-500"></i> শ্রেণি
+                                    </span>
+                                    <div id="tp-profile-classes"
+                                        class="text-[10px] md:text-sm font-bold text-slate-800 font-arabic leading-tight">
+                                        লোড হচ্ছে...
+                                    </div>
+                                </div>
+
+                                <!-- মোট ছাত্র -->
+                                <div class="flex flex-col items-center justify-center text-center border-r border-slate-200 px-1">
+                                    <span class="text-[9px] md:text-xs font-bold text-slate-500 mb-1 leading-tight">
+                                        <i class="fa-solid fa-users text-blue-500"></i> মোট ছাত্র
+                                    </span>
+                                    <span class="text-[11px] md:text-lg font-bold text-blue-700 leading-none">
+                                        <span id="tp-profile-total-students">০</span> জন
+                                    </span>
+                                </div>
+
+                                <!-- উপস্থিতি -->
+                                <div class="flex flex-col items-center justify-center text-center px-1">
+                                    <span class="text-[9px] md:text-xs font-bold text-slate-500 mb-1 leading-tight">
+                                        <i class="fa-solid fa-user-check text-emerald-500"></i> উপস্থিতি
+                                    </span>
+                                    <span class="text-[11px] md:text-lg font-bold text-emerald-700 leading-none">
+                                        <span id="tp-profile-present-students">—</span> জন
+                                    </span>
+                                </div>
+
                             </div>
+
+                            <!-- দ্বিতীয় লাইন: জরুরি নোটিশ -->
+                            <div onclick="switchTpTab('live-events')"
+                                class="mt-2 md:mt-3 pt-2 md:pt-3 border-t border-slate-200 flex items-center justify-between gap-1 cursor-pointer hover:bg-slate-50 p-1.5 md:p-2 rounded-lg transition-colors">
+
+                                <div class="flex items-center gap-1.5 overflow-hidden min-w-0 flex-1">
+
+                                    <!-- জরুরি নোটিশ ব্যাজ -->
+                                    <span class="bg-red-100 text-red-600 text-[8px] md:text-[10px] font-bold px-1.5 md:px-2 py-0.5 rounded-md whitespace-nowrap flex-shrink-0">
+                                        <i class="fa-solid fa-bullhorn"></i> জরুরি নোটিশ
+                                    </span>
+
+                                    <!-- ইভেন্টের নাম ও কাউন্টডাউন -->
+                                    <div class="flex items-center gap-1.5 overflow-hidden min-w-0">
+                                        <span id="tp-live-event-notice"
+                                            class="text-[10px] md:text-xs font-semibold text-slate-700 truncate whitespace-nowrap">
+                                            কোনো চলমান নোটিশ নেই...
+                                        </span>
+
+                                        <span id="tp-live-event-countdown"
+                                            class="text-[9px] md:text-[10px] text-red-600 font-bold whitespace-nowrap flex-shrink-0">
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- বিস্তারিত -->
+                                <span class="text-[8px] md:text-[10px] text-indigo-600 font-bold whitespace-nowrap flex-shrink-0 ml-1">
+                                    বিস্তারিত <i class="fa-solid fa-chevron-right"></i>
+                                </span>
+
+                            </div>
+
                         </div>
-                        
-                        <!-- মাঝ: মোট শিক্ষার্থী -->
-                        <div class="px-1 md:px-2 flex flex-col items-center justify-center text-center">
-                            <span class="text-[9px] md:text-[11px] font-bold text-slate-500 mb-1 leading-tight">
-                                <i class="fa-solid fa-users text-blue-500"></i> মোট ছাত্র
-                            </span>
-                            <span class="text-xs md:text-lg font-bold text-blue-700 leading-none">
-                                <span id="tp-profile-total-students">০</span> জন
-                            </span>
-                        </div>
-                        
-                        <!-- ডান: উপস্থিতি -->
-                        <div class="px-1 md:px-2 flex flex-col items-center justify-center text-center">
-                            <span class="text-[9px] md:text-[11px] font-bold text-slate-500 mb-1 leading-tight">
-                                <i class="fa-solid fa-user-check text-emerald-500"></i> উপস্থিতি
-                            </span>
-                            <span class="text-xs md:text-lg font-bold text-emerald-700 leading-none">
-                                <span id="tp-profile-present-students">—</span> জন
-                            </span>
-                        </div>
-                        
                     </div>
                 </div>
-            </div>
-            
-
-            <!-- ★★★ ড্যাশবোর্ড এরিয়া (এখানে আইডি যোগ করা হলো) ★★★ -->
-            <div id="tp-dashboard-area" class="max-w-4xl mx-auto px-4 mt-6">
                 <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6 mt-2">
                     <!-- ১. ক্লাস রুটিন (নীল) -->
                     <button onclick="switchTpTab('routine')" class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col items-center justify-center gap-2 hover:shadow-md transition">
@@ -57448,6 +58183,12 @@ window.showTeacherPortal = function() {
     `;
 
     document.body.insertAdjacentHTML('beforeend', portalHTML);
+    // শিক্ষক পোর্টালের লাইভ ইভেন্ট স্ট্যাটাস আপডেট
+    setTimeout(() => {
+        if (typeof updateHomeStatusBar === 'function') {
+            updateHomeStatusBar();
+        }
+    }, 800);
     window.startNoticeLiveListener('teacher');
     window.refreshFCMButtonState();
         
@@ -69781,10 +70522,12 @@ window.renderAccountingMainMenu = function() {
         </div>
         <!-- হিসাব বিভাগের স্ট্যাটাসবার -->
         <div id="acct-main-statusbar" class="mb-5 w-full max-w-full mx-auto block">
-            <div class="text-center py-4 text-slate-400 text-xs">
-                <i class="fa-solid fa-circle-notch fa-spin mr-1"></i>
-                হিসাবের সারসংক্ষেপ লোড হচ্ছে...
-            </div>
+            ${window._acctStatusBarCache?.html || `
+                <div class="text-center py-4 text-slate-400 text-xs">
+                    <i class="fa-solid fa-circle-notch fa-spin mr-1"></i>
+                    হিসাবের সারসংক্ষেপ লোড হচ্ছে...
+                </div>
+            `}
         </div>
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-5xl mx-auto">
@@ -69948,35 +70691,43 @@ window.loadAccountingMainStatusBar = async function() {
                 }
             });
         }
-        // ★★★ চলতি মাসের মাহফিল আয় ও ব্যয় যোগ ★★★
-        const [mahfilIncomeSnap, mahfilExpenseSnap] = await Promise.all([
-            getDocs(query(
-                collection(window.fbDB, ACCT_FS.MAHFIL_INCOME),
-                where('yearId', '==', year.id)
-            )),
-            getDocs(query(
-                collection(window.fbDB, ACCT_FS.MAHFIL_EXPENSE),
-                where('yearId', '==', year.id)
-            ))
-        ]);
+        // ★ মাহফিলের আয়-ব্যয়: বার্ষিক ও মাসিক হিসাবে যোগ
+        if (year) {
+            const [mahfilIncomeSnap, mahfilExpenseSnap] = await Promise.all([
+                getDocs(query(
+                    collection(window.fbDB, ACCT_FS.MAHFIL_INCOME),
+                    where('yearId', '==', year.id)
+                )),
+                getDocs(query(
+                    collection(window.fbDB, ACCT_FS.MAHFIL_EXPENSE),
+                    where('yearId', '==', year.id)
+                ))
+            ]);
 
-        // মাহফিলের চলতি মাসের আয়
-        mahfilIncomeSnap.forEach(d => {
-            const r = d.data();
+            // মাহফিলের আয়
+            mahfilIncomeSnap.forEach(d => {
+                const r = d.data();
+                const amount = Number(r.amount) || 0;
 
-            if (String(r.date || '').startsWith(currentMonth)) {
-                monthIncome += Number(r.amount) || 0;
-            }
-        });
+                yearIncome += amount;
 
-        // মাহফিলের চলতি মাসের ব্যয়
-        mahfilExpenseSnap.forEach(d => {
-            const r = d.data();
+                if (String(r.date || '').startsWith(currentMonth)) {
+                    monthIncome += amount;
+                }
+            });
 
-            if (String(r.date || '').startsWith(currentMonth)) {
-                monthExpense += Number(r.amount) || 0;
-            }
-        });
+            // মাহফিলের ব্যয়
+            mahfilExpenseSnap.forEach(d => {
+                const r = d.data();
+                const amount = Number(r.amount) || 0;
+
+                yearExpense += amount;
+
+                if (String(r.date || '').startsWith(currentMonth)) {
+                    monthExpense += amount;
+                }
+            });
+        }
             
         const yearNet = yearIncome - yearExpense;
         const monthNet = monthIncome - monthExpense;
@@ -70065,69 +70816,80 @@ window.loadAccountingMainStatusBar = async function() {
 
         const totalDue = totalPayable - totalCollected;
 
-        // ৩. ছোট ও রেসপনসিভ তিন কলামের স্ট্যাটাসবার
+        // ═══════════════════════════════════════════════════
+        // ৩. নতুন ডিজাইন — আধুনিক কার্ড স্টাইল স্ট্যাটাসবার
+        // ═══════════════════════════════════════════════════
         const metric = (label, value, color) => `
-            <div class="flex items-center justify-between gap-1 leading-tight">
-                <span class="text-[8px] md:text-[11px] font-bold text-slate-600 whitespace-nowrap">
+            <div class="flex items-center justify-between gap-1 leading-tight py-[1px]">
+                <span class="text-[8px] md:text-[10px] font-semibold text-slate-500 whitespace-nowrap">
                     ${label}
                 </span>
-                <span class="text-[8px] md:text-[11px] font-bold ${color} text-right break-all">
+                <span class="text-[9px] md:text-[11px] font-extrabold ${color} text-right break-all tabular-nums">
                     ${money(value)}
                 </span>
             </div>
         `;
 
+        const card = (title, accent, icon, body) => `
+            <div class="relative overflow-hidden rounded-xl bg-white/90 backdrop-blur border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow duration-200 px-2 py-1.5">
+                <div class="absolute inset-x-0 top-0 h-[3px] ${accent.bar}"></div>
+                <div class="flex items-center justify-center gap-1 mb-1">
+                    <i class="fa-solid ${icon} ${accent.icon} text-[9px] md:text-[11px]"></i>
+                    <span class="text-[9px] md:text-[11px] font-extrabold tracking-wide ${accent.title}">
+                        ${title}
+                    </span>
+                </div>
+                <div class="border-t border-dashed ${accent.divider} pt-1 space-y-0.5">
+                    ${body}
+                </div>
+            </div>
+        `;
+
         area.innerHTML = `
-            <div class="grid grid-cols-3 gap-1 md:gap-2">
+            <div class="grid grid-cols-3 gap-1.5 md:gap-2.5">
 
-                <!-- শিক্ষাবর্ষ -->
-                <div class="bg-blue-50 border border-blue-100 rounded-lg px-1.5 py-1">
-                    <div class="text-center text-[9px] md:text-xs font-extrabold text-blue-800 mb-1">
-                        বাজেট
-                        <span class="block text-[9px] md:text-xs font-bold">
-                            ${money(budgetIncome)}
-                        </span>
-                    </div>
-                    <div class="border-t border-blue-200 pt-1 space-y-0.5">
-                        ${metric('আয়', yearIncome, 'text-emerald-700')}
-                        ${metric('ব্যয়', yearExpense, 'text-rose-700')}
-                        ${metric(
-                            yearNet >= 0 ? 'উদ্বৃত্ত' : 'সংকট',
-                            Math.abs(yearNet),
-                            yearNet >= 0 ? 'text-emerald-700' : 'text-red-700'
-                        )}
-                    </div>
-                </div>
+                ${card('বার্ষিক হিসাব', {
+                    bar: 'bg-gradient-to-r from-blue-500 via-sky-400 to-cyan-400',
+                    icon: 'text-blue-500',
+                    title: 'text-blue-800',
+                    divider: 'border-blue-200'
+                }, 'fa-calendar-days', `
+                    ${metric('আয়', yearIncome, 'text-emerald-600')}
+                    ${metric('ব্যয়', yearExpense, 'text-rose-600')}
+                    ${metric(
+                        yearNet >= 0 ? 'উদ্বৃত্ত' : 'সংকট',
+                        Math.abs(yearNet),
+                        yearNet >= 0 ? 'text-emerald-600' : 'text-red-600'
+                    )}
+                `)}
 
-                <!-- চলতি মাস -->
-                <div class="bg-emerald-50 border border-emerald-100 rounded-lg px-1.5 py-1">
-                    <div class="text-center text-[9px] md:text-xs font-extrabold text-emerald-800 mb-1">
-                        চলতি মাস
-                    </div>
-                    <div class="border-t border-emerald-200 pt-1 space-y-0.5">
-                        ${metric('আয়', monthIncome, 'text-emerald-700')}
-                        ${metric('ব্যয়', monthExpense, 'text-rose-700')}
-                        ${metric(
-                            monthNet >= 0 ? 'উদ্বৃত্ত' : 'সংকট',
-                            Math.abs(monthNet),
-                            monthNet >= 0 ? 'text-emerald-700' : 'text-red-700'
-                        )}
-                    </div>
-                </div>
+                ${card('চলতি মাস', {
+                    bar: 'bg-gradient-to-r from-emerald-500 via-teal-400 to-green-400',
+                    icon: 'text-emerald-500',
+                    title: 'text-emerald-800',
+                    divider: 'border-emerald-200'
+                }, 'fa-calendar-day', `
+                    ${metric('আয়', monthIncome, 'text-emerald-600')}
+                    ${metric('ব্যয়', monthExpense, 'text-rose-600')}
+                    ${metric(
+                        monthNet >= 0 ? 'উদ্বৃত্ত' : 'সংকট',
+                        Math.abs(monthNet),
+                        monthNet >= 0 ? 'text-emerald-600' : 'text-red-600'
+                    )}
+                `)}
 
-                <!-- ছাত্র প্রদেয় -->
-                <div class="bg-amber-50 border border-amber-100 rounded-lg px-1.5 py-1">
-                    <div class="text-center text-[9px] md:text-xs font-extrabold text-amber-800 mb-1">
-                        ছাত্র প্রদেয়
-                    </div>
-                    <div class="border-t border-amber-200 pt-1 space-y-0.5">
-                        ${metric('মোট প্রদেয়', totalPayable, 'text-slate-800')}
-                        ${metric('উসুল', totalCollected, 'text-emerald-700')}
-                        ${metric('বকেয়া', totalDue,
-                            totalDue > 0 ? 'text-red-700' : 'text-emerald-700'
-                        )}
-                    </div>
-                </div>
+                ${card('ছাত্র প্রদেয়', {
+                    bar: 'bg-gradient-to-r from-amber-500 via-orange-400 to-yellow-400',
+                    icon: 'text-amber-500',
+                    title: 'text-amber-800',
+                    divider: 'border-amber-200'
+                }, 'fa-user-graduate', `
+                    ${metric('মোট প্রদেয়', totalPayable, 'text-slate-700')}
+                    ${metric('উসুল', totalCollected, 'text-emerald-600')}
+                    ${metric('বকেয়া', totalDue,
+                        totalDue > 0 ? 'text-red-600' : 'text-emerald-600'
+                    )}
+                `)}
 
             </div>
         `;
@@ -70281,7 +71043,109 @@ window.openAcctYearForm = async function() {
     const startDate = prompt('শুরুর তারিখ (YYYY-MM-DD):', new Date().toISOString().split('T')[0]);
     if (!startDate) return;
     const endDate = prompt('শেষ তারিখ (YYYY-MM-DD):', '');
-    const openingBalance = parseFloat(prompt('প্রারম্ভিক ব্যালেন্স (৳):', '0')) || 0;
+    // আগের অর্থ বছরের সমাপনী ব্যালেন্স বের করা
+    let suggestedOpeningBalance = 0;
+    let previousYearName = '';
+
+    try {
+        const { collection, getDocs, query, where } = window.fbFuncs;
+
+        const yearsSnap = await getDocs(
+            collection(window.fbDB, ACCT_FS.YEARS)
+        );
+
+        const previousYears = [];
+
+        yearsSnap.forEach(d => {
+            const y = { id: d.id, ...d.data() };
+
+            if (
+                y.endDate &&
+                String(y.endDate) < String(startDate)
+            ) {
+                previousYears.push(y);
+            }
+        });
+
+        // শুরুর তারিখের ঠিক আগের সর্বশেষ অর্থবছর
+        previousYears.sort((a, b) =>
+            String(b.endDate).localeCompare(String(a.endDate))
+        );
+
+        const previousYear = previousYears[0];
+
+        if (previousYear) {
+            const [
+                incomeSnap,
+                expenseSnap,
+                mahfilIncomeSnap,
+                mahfilExpenseSnap
+            ] = await Promise.all([
+                getDocs(query(
+                    collection(window.fbDB, ACCT_FS.INCOME),
+                    where('yearId', '==', previousYear.id)
+                )),
+                getDocs(query(
+                    collection(window.fbDB, ACCT_FS.EXPENSE),
+                    where('yearId', '==', previousYear.id)
+                )),
+                getDocs(query(
+                    collection(window.fbDB, ACCT_FS.MAHFIL_INCOME),
+                    where('yearId', '==', previousYear.id)
+                )),
+                getDocs(query(
+                    collection(window.fbDB, ACCT_FS.MAHFIL_EXPENSE),
+                    where('yearId', '==', previousYear.id)
+                ))
+            ]);
+
+            let totalIncome = 0;
+            let totalExpense = 0;
+
+            // সাধারণ আয়
+            incomeSnap.forEach(d => {
+                totalIncome += Number(d.data().amount) || 0;
+            });
+
+            // সাধারণ ব্যয়
+            expenseSnap.forEach(d => {
+                totalExpense += Number(d.data().amount) || 0;
+            });
+
+            // মাহফিলের আয়
+            mahfilIncomeSnap.forEach(d => {
+                totalIncome += Number(d.data().amount) || 0;
+            });
+
+            // মাহফিলের ব্যয়
+            mahfilExpenseSnap.forEach(d => {
+                totalExpense += Number(d.data().amount) || 0;
+            });
+
+            // আগের বছরের প্রারম্ভিক ব্যালেন্স + মোট আয় - মোট ব্যয়
+            suggestedOpeningBalance =
+                (Number(previousYear.openingBalance) || 0)
+                + totalIncome
+                - totalExpense;
+
+            previousYearName = previousYear.name || '';
+        }
+
+    } catch (err) {
+        console.error('আগের অর্থ বছরের ব্যালেন্স লোড:', err);
+        showToast('আগের অর্থ বছরের ব্যালেন্স লোড করা যায়নি', 'error');
+        return;
+    }
+
+    // আগের বছরের উদ্বৃত্ত বা ঘাটতি ডিফল্ট হিসেবে দেখাবে
+    const openingInput = prompt(
+        `প্রারম্ভিক ব্যালেন্স (৳):\nআগের অর্থবছর: ${previousYearName || 'পাওয়া যায়নি'}\n(উদ্বৃত্ত হলে ধনাত্মক, ঘাটতি হলে ঋণাত্মক)`,
+        String(suggestedOpeningBalance)
+    );
+
+    if (openingInput === null) return;
+
+    const openingBalance = parseFloat(openingInput) || 0;
 
     try {
         const { addDoc, collection, serverTimestamp } = window.fbFuncs;
@@ -74374,10 +75238,47 @@ window.openAcctDashboardNew = async function() {
             if (String(r.date || '').startsWith(monthKey)) monthExpense += amt;
             if (year && r.yearId === year.id) yearExpense += amt;
         });
+                // ★ মাহফিলের আয়-ব্যয়ও ড্যাশবোর্ডের হিসাবে যোগ
+        if (year) {
+            const { query, where } = window.fbFuncs;
+
+            const [mfIncomeSnap, mfExpenseSnap] = await Promise.all([
+                getDocs(query(
+                    collection(window.fbDB, ACCT_FS.MAHFIL_INCOME),
+                    where('yearId', '==', year.id)
+                )),
+                getDocs(query(
+                    collection(window.fbDB, ACCT_FS.MAHFIL_EXPENSE),
+                    where('yearId', '==', year.id)
+                ))
+            ]);
+
+            mfIncomeSnap.forEach(d => {
+                const r = d.data();
+                const amt = Number(r.amount) || 0;
+
+                if (r.date === today) todayIncome += amt;
+                if (String(r.date || '').startsWith(monthKey)) monthIncome += amt;
+                yearIncome += amt;
+            });
+
+            mfExpenseSnap.forEach(d => {
+                const r = d.data();
+                const amt = Number(r.amount) || 0;
+
+                if (r.date === today) todayExpense += amt;
+                if (String(r.date || '').startsWith(monthKey)) monthExpense += amt;
+                yearExpense += amt;
+            });
+        }
     } catch (e) { console.warn('dashboard:', e); }
 
+    // বার্ষিক প্রকৃত উদ্বৃত্ত / ঘাটতি
     const yearOpening = Number(year?.openingBalance) || 0;
-    const yearBalance = yearOpening + yearIncome - yearExpense;
+    const yearNet = yearIncome - yearExpense;
+
+    // প্রারম্ভিক স্থিতি + বার্ষিক উদ্বৃত্ত
+    const yearBalance = yearOpening + yearNet;
 
     container.innerHTML = `
         <div class="bg-white rounded-xl shadow-md border border-slate-200 p-4 md:p-6">
@@ -74404,8 +75305,12 @@ window.openAcctDashboardNew = async function() {
 
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
                 <div class="bg-teal-50 border border-teal-300 rounded-lg p-3">
-                    <p class="text-[10px] font-bold text-teal-800">বার্ষিক আয়</p>
-                    <p class="text-xl font-bold text-teal-900">৳ ${yearIncome.toLocaleString('bn-BD')}</p>
+                    <p class="text-[10px] font-bold text-teal-800">
+                        ${yearNet >= 0 ? 'বার্ষিক উদ্বৃত্ত' : 'বার্ষিক ঘাটতি'}
+                    </p>
+                    <p class="text-xl font-bold ${yearNet >= 0 ? 'text-teal-900' : 'text-red-700'}">
+                        ৳ ${Math.abs(yearNet).toLocaleString('bn-BD')}
+                    </p>
                 </div>
                 <div class="bg-pink-50 border border-pink-300 rounded-lg p-3">
                     <p class="text-[10px] font-bold text-pink-800">বার্ষিক ব্যয়</p>
@@ -74985,14 +75890,19 @@ async function calcAcctYearBalance(yearId) {
         if (!yearSnap.exists()) return { opening: 0, income: 0, expense: 0, closing: 0 };
         const openingBalance = Number(yearSnap.data().openingBalance) || 0;
 
-        const [iSnap, eSnap] = await Promise.all([
+        const [iSnap, eSnap, miSnap, meSnap] = await Promise.all([
             getDocs(query(collection(window.fbDB, ACCT_FS.INCOME), where('yearId', '==', yearId))),
-            getDocs(query(collection(window.fbDB, ACCT_FS.EXPENSE), where('yearId', '==', yearId)))
+            getDocs(query(collection(window.fbDB, ACCT_FS.EXPENSE), where('yearId', '==', yearId))),
+            getDocs(query(collection(window.fbDB, ACCT_FS.MAHFIL_INCOME), where('yearId', '==', yearId))),
+            getDocs(query(collection(window.fbDB, ACCT_FS.MAHFIL_EXPENSE), where('yearId', '==', yearId)))
         ]);
 
         let income = 0, expense = 0;
+
         iSnap.forEach(d => income += Number(d.data().amount) || 0);
         eSnap.forEach(d => expense += Number(d.data().amount) || 0);
+        miSnap.forEach(d => income += Number(d.data().amount) || 0);
+        meSnap.forEach(d => expense += Number(d.data().amount) || 0);
 
         return {
             opening: openingBalance,
@@ -78311,6 +79221,9 @@ async function updateHomeStatusBar() {
                     if (runningEvents.length > 0) {
                         const activeEv = runningEvents[0]; // সবচেয়ে কাছেরটি
                         if (elNotice) elNotice.textContent = activeEv.title;
+                        const elTeacherNotice = document.getElementById('tp-live-event-notice');
+                        if (elTeacherNotice) elTeacherNotice.textContent = activeEv.title;
+                        const elTeacherCountdown = document.getElementById('tp-live-event-countdown');
                         
                         const updateCountdown = () => {
                             if (!elCountdown) return;
@@ -78323,6 +79236,9 @@ async function updateHomeStatusBar() {
                             
                             if (diff <= 0) {
                                 elCountdown.innerHTML = `<span class="text-red-600 font-bold">শেষ</span>`;
+                                if (elTeacherCountdown) {
+                                    elTeacherCountdown.innerHTML = '<span class="text-red-600 font-bold">শেষ</span>';
+                                }
                                 if (window._liveNoticeTimer) clearInterval(window._liveNoticeTimer);
                                 return;
                             }
@@ -78339,7 +79255,10 @@ async function updateHomeStatusBar() {
                             timeStr += `${toBanglaNumber(mins)}মি. `;
                             timeStr += `${toBanglaNumber(secs)}সে.`;
                             
-                            elCountdown.innerHTML = `(বাকি: ${timeStr})`; // ব্র্যাকেটে দেখালে আরও সুন্দর লাগবে
+                            elCountdown.innerHTML = `(বাকি: ${timeStr})`; 
+                            if (elTeacherCountdown) {
+                                elTeacherCountdown.innerHTML = `(বাকি: ${timeStr})`;
+                            }
                         };
 
                         // টাইমার চালু করি
@@ -78348,6 +79267,10 @@ async function updateHomeStatusBar() {
 
                     } else {
                         if (elNotice) elNotice.textContent = 'বর্তমানে কোনো চলমান ইভেন্ট নেই';
+                        const elTeacherNotice = document.getElementById('tp-live-event-notice');
+                        if (elTeacherNotice) {
+                            elTeacherNotice.textContent = 'বর্তমানে কোনো চলমান বা আসন্ন ইভেন্ট নেই';
+                        }
                         if (elCountdown) elCountdown.innerHTML = '';
                     }
                 }
