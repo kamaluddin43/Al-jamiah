@@ -74642,7 +74642,7 @@ async function renderAcctIncome(container) {
         `;
     }).join('') || `<tr><td colspan="8" class="p-6 text-center text-slate-400">কোন আয় নেই</td></tr>`;
 
-    const catOptions = ['ছাত্রদের মাসিক বেতন','ভর্তি ফি','সেশন ফি','পরীক্ষার ফি','আবাসিক ফি','খাবার ফি','কিতাব বিক্রয়','সাধারণ দান','মাসিক দান','বিশেষ অনুদান','যাকাত','ফিতরা','কুরবানি','ওয়াকফ','সম্পত্তি ভাড়া','সরকারি অনুদান','অন্যান্য আয়'];
+    const catOptions = ['ছাত্রদের মাসিক বেতন','ভর্তি ফি','সেশন ফি','পরীক্ষার ফি','আবাসিক ফি','মাসিক খোরাকী','বিদ্যুৎ বিল','কিতাব বিক্রয়','সাধারণ দান','মাসিক দান','বিশেষ অনুদান','যাকাত','ফিতরা','কুরবানি','ওয়াকফ','সম্পত্তি ভাড়া','সরকারি অনুদান','অন্যান্য আয়'];
 
     container.innerHTML = `
         <div class="bg-white rounded-xl shadow-md border border-slate-200 p-4 md:p-6">
@@ -80472,13 +80472,22 @@ window.toggleStudentPayment = async function(studentId, type, itemKey, yearMonth
         
         // সেভ (ছাত্রপ্রদেয় পেমেন্ট)
         await addDoc(collection(window.fbDB, STUDENT_DUES_FS.PAYMENTS), paymentData);
-        
-        // আয়ের খাতায় অটো যোগ
+
+        // ★ যে খাতে টাকা জমা হয়েছে, সেই খাতের নাম বের করা
+        const dueItemConfig = (window._studentDuesConfig?.[type]?.items || [])
+            .find(item => String(item.key) === String(itemKey));
+
+        const incomeCategory = dueItemConfig?.label ||
+            (type === 'monthly' ? 'মাসিক ছাত্রপ্রদেয়' :
+            type === 'onetime' ? 'এককালীন ছাত্রপ্রদেয়' :
+            'খণ্ডকালীন ছাত্রপ্রদেয়');
+
+        // আয়ের খাতায় সঠিক খাতের নামে অটো যোগ
         await addDoc(collection(window.fbDB, ACCT_FS.INCOME), {
-            yearId: year.id, 
+            yearId: year.id,
             yearName: year.name,
             date: paymentData.paidAt,
-            category: 'ছাত্রদের মাসিক বেতন',
+            category: incomeCategory,
             donorName: student.name,
             mobile: student.mobile1 || '',
             amount: payAmount,
