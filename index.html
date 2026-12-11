@@ -1753,6 +1753,11 @@ header button {
 #teacher-sub-btn-hifz i     { background: linear-gradient(135deg, #6366f1, #4f46e5) !important; }
 #teacher-sub-btn-noorani i  { background: linear-gradient(135deg, #f59e0b, #d97706) !important; }
 #teacher-sub-btn-non_res i  { background: linear-gradient(135deg, #14b8a6, #0d9488) !important; }
+/* ── অন্যান্য বিভাগ ── */
+#teacher-sub-btn-other i {
+    background: linear-gradient(135deg, #a855f7, #7e22ce) !important;
+    box-shadow: 0 5px 12px rgba(126, 34, 206, .22) !important;
+}
 #teacher-sub-btn-former i   { background: linear-gradient(135deg, #64748b, #475569) !important; }
 #teacher-sub-btn-noticed i  { background: linear-gradient(135deg, #f97316, #ea580c) !important; }
 #teacher-sub-btn-plan i     { background: linear-gradient(135deg, #f43f5e, #e11d48) !important; }
@@ -4395,6 +4400,17 @@ header button {
         </div>
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-3xl mx-auto">
+            <!-- ১ নম্বর বাটন: শিক্ষক নিয়োগ -->
+            <button onclick="switchTeacherSub('recruitment')"
+                    id="teacher-sub-btn-recruitment"
+                    class="bg-white border border-slate-200 rounded-xl p-4 shadow-md hover:shadow-lg transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-2 min-h-[100px]">
+
+                <i class="fa-solid fa-user-plus text-white bg-emerald-600 rounded-xl w-12 h-12 flex items-center justify-center text-2xl md:text-3xl"></i>
+
+                <span class="text-xs md:text-sm font-bold text-slate-800 text-center leading-tight">
+                    শিক্ষক নিয়োগ
+                </span>
+            </button>
             <button onclick="switchTeacherSub('shariah')" id="teacher-sub-btn-shariah"
                     class="teacher-sub-btn group  rounded-xl p-4 shadow-md hover:shadow-lg transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-2 min-h-[100px]">
                 <i class="fa-solid fa-mosque text-2xl md:text-3xl opacity-95"></i>
@@ -4414,6 +4430,11 @@ header button {
                     class="teacher-sub-btn group  rounded-xl p-4 shadow-md hover:shadow-lg transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-2 min-h-[100px]">
                 <i class="fa-solid fa-school text-2xl md:text-3xl opacity-95"></i>
                 <span class="text-xs md:text-sm font-bold text-center leading-tight">অনাবাসিক</span>
+            </button>
+            <button onclick="switchTeacherSub('other')" id="teacher-sub-btn-other"
+                    class="teacher-sub-btn group rounded-xl p-4 shadow-md hover:shadow-lg transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-2 min-h-[100px]">
+                <i class="fa-solid fa-layer-group text-2xl md:text-3xl opacity-95"></i>
+                <span class="text-xs md:text-sm font-bold text-center leading-tight">অন্যান্য</span>
             </button>
             <!-- ★ নতুন ৩টি বাটন (শুধু এডমিন দেখবে) ★★ -->
             <button onclick="switchTeacherSub('former')" id="teacher-sub-btn-former"
@@ -30629,6 +30650,416 @@ window.backToTeacherMenu = function() {
     _currentTeacherSub = '';
     switchTab('teachers');
 };
+// ===== হেল্পার: HTML escape (XSS সুরক্ষা) =====
+function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+// ===== হেল্পার: দুই তারিখের সঠিক পার্থক্য (বছর/মাস/দিন) =====
+function dateDiffYMD(start, end) {
+    if (!(start instanceof Date) || !(end instanceof Date)) return { y: 0, m: 0, d: 0 };
+    if (end < start) return { y: 0, m: 0, d: 0 };
+
+    let y = end.getFullYear() - start.getFullYear();
+    let m = end.getMonth() - start.getMonth();
+    let d = end.getDate() - start.getDate();
+
+    if (d < 0) {
+        m--;
+        const prevMonth = new Date(end.getFullYear(), end.getMonth(), 0).getDate();
+        d += prevMonth;
+    }
+    if (m < 0) {
+        y--;
+        m += 12;
+    }
+    return { y, m, d };
+}
+
+// ===== হেল্পার: দুইটি YMD যোগ =====
+function addYMD(a, b) {
+    let d = a.d + b.d;
+    let m = a.m + b.m;
+    let y = a.y + b.y;
+    if (d >= 30) { m += Math.floor(d / 30); d = d % 30; }
+    if (m >= 12) { y += Math.floor(m / 12); m = m % 12; }
+    return { y, m, d };
+}
+// =====================================================
+// শিক্ষক নিয়োগ: Firestore সংরক্ষণ ব্যবস্থা
+// Collection: teacherRecruitments
+// =====================================================
+
+window._recruitmentCache = window._recruitmentCache || [];
+window._recruitmentLoaded = false;
+
+// Firestore থেকে সব নিয়োগ ফরম লোড
+window.loadRecruitmentFromFirestore = async function () {
+    try {
+        const { collection, getDocs } = window.fbFuncs;
+
+        if (!window.fbDB || !collection || !getDocs) {
+            throw new Error('Firebase সংযোগ পাওয়া যায়নি');
+        }
+
+        const snap = await getDocs(
+            collection(window.fbDB, 'teacherRecruitments')
+        );
+
+        window._recruitmentCache = snap.docs.map(d => ({
+            id: d.id,
+            ...d.data()
+        }));
+
+        window._recruitmentCache.sort((a, b) => {
+            const timeA = a.createdAt?.seconds
+                ? a.createdAt.seconds * 1000
+                : new Date(a.savedAt || 0).getTime();
+
+            const timeB = b.createdAt?.seconds
+                ? b.createdAt.seconds * 1000
+                : new Date(b.savedAt || 0).getTime();
+
+            return timeB - timeA;
+        });
+
+        window._recruitmentLoaded = true;
+        return window._recruitmentCache;
+
+    } catch (error) {
+        console.error('নিয়োগ ফরম লোড ব্যর্থ:', error);
+        window._recruitmentLoaded = false;
+        throw error;
+    }
+};
+
+
+// ছবি Firestore-এ রাখার আগে ছোট করা
+window.compressRecruitmentPhoto = async function (photo) {
+    if (!photo || !photo.startsWith('data:image/')) {
+        return photo || '';
+    }
+
+    try {
+        const img = new Image();
+
+        await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = reject;
+            img.src = photo;
+        });
+
+        const maxSide = 850;
+        const ratio = Math.min(
+            1,
+            maxSide / Math.max(img.width, img.height)
+        );
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * ratio);
+        canvas.height = Math.round(img.height * ratio);
+
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        let compressed = canvas.toDataURL('image/jpeg', 0.70);
+
+        // প্রায় ৭০০ KB-এর বেশি হলে আরও ছোট করা
+        if (compressed.length > 700000) {
+            compressed = canvas.toDataURL('image/jpeg', 0.50);
+        }
+
+        if (compressed.length > 850000) {
+            throw new Error('ছবিটি আরও ছোট করে আপলোড করুন');
+        }
+
+        return compressed;
+
+    } catch (error) {
+        console.error('ছবি কমপ্রেস ব্যর্থ:', error);
+        throw new Error('ছবি প্রস্তুত করা যায়নি। অন্য ছবি ব্যবহার করুন।');
+    }
+};
+
+
+// ═══════════════════════════════════════════════════
+// নিয়োগ ফরম থেকে মূল শিক্ষক তালিকায় তথ্য সিঙ্ক
+// ═══════════════════════════════════════════════════
+window.syncRecruitmentTeachersToConfig = async function (records) {
+    if (!Array.isArray(configData.teachers)) {
+        configData.teachers = [];
+    }
+
+    const deptMap = {
+        'শরীয়াহ বিভাগ': 'শরীয়াহ',
+        'হিফযুল কুরআন বিভাগ': 'হিফযুল কুরআন',
+        'নূরানী-নাযেরা বিভাগ': 'নূরানী-নাযেরা',
+        'অন্যান্য': 'অন্যান্য'
+    };
+
+    const list = [...configData.teachers];
+    const directoryWrites = [];
+
+    const orderedRecords = (records || []).slice().reverse();
+
+    orderedRecords.forEach(r => {
+        const name = String(r.teacherName || '').trim();
+        if (!name || !r.id) return;
+
+        const card = String(r.cardNumber || '').trim();
+        const dept = deptMap[r.department] || r.department || 'অন্যান্য';
+
+        // ব্যক্তিগত তথ্য বাদ দিয়ে শুধু পরিচিতি-কার্ডের তথ্য
+        directoryWrites.push({
+            id: r.id,
+            data: {
+                teacherName: name,
+                cardNumber: card || '-',
+                department: dept,
+                position: String(r.position || '-').trim(),
+                appointmentDate: r.appointmentDate || '-',
+                phone: String(r.phone || '-').trim(),
+                totalExperience: String(r.totalExperience || '-').trim(),
+                photo: r.photo || '',
+                updatedAt: new Date().toISOString()
+            }
+        });
+
+        let index = list.findIndex(t => t.recruitmentId === r.id);
+
+        if (index === -1 && card) {
+            index = list.findIndex(t =>
+                String(t.card || '').trim() === card
+            );
+        }
+
+        if (index === -1) {
+            index = list.findIndex(t =>
+                String(t.name || '').trim().toLowerCase() === name.toLowerCase()
+            );
+        }
+
+        const old = index >= 0 ? list[index] : {};
+
+        const teacherData = {
+            ...old,
+            name,
+            card: card || old.card || '-',
+            post: String(r.position || old.post || '-').trim(),
+            joinDate: r.appointmentDate || old.joinDate || '-',
+            mobile: String(r.phone || old.mobile || '-').trim(),
+            dept,
+            recruitmentId: r.id
+        };
+
+        if (index >= 0) {
+            list[index] = teacherData;
+        } else {
+            list.push(teacherData);
+        }
+    });
+
+    // সীমিত পরিচিতি-তথ্য আলাদা teacherDirectory কালেকশনে সেভ
+    const { doc, setDoc, serverTimestamp } = window.fbFuncs;
+
+    for (const item of directoryWrites) {
+        await setDoc(
+            doc(window.fbDB, 'teacherDirectory', item.id),
+            {
+                ...item.data,
+                updatedAt: serverTimestamp()
+            }
+        );
+
+        // পরিচিতি আগে থেকেই লোড করা থাকলে ক্যাশও আপডেট
+        if (window._teacherDirectoryLoaded) {
+            const cacheIndex = window._teacherDirectoryCache.findIndex(
+                d => d.id === item.id
+            );
+
+            const updatedItem = {
+                id: item.id,
+                ...item.data
+            };
+
+            if (cacheIndex >= 0) {
+                window._teacherDirectoryCache[cacheIndex] = updatedItem;
+            } else {
+                window._teacherDirectoryCache.push(updatedItem);
+            }
+        }
+    }
+
+    // মূল config-এ শুধু আগের মতো হালকা শিক্ষক তালিকা
+    configData.teachers = list;
+
+    await setDoc(
+        doc(window.fbDB, CONFIG_DOC_PATH, CONFIG_DOC_ID),
+        {
+            ...configData,
+            updatedAt: serverTimestamp(),
+            updatedBy: window.currentUser?.uid || 'unknown'
+        }
+    );
+
+    localStorage.setItem(
+        'madrasa_config_cache_v3',
+        JSON.stringify(configData)
+    );
+
+    if (typeof applyConfig === 'function') {
+        applyConfig(configData);
+    }
+
+    return true;
+};
+
+// শিক্ষক পরিচিতি কার্ডের তথ্য লোড
+window._teacherDirectoryCache = [];
+window._teacherDirectoryLoaded = false;
+
+window.loadTeacherDirectoryFromFirestore = async function (force = false) {
+    if (window._teacherDirectoryLoaded && !force) {
+        return window._teacherDirectoryCache;
+    }
+
+    const { collection, getDocs } = window.fbFuncs;
+
+    if (!window.fbDB || !collection || !getDocs) {
+        throw new Error('Firebase সংযোগ পাওয়া যায়নি');
+    }
+
+    const snap = await getDocs(
+        collection(window.fbDB, 'teacherDirectory')
+    );
+
+    window._teacherDirectoryCache = snap.docs.map(d => ({
+        id: d.id,
+        ...d.data()
+    }));
+
+    window._teacherDirectoryLoaded = true;
+    return window._teacherDirectoryCache;
+};
+
+// আগে সেভ করা নিয়োগ ফরমগুলো একবার মূল শিক্ষক তালিকায় যুক্ত করার ব্যবস্থা
+window.ensureRecruitmentDirectoryBackfill = async function () {
+    if (window._teacherDirectoryBackfillDone) return;
+
+    const records = window._recruitmentLoaded
+        ? window._recruitmentCache
+        : await window.loadRecruitmentFromFirestore();
+
+    await window.syncRecruitmentTeachersToConfig(records);
+
+    window._teacherDirectoryBackfillDone = true;
+};
+
+
+// নতুন ফরম সংরক্ষণ অথবা পুরোনো ফরম আপডেট
+window.saveRecruitmentToFirestore = async function (data, recordId = null) {
+    const {
+        collection,
+        addDoc,
+        doc,
+        updateDoc,
+        serverTimestamp
+    } = window.fbFuncs;
+
+    if (!window.fbDB || !window.currentUser?.uid) {
+        throw new Error('লগইন অথবা Firebase সংযোগ পাওয়া যায়নি');
+    }
+
+    const payload = {
+        ...data,
+        updatedAt: serverTimestamp(),
+        updatedBy: window.currentUser.uid
+    };
+
+    if (recordId) {
+        await updateDoc(
+            doc(window.fbDB, 'teacherRecruitments', recordId),
+            payload
+        );
+
+        const index = window._recruitmentCache.findIndex(
+            r => r.id === recordId
+        );
+
+        if (index !== -1) {
+            window._recruitmentCache[index] = {
+                ...window._recruitmentCache[index],
+                ...data,
+                id: recordId
+            };
+        }
+
+        await window.syncRecruitmentTeachersToConfig([
+            { ...data, id: recordId }
+        ]);
+
+        return recordId;
+    }
+
+    payload.createdAt = serverTimestamp();
+    payload.createdBy = window.currentUser.uid;
+    payload.createdByName =
+        window.currentUserData?.name ||
+        window.currentUser?.displayName ||
+        '';
+
+    const ref = await addDoc(
+        collection(window.fbDB, 'teacherRecruitments'),
+        payload
+    );
+
+    window._recruitmentCache.unshift({
+        ...data,
+        id: ref.id,
+        createdBy: window.currentUser.uid,
+        createdByName: payload.createdByName
+    });
+
+    await window.syncRecruitmentTeachersToConfig([
+        { ...data, id: ref.id }
+    ]);
+
+    return ref.id;
+};
+
+
+// Firestore থেকে নিয়োগ ফরম ডিলিট
+window.deleteRecruitmentFromFirestore = async function (recordId) {
+    const { doc, deleteDoc } = window.fbFuncs;
+
+    // মূল নিয়োগ ফরম মুছুন
+    await deleteDoc(
+        doc(window.fbDB, 'teacherRecruitments', recordId)
+    );
+
+    // পরিচিতি কার্ডের তথ্য মুছুন
+    try {
+        await deleteDoc(
+            doc(window.fbDB, 'teacherDirectory', recordId)
+        );
+    } catch (error) {
+        console.warn('শিক্ষক পরিচিতি মুছতে সমস্যা:', error);
+    }
+
+    window._recruitmentCache =
+        (window._recruitmentCache || []).filter(r => r.id !== recordId);
+
+    window._teacherDirectoryCache =
+        (window._teacherDirectoryCache || []).filter(r => r.id !== recordId);
+
+    return true;
+};
 
 function renderTeacherDetailContent() {
     const container = document.getElementById('teacher-detail-content');
@@ -30643,6 +31074,1326 @@ function renderTeacherDetailContent() {
         window.renderTeacherLoginInfoPage(container);
         return;
     }
+
+    // শিক্ষক নিয়োগের মূল পেজ
+    if (_currentTeacherSub === 'recruitment') {
+        container.innerHTML = `
+            <div class="space-y-5 max-w-xl mx-auto">
+                
+                <!-- হেডার অংশ -->
+                <div class="text-center pb-2">
+                    <h3 class="text-lg font-bold text-slate-800">শিক্ষক নিয়োগ</h3>
+                </div>
+
+                <!-- মোবাইল ও ডেক্সটপের জন্য ২ কলামের গ্রিড -->
+                <div class="grid grid-cols-2 gap-3 sm:gap-5">
+
+                    <!-- নিয়োগ ফরম বাটন (সবুজ) -->
+                    <button onclick="window.editingRecruitmentId=null; switchTeacherSub('recruitment-form')"
+                        class="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-sm hover:shadow-md hover:border-emerald-400 transition-all duration-200 flex flex-col items-center justify-center gap-2 sm:gap-3 min-h-[110px] sm:min-h-[140px] group">
+                        <div class="w-10 h-10 sm:w-12 sm:h-12 bg-emerald-600 rounded-lg sm:rounded-xl flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <i class="fa-solid fa-user-plus text-white text-lg sm:text-xl"></i>
+                        </div>
+                        <span class="font-bold text-xs sm:text-sm text-slate-700 text-center">শিক্ষক নিয়োগ</span>
+                    </button>
+
+                    <!-- শিক্ষকওয়ারী ফরম ভিউ বাটন (নীল) -->
+                    <button onclick="switchTeacherSub('recruitment-list')"
+                        class="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-sm hover:shadow-md hover:border-sky-400 transition-all duration-200 flex flex-col items-center justify-center gap-2 sm:gap-3 min-h-[110px] sm:min-h-[140px] group">
+                        <div class="w-10 h-10 sm:w-12 sm:h-12 bg-sky-600 rounded-lg sm:rounded-xl flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <i class="fa-solid fa-users text-white text-lg sm:text-xl"></i>
+                        </div>
+                        <span class="font-bold text-xs sm:text-sm text-slate-700 text-center">ফরম ভিউ</span>
+                    </button>
+
+                </div>
+            </div>
+        `;
+        return;
+    }
+
+    /* ============ শিক্ষকওয়ারী নিয়োগ ফরম তালিকা ============ */
+    if (_currentTeacherSub === 'recruitment-list') {
+        const STORAGE_KEY = 'madrasa_recruitment_form_v1';
+
+        function getRecruitmentList() {
+            return window._recruitmentCache || [];
+        }
+
+        // Firestore থেকে ডেটা এখনো না এলে আগে লোড করুন
+        if (!window._recruitmentLoaded) {
+            container.innerHTML = `
+                <div class="text-center py-12 text-slate-500">
+                    <i class="fa-solid fa-spinner fa-spin text-3xl mb-3"></i>
+                    <p>নিয়োগ ফরম লোড হচ্ছে...</p>
+                </div>
+            `;
+
+            window.loadRecruitmentFromFirestore()
+                .then(() => {
+                    if (_currentTeacherSub === 'recruitment-list') {
+                        renderTeacherDetailContent();
+                    }
+                })
+                .catch(error => {
+                    console.error(error);
+
+                    container.innerHTML = `
+                        <div class="text-center py-10 text-rose-600">
+                            <p class="font-bold">নিয়োগ ফরম লোড করা যায়নি।</p>
+                            <p class="text-sm mt-2">ইন্টারনেট ও Firestore Rules পরীক্ষা করুন।</p>
+                            <button onclick="window._recruitmentLoaded=false; renderTeacherDetailContent()"
+                                class="mt-4 px-4 py-2 bg-sky-600 text-white rounded-lg">
+                                আবার চেষ্টা করুন
+                            </button>
+                        </div>
+                    `;
+                });
+
+            return;
+        }
+
+        const records = getRecruitmentList();
+
+        let cards = '';
+        if (!records.length) {
+            cards = `
+                <div class="bg-white rounded-xl border p-10 text-center text-slate-500">
+                    <i class="fa-solid fa-folder-open text-4xl mb-3"></i>
+                    <p class="font-bold">এখনো কোনো নিয়োগ ফরম সেভ করা হয়নি।</p>
+                </div>`;
+        } else {
+            cards = records.slice().reverse().map((r, index) => `
+                <div class="bg-white border rounded-xl p-4 shadow-sm flex flex-col sm:flex-row gap-3 sm:items-center">
+                    <div class="flex-1 min-w-0">
+                        <div class="font-bold text-slate-800">
+                            ${escapeHtml(r.teacherName || 'নাম দেওয়া হয়নি')}
+                        </div>
+                        <div class="text-sm text-slate-500 mt-1">
+                            ${escapeHtml(r.position || 'পদ উল্লেখ নেই')}
+                            ${r.department ? ' · ' + escapeHtml(r.department) : ''}
+                        </div>
+                        <div class="text-xs text-slate-400 mt-1">
+                            নিয়োগের তারিখ: ${escapeHtml(r.appointmentDate || 'উল্লেখ নেই')}
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 no-print">
+                        <button onclick="window.viewRecruitmentRecord('${r.id}')"
+                            class="px-3 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-bold">
+                            <i class="fa-solid fa-eye mr-1"></i> দেখুন
+                        </button>
+                        <button onclick="window.editRecruitmentRecord('${r.id}')"
+                            class="px-3 py-2 rounded-lg bg-amber-100 text-amber-800 text-sm font-bold">
+                            <i class="fa-solid fa-pen mr-1"></i> এডিট
+                        </button>
+                        <button onclick="window.printRecruitmentRecord('${r.id}')"
+                            class="px-3 py-2 rounded-lg bg-sky-100 text-sky-800 text-sm font-bold">
+                            <i class="fa-solid fa-print mr-1"></i> প্রিন্ট
+                        </button>
+                        <button onclick="window.deleteRecruitmentRecord('${r.id}')"
+                            class="px-3 py-2 rounded-lg bg-rose-100 text-rose-700 text-sm font-bold">
+                            <i class="fa-solid fa-trash mr-1"></i> ডিলিট
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        container.innerHTML = `
+            <div class="max-w-4xl mx-auto space-y-4">
+                <div class="flex items-center justify-between gap-2 flex-wrap no-print">
+                    <button onclick="switchTeacherSub('recruitment')"
+                        class="px-4 py-2 bg-slate-700 text-white rounded-lg">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> ফিরে যান
+                    </button>
+                    <button onclick="window.editingRecruitmentId=null; switchTeacherSub('recruitment-form')"
+                        class="px-4 py-2 bg-emerald-600 text-white rounded-lg font-bold">
+                        <i class="fa-solid fa-plus mr-1"></i> নতুন নিয়োগ ফরম
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between border-b pb-3">
+                    <h3 class="text-lg font-bold text-slate-800">শিক্ষকওয়ারী নিয়োগ ফরম</h3>
+                    <span class="text-sm bg-sky-100 text-sky-800 px-3 py-1 rounded-full">
+                        মোট ${records.length}টি
+                    </span>
+                </div>
+
+                <div class="space-y-3">${cards}</div>
+
+                <div id="recruitmentViewModal" class="hidden fixed inset-0 z-[9999] bg-black/60 p-3 overflow-y-auto">
+                    <div class="max-w-2xl mx-auto my-6 bg-white rounded-xl p-5">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-lg">নিয়োগ ফরমের বিবরণ</h3>
+                            <button onclick="document.getElementById('recruitmentViewModal').classList.add('hidden')"
+                                class="text-rose-600 text-2xl font-bold">×</button>
+                        </div>
+                        <div id="recruitmentViewContent" class="space-y-2 text-sm"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        window.viewRecruitmentRecord = function (id) {
+            const r = getRecruitmentList().find(x => x.id === id);
+            if (!r) return alert('ফরমটি পাওয়া যায়নি।');
+
+            const fields = [
+                ['শিক্ষকের নাম', r.teacherName],
+                ['পিতার নাম', r.fatherName],
+                ['জন্মতারিখ', r.birthDate],
+                ['বয়স', r.age],
+                ['পরিচয়পত্র নম্বর', r.idNumber],
+                ['মোবাইল', r.phone],
+                ['ঠিকানা', r.address],
+                ['মোট অভিজ্ঞতা', r.totalExperience],
+                ['নিয়োগ বিভাগ', r.department],
+                ['নিয়োগের পদ', r.position],
+                ['নিয়োগের তারিখ', r.appointmentDate],
+                ['মাসিক বেতন', r.salary],
+                ['বোনাস', r.bonus],
+                ['অন্যান্য সুবিধা', r.benefits],
+                ['ছুটির নীতি', r.leavePolicy],
+                ['অধ্যক্ষের অনুমোদন', r.principal],
+                ['সচিবের অনুমোদন', r.secretary],
+                ['সভাপতির অনুমোদন', r.chairman]
+            ];
+
+            const serviceHTML = (r.services || []).map((s, i) =>
+                `<p>${i + 1}. ${escapeHtml(s.institution || '')} — ${escapeHtml(s.start || '')} থেকে ${escapeHtml(s.end || 'বর্তমান')}</p>`
+            ).join('');
+
+            const termsHTML = (r.terms || []).map((t, i) =>
+                `<p>${i + 1}। ${escapeHtml(t)}</p>`
+            ).join('');
+
+            document.getElementById('recruitmentViewContent').innerHTML = `
+                ${r.photo ? `<img src="${escapeHtml(r.photo)}" class="w-24 h-24 object-cover rounded-lg mb-3">` : ''}
+                ${fields.map(([label, value]) => `
+                    <div class="grid grid-cols-3 border-b py-2 gap-2">
+                        <b class="text-slate-600">${label}</b>
+                        <span class="col-span-2 whitespace-pre-wrap">${escapeHtml(value || '—')}</span>
+                    </div>
+                `).join('')}
+                <div class="pt-3"><b>পূর্ববর্তী প্রতিষ্ঠানের খেদমত</b>${serviceHTML || '<p>—</p>'}</div>
+                <div class="pt-3"><b>নিয়োগের শর্তাবলি</b>${termsHTML || '<p>—</p>'}</div>
+                <p class="pt-3 font-bold">শিক্ষকের সম্মতি: ${r.consent ? 'হ্যাঁ' : 'না'}</p>
+            `;
+
+            document.getElementById('recruitmentViewModal').classList.remove('hidden');
+        };
+
+        window.editRecruitmentRecord = function (id) {
+            const exists = getRecruitmentList().some(r => r.id === id);
+            if (!exists) return alert('ফরমটি পাওয়া যায়নি।');
+            window._editingRecruitmentId = id;
+            switchTeacherSub('recruitment-form');
+        };
+
+        window.deleteRecruitmentRecord = async function (id) {
+            if (!confirm('এই শিক্ষকের নিয়োগ ফরমটি স্থায়ীভাবে ডিলিট করবেন?')) {
+                return;
+            }
+
+            try {
+                await window.deleteRecruitmentFromFirestore(id);
+
+                alert('ফরমটি Firestore থেকে ডিলিট হয়েছে।');
+                renderTeacherDetailContent();
+
+            } catch (error) {
+                console.error('নিয়োগ ফরম ডিলিট ব্যর্থ:', error);
+                alert('ফরম ডিলিট করা যায়নি। Firestore Rules পরীক্ষা করুন।');
+            }
+        };
+
+        window.printRecruitmentRecord = function (id) {
+            const r = getRecruitmentList().find(x => x.id === id);
+            if (!r) return alert('ফরমটি পাওয়া যায়নি।');
+
+            const w = window.open('', '_blank');
+            if (!w) return alert('প্রিন্ট উইন্ডো খোলা যায়নি। ব্রাউজারের Pop-up অনুমতি দিন।');
+
+            const rows = [
+                ['শিক্ষকের নাম', r.teacherName],
+                ['পিতার নাম', r.fatherName],
+                ['জন্মতারিখ', r.birthDate],
+                ['বয়স', r.age],
+                ['পরিচয়পত্র নম্বর', r.idNumber],
+                ['মোবাইল', r.phone],
+                ['ঠিকানা', r.address],
+                ['মোট অভিজ্ঞতা', r.totalExperience],
+                ['নিয়োগ বিভাগ', r.department],
+                ['নিয়োগের পদ', r.position],
+                ['নিয়োগের তারিখ', r.appointmentDate],
+                ['মাসিক বেতন', r.salary],
+                ['বোনাস', r.bonus],
+                ['অন্যান্য সুবিধা', r.benefits],
+                ['ছুটির নীতি', r.leavePolicy],
+                ['অধ্যক্ষ', r.principal],
+                ['সচিব', r.secretary],
+                ['সভাপতি', r.chairman]
+            ];
+
+            w.document.write(`
+                <!doctype html><html lang="bn"><head><meta charset="utf-8">
+                <title>শিক্ষক নিয়োগ ফরম</title>
+                <style>
+                    body{font-family:Arial,sans-serif;padding:25px;color:#222}
+                    h2,h3{text-align:center;margin:6px}
+                    table{width:100%;border-collapse:collapse;margin-top:18px}
+                    td{border:1px solid #bbb;padding:8px;vertical-align:top}
+                    td:first-child{width:32%;font-weight:bold}
+                    img{width:90px;height:90px;object-fit:cover;display:block;margin:10px auto}
+                    .section{margin-top:18px;font-weight:bold}
+                    @media print{button{display:none}}
+                </style></head><body>
+                <h2>${escapeHtml(settings?.madrasaName || 'মাদরাসার নাম')}</h2>
+                <h3>শিক্ষক নিয়োগ ফরম</h3>
+                ${r.photo ? `<img src="${escapeHtml(r.photo)}">` : ''}
+                <table>${rows.map(([a,b]) => `<tr><td>${a}</td><td>${escapeHtml(b || '—')}</td></tr>`).join('')}</table>
+                <div class="section">পূর্ববর্তী প্রতিষ্ঠানে খেদমত</div>
+                ${(r.services || []).map((s,i) => `<p>${i+1}. ${escapeHtml(s.institution || '')} — ${escapeHtml(s.start || '')} থেকে ${escapeHtml(s.end || 'বর্তমান')}</p>`).join('')}
+                <div class="section">নিয়োগের শর্তাবলি</div>
+                ${(r.terms || []).map((t,i) => `<p>${i+1}। ${escapeHtml(t)}</p>`).join('')}
+                <p><b>শিক্ষকের সম্মতি:</b> ${r.consent ? 'হ্যাঁ' : 'না'}</p>
+                <br><button onclick="window.print()">প্রিন্ট করুন</button>
+                </body></html>
+            `);
+            w.document.close();
+        };
+
+        return;
+    }
+    // ===== শিক্ষকওয়ারী নিয়োগ ফরম তালিকা =====
+    if (_currentTeacherSub === 'recruitment-list') {
+
+        const records = window.getRecruitmentRecords
+            ? window.getRecruitmentRecords()
+            : [];
+
+        container.innerHTML = `
+            <div class="max-w-5xl mx-auto space-y-4">
+
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <button onclick="switchTeacherSub('recruitment')"
+                        class="px-4 py-2 bg-slate-700 text-white rounded-lg">
+                        <i class="fa fa-arrow-left mr-1"></i> ফিরে যান
+                    </button>
+
+                    <button onclick="window._editingRecruitmentId=null;switchTeacherSub('recruitment-form')"
+                        class="px-4 py-2 bg-emerald-600 text-white rounded-lg">
+                        <i class="fa fa-plus mr-1"></i> নতুন নিয়োগ ফরম
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border p-4">
+                    <h3 class="font-bold text-lg text-slate-800 mb-3">
+                        শিক্ষকওয়ারী নিয়োগ ফরম
+                    </h3>
+
+                    <input id="recruitmentSearch"
+                        oninput="window.filterRecruitmentList(this.value)"
+                        class="w-full border rounded-lg p-3 mb-4"
+                        placeholder="শিক্ষকের নাম বা পদ দিয়ে খুঁজুন">
+
+                    <div id="recruitmentListArea" class="space-y-3"></div>
+                </div>
+            </div>
+        `;
+
+        window.renderRecruitmentList = function (search = '') {
+            const area = document.getElementById('recruitmentListArea');
+            if (!area) return;
+
+            const all = window.getRecruitmentRecords();
+            const q = String(search).toLowerCase().trim();
+
+            const filtered = all.filter(r =>
+                String(r.teacherName || '').toLowerCase().includes(q) ||
+                String(r.position || '').toLowerCase().includes(q) ||
+                String(r.department || '').toLowerCase().includes(q)
+            );
+
+            if (!filtered.length) {
+                area.innerHTML = `
+                    <div class="text-center py-10 text-slate-500">
+                        কোনো নিয়োগ ফরম পাওয়া যায়নি।
+                    </div>`;
+                return;
+            }
+
+            area.innerHTML = filtered.map((r, index) => `
+                <div class="border rounded-xl p-4 flex flex-wrap items-center gap-3 justify-between">
+                    <div class="flex items-center gap-3 min-w-0">
+                        ${r.photo
+                            ? `<img src="${escapeHtml(r.photo)}"
+                                class="w-14 h-14 rounded-full object-cover border">`
+                            : `<div class="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center">
+                                <i class="fa fa-user text-slate-400 text-xl"></i>
+                            </div>`}
+
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-800">
+                                ${escapeHtml(r.teacherName || 'নাম নেই')}
+                            </div>
+                            <div class="text-sm text-slate-600">
+                                ${escapeHtml(r.position || '')}
+                            </div>
+                            <div class="text-xs text-slate-500">
+                                ${escapeHtml(r.department || '')}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="window.viewRecruitmentForm('${r.id}')"
+                            class="px-3 py-2 bg-sky-600 text-white rounded-lg text-sm">
+                            <i class="fa fa-eye"></i> দেখুন
+                        </button>
+
+                        <button onclick="window.editRecruitmentForm('${r.id}')"
+                            class="px-3 py-2 bg-amber-500 text-white rounded-lg text-sm">
+                            <i class="fa fa-edit"></i> এডিট
+                        </button>
+
+                        <button onclick="window.printRecruitmentForm('${r.id}')"
+                            class="px-3 py-2 bg-slate-600 text-white rounded-lg text-sm">
+                            <i class="fa fa-print"></i> প্রিন্ট
+                        </button>
+
+                        <button onclick="window.deleteRecruitmentForm('${r.id}')"
+                            class="px-3 py-2 bg-red-600 text-white rounded-lg text-sm">
+                            <i class="fa fa-trash"></i> ডিলিট
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        window.filterRecruitmentList = function (value) {
+            window.renderRecruitmentList(value);
+        };
+
+        window.editRecruitmentForm = function (id) {
+            window._editingRecruitmentId = id;
+            switchTeacherSub('recruitment-form');
+        };
+
+        window.viewRecruitmentForm = function (id) {
+            window._viewRecruitmentId = id;
+            window.editRecruitmentForm(id);
+        };
+
+        window.deleteRecruitmentForm = function (id) {
+            if (!confirm('এই শিক্ষকের নিয়োগ ফরম স্থায়ীভাবে মুছে ফেলতে চান?')) return;
+
+            const records = window.getRecruitmentRecords()
+                .filter(r => r.id !== id);
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            window.renderRecruitmentList(
+                document.getElementById('recruitmentSearch')?.value || ''
+            );
+        };
+
+        window.printRecruitmentForm = function (id) {
+            const record = window.getRecruitmentRecords()
+                .find(r => r.id === id);
+
+            if (!record) {
+                alert('ফরমটি পাওয়া যায়নি।');
+                return;
+            }
+
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                alert('প্রিন্ট উইন্ডো খোলা যায়নি। পপ-আপ অনুমতি দিন।');
+                return;
+            }
+
+            const rows = [
+                ['শিক্ষকের নাম', record.teacherName],
+                ['পিতার নাম', record.fatherName],
+                ['জন্মতারিখ', record.birthDate],
+                ['বয়স', record.age],
+                ['পরিচয়পত্র', record.idNumber],
+                ['মোবাইল', record.phone],
+                ['ঠিকানা', record.address],
+                ['মোট অভিজ্ঞতা', record.totalExperience],
+                ['বিভাগ', record.department],
+                ['নিয়োগের পদ', record.position],
+                ['নিয়োগের তারিখ', record.appointmentDate],
+                ['মাসিক বেতন', record.salary],
+                ['বোনাস', record.bonus],
+                ['সুযোগ-সুবিধা', record.benefits],
+                ['ছুটির নীতি', record.leavePolicy]
+            ];
+
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html lang="bn">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>শিক্ষক নিয়োগ ফরম</title>
+                    <style>
+                        body{font-family:Arial,sans-serif;padding:25px;color:#222}
+                        h2{text-align:center;color:#065f46}
+                        table{width:100%;border-collapse:collapse;margin-top:20px}
+                        td{border:1px solid #ccc;padding:9px}
+                        td:first-child{font-weight:bold;width:30%;background:#f8fafc}
+                        img{width:100px;height:100px;object-fit:cover}
+                        @media print{body{padding:0}}
+                    </style>
+                </head>
+                <body>
+                    <h2>${escapeHtml(settings?.madrasaName || 'মাদরাসা')}</h2>
+                    <h3 style="text-align:center">শিক্ষক নিয়োগ ফরম</h3>
+                    ${record.photo
+                        ? `<div style="text-align:center"><img src="${escapeHtml(record.photo)}"></div>`
+                        : ''}
+                    <table>
+                        ${rows.map(([k,v]) =>
+                            `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v || '')}</td></tr>`
+                        ).join('')}
+                    </table>
+                    <h3>নিয়োগের শর্তাবলি</h3>
+                    <ol>
+                        ${(record.terms || []).map(t =>
+                            `<li>${escapeHtml(t)}</li>`
+                        ).join('')}
+                    </ol>
+                    <p>শিক্ষকের সম্মতি: ${record.consent ? 'সম্মত' : 'অসম্মত'}</p>
+                    <div style="display:flex;justify-content:space-between;margin-top:70px">
+                        <div>মুহতামিম: ${escapeHtml(record.principal || '')}</div>
+                        <div>সেক্রেটারি: ${escapeHtml(record.secretary || '')}</div>
+                        <div>সভাপতি: ${escapeHtml(record.chairman || '')}</div>
+                    </div>
+                    <script>
+                        window.onload = function(){window.print();}
+                    <\/script>
+                </body>
+                </html>
+            `);
+
+            printWindow.document.close();
+        };
+
+        window.renderRecruitmentList();
+
+        return;
+    }
+    if (_currentTeacherSub === 'recruitment-form') {
+
+        const STORAGE_KEY = 'madrasa_recruitment_form_v1';
+
+        window.recruitmentServiceCount = 0;
+        window.recruitmentTermCount = 3;
+
+        const madrasaName = escapeHtml(settings?.madrasaName || 'মাদরাসার নাম');
+        const madrasaLogo = settings?.logo || '';
+
+        // ---- প্রিন্ট স্টাইল (A4 সাইজে ১ পৃষ্ঠায় ফিট করার জন্য অপ্টিমাইজড) ----
+        if (!document.getElementById('recruitPrintStyle')) {
+            const style = document.createElement('style');
+            style.id = 'recruitPrintStyle';
+            style.innerHTML = `
+                @page {
+                    size: A4 portrait;
+                    margin: 8mm; /* পেজের চারপাশে মার্জিন */
+                }
+                @media print {
+                    /* শুধুমাত্র ফরমটি দৃশ্যমান রাখা */
+                    body * { visibility: hidden !important; }
+                    #recruitmentFormWrap, #recruitmentFormWrap * { visibility: visible !important; }
+                    
+                    /* ফরমকে পেজের উপরে বামে পজিশন করা */
+                    #recruitmentFormWrap { 
+                        position: absolute; 
+                        left: 0; 
+                        top: 0; 
+                        width: 100%; 
+                        padding: 0 !important; 
+                        margin: 0 !important;
+                        font-size: 10px !important; /* গ্লোবাল ফন্ট সাইজ ছোট করা */
+                        line-height: 1.2 !important;
+                    }
+                    
+                    /* বাড়তি ক্লাসগুলো লুকানো */
+                    .no-print { display: none !important; }
+                    
+                    /* ইনপুট এবং টেক্সট এরিয়ার প্যাডিং ও বর্ডার ফিক্স */
+                    input, textarea, select {
+                        border: none !important;
+                        background: transparent !important;
+                        box-shadow: none !important;
+                        padding: 2px 0 !important;
+                        font-size: 10px !important;
+                        color: black !important;
+                    }
+                    
+                    /* টেক্সট এরিয়া ছোট করা যাতে এক্সট্রা স্পেস না নেয় */
+                    textarea { 
+                        resize: none; 
+                        height: auto !important;
+                        min-height: 15px !important;
+                        max-height: 40px !important;
+                        overflow: hidden;
+                    }
+                    
+                    /* সেকশন হেডারগুলো ছোট করা */
+                    h2 { font-size: 16px !important; margin-bottom: 2px !important; }
+                    h3 { font-size: 12px !important; margin-bottom: 4px !important; padding-bottom: 2px !important; }
+                    p { font-size: 10px !important; margin-bottom: 2px !important; line-height: 1.2 !important; }
+                    
+                    /* গ্রিড স্পেসিং কমানো */
+                    .gap-2, .gap-3, .gap-4 { gap: 4px !important; }
+                    .space-y-6 > * + * { margin-top: 8px !important; }
+                    .space-y-3 > * + * { margin-top: 4px !important; }
+                    
+                    /* বক্সের শ্যাডো ও প্যাডিং কমানো */
+                    .bg-white { padding: 0 !important; box-shadow: none !important; border: none !important; }
+                    .p-4, .p-5, .p-8 { padding: 2px !important; }
+                    .pb-5, .pb-4, .pb-2, .pt-5, .pt-4 { padding-top: 2px !important; padding-bottom: 2px !important; }
+                    .mb-4, .mb-2, .mt-3, .mt-4 { margin-top: 2px !important; margin-bottom: 2px !important; }
+                    
+                    /* বর্ডারগুলো হালকা করা */
+                    .border { border-color: #ddd !important; }
+                    .border-b { border-bottom: 1px solid #ddd !important; }
+                    
+                    /* ছবি ছোট করা */
+                    img { max-height: 60px !important; width: auto !important; }
+                    
+                    /* লেবেলগুলো ছোট করা */
+                    label { font-size: 9px !important; margin-bottom: 0 !important; }
+                    
+                    /* প্রিন্টে ব্লক ব্রেক এড়ানো */
+                    .break-inside-avoid { page-break-inside: avoid; }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        container.innerHTML = `
+            <div id="recruitmentFormWrap" class="max-w-5xl mx-auto space-y-5">
+
+                <div class="flex items-center justify-between no-print">
+                    <button onclick="switchTeacherSub('recruitment')"
+                        class="px-4 py-2 bg-slate-700 text-white rounded-lg">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> ফিরে যান
+                    </button>
+                    <div class="flex gap-2">
+                        <button onclick="window.saveRecruitmentForm()"
+                            class="px-4 py-2 bg-emerald-600 text-white rounded-lg">
+                            <i class="fa-solid fa-floppy-disk mr-1"></i> সেভ
+                        </button>
+                        <button onclick="window.resetRecruitmentForm()"
+                            class="px-4 py-2 bg-rose-600 text-white rounded-lg">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> রিসেট
+                        </button>
+                        <button onclick="window.print()"
+                            class="px-4 py-2 bg-sky-600 text-white rounded-lg">
+                            <i class="fa-solid fa-print mr-1"></i> প্রিন্ট
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow p-4 md:p-8 space-y-6">
+
+                    <!-- হেডার -->
+                    <div class="text-center border-b pb-5">
+                        ${madrasaLogo ? `<img src="${escapeHtml(madrasaLogo)}" class="w-20 h-20 object-contain mx-auto mb-2">` : ''}
+                        <h2 class="text-2xl font-bold text-emerald-800">${madrasaName}</h2>
+                        <h3 class="text-xl font-bold mt-3 text-slate-800">শিক্ষক নিয়োগ ফরম</h3>
+                        <p class="text-sm text-slate-500 mt-1">শিক্ষক নিয়োগ ও চাকরির শর্তাবলি</p>
+                    </div>
+
+                    <!-- ১। ব্যক্তিগত তথ্য -->
+                    <div>
+                        <h3 class="font-bold text-lg text-emerald-900 bg-emerald-50 px-3 py-2 rounded-lg border-l-4 border-emerald-500 mb-4">১। শিক্ষকের ব্যক্তিগত তথ্য</h3>
+                        
+                        <div class="grid grid-cols-2 gap-2 sm:gap-4">
+
+                            <div class="col-span-2">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">শিক্ষকের ছবি</label>
+                                <input type="file" id="recruitTeacherPhoto" accept="image/*"
+                                    class="w-full border rounded-lg p-2 no-print text-sm"
+                                    onchange="window.previewRecruitPhoto(this)">
+                                <img id="recruitPhotoPreview" class="hidden w-24 h-24 sm:w-28 sm:h-28 object-cover rounded-xl border mt-2">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-sm font-bold mb-1">শিক্ষকের নাম *</label>
+                                    <input id="recruitTeacherName" required
+                                        class="w-full border rounded-lg p-3"
+                                        placeholder="পূর্ণ নাম">
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-bold mb-1">শিক্ষক কার্ড নম্বর *</label>
+                                    <input id="recruitCardNumber" required
+                                        class="w-full border rounded-lg p-3"
+                                        placeholder="যেমন: T-1001">
+                                </div>
+                            </div>
+                            <div class="col-span-2 sm:col-span-1">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">পিতার নাম</label>
+                                <input id="recruitFatherName" class="w-full border rounded-lg p-2 sm:p-3 text-sm">
+                            </div>
+
+                            <div class="col-span-1">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">জন্মতারিখ</label>
+                                <input type="date" id="recruitBirthDate"
+                                    class="w-full border rounded-lg p-2 sm:p-3 text-sm"
+                                    onchange="window.calculateRecruitAge()">
+                            </div>
+
+                            <div class="col-span-1">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">বর্তমান বয়স</label>
+                                <input id="recruitAge" readonly class="w-full border rounded-lg p-2 sm:p-3 bg-slate-50 text-sm" placeholder="স্বয়ংক্রিয়">
+                            </div>
+
+                            <div class="col-span-1">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">পরিচয়পত্র নম্বর</label>
+                                <input id="recruitIdNumber" class="w-full border rounded-lg p-2 sm:p-3 text-sm">
+                            </div>
+
+                            <div class="col-span-1">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">মোবাইল নম্বর</label>
+                                <input id="recruitPhone" type="tel" class="w-full border rounded-lg p-2 sm:p-3 text-sm">
+                            </div>
+
+                            <div class="col-span-2">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">পূর্ণ ঠিকানা</label>
+                                <textarea id="recruitAddress" rows="2" class="w-full border rounded-lg p-2 sm:p-3 text-sm"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ২। পূর্ববর্তী খেদমত -->
+                    <div>
+                        <h3 class="font-bold text-lg text-emerald-900 bg-emerald-50 px-3 py-2 rounded-lg border-l-4 border-emerald-500 mb-4">২। পূর্ববর্তী প্রতিষ্ঠানে খেদমতের বিবরণ</h3>
+
+                        <div id="recruitServiceRows" class="space-y-3"></div>
+
+                        <button type="button" onclick="window.addRecruitServiceRow()"
+                            class="mt-3 px-4 py-2 bg-sky-600 text-white rounded-lg no-print text-sm">
+                            <i class="fa-solid fa-plus mr-1"></i> প্রতিষ্ঠান যোগ করুন
+                        </button>
+
+                        <div class="mt-4 p-3 bg-emerald-50 rounded-lg">
+                            <label class="font-bold text-sm text-slate-700">মোট খেদমতের অভিজ্ঞতা</label>
+                            <input id="recruitTotalExperience" readonly
+                                class="w-full mt-2 border rounded-lg p-2 sm:p-3 bg-white text-sm"
+                                value="স্বয়ংক্রিয় হিসাব">
+                        </div>
+                    </div>
+
+                    <!-- ৩। নিয়োগের বিবরণ -->
+                    <div>
+                        <h3 class="font-bold text-lg text-emerald-900 bg-emerald-50 px-3 py-2 rounded-lg border-l-4 border-emerald-500 mb-4">৩। নিয়োগের বিবরণ</h3>
+                        
+                        <div class="grid grid-cols-2 gap-2 sm:gap-4">
+
+                            <div class="col-span-2 sm:col-span-1">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">নিয়োগ বিভাগ</label>
+                                <select id="recruitDepartment" class="w-full border rounded-lg p-2 sm:p-3 text-sm">
+                                    <option value="">নির্বাচন করুন</option>
+                                    <option>শরীয়াহ বিভাগ</option>
+                                    <option>হিফযুল কুরআন বিভাগ</option>
+                                    <option>নূরানী-নাযেরা বিভাগ</option>
+                                    <option>অন্যান্য</option>
+                                </select>
+                            </div>
+
+                            <div class="col-span-2 sm:col-span-1">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">নিয়োগের পদ</label>
+                                <input id="recruitPosition" list="recruitPositionOptions"
+                                    class="w-full border rounded-lg p-2 sm:p-3 text-sm" placeholder="পদ লিখুন">
+                                <datalist id="recruitPositionOptions">
+                                    <option value="মুহতামিম">
+                                    <option value="নায়েবে মুহতামিম">
+                                    <option value="শিক্ষা সচিব">
+                                    <option value="সহকারী শিক্ষা সচিব">
+                                    <option value="নাযেমে দারুল ইকামা">
+                                    <option value="সহকারী নাযেমে দারুল ইকামা">
+                                    <option value="হিসাবরক্ষক">
+                                    <option value="প্রধান শিক্ষক">
+                                    <option value="সহকারী শিক্ষক">
+                                    <option value="উস্তাদ">
+                                </datalist>
+                            </div>
+
+                            <div class="col-span-1">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">নিয়োগের তারিখ</label>
+                                <input type="date" id="recruitAppointmentDate" class="w-full border rounded-lg p-2 sm:p-3 text-sm">
+                            </div>
+
+                            <div class="col-span-1">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">মাসিক বেতন</label>
+                                <input type="number" id="recruitSalary" min="0" class="w-full border rounded-lg p-2 sm:p-3 text-sm" placeholder="টাকা">
+                            </div>
+
+                            <div class="col-span-1">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">বোনাস</label>
+                                <input id="recruitBonus" class="w-full border rounded-lg p-2 sm:p-3 text-sm" placeholder="বিবরণ">
+                            </div>
+
+                            <div class="col-span-1">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">অন্যান্য সুবিধা</label>
+                                <input id="recruitBenefits" class="w-full border rounded-lg p-2 sm:p-3 text-sm" placeholder="সুবিধা">
+                            </div>
+
+                            <div class="col-span-2">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">ছুটির নীতি</label>
+                                <textarea id="recruitLeavePolicy" rows="2" class="w-full border rounded-lg p-2 sm:p-3 text-sm"
+                                    placeholder="সাপ্তাহিক, বাৎসরিক ও অন্যান্য ছুটির নিয়ম লিখুন"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ৪। শর্তাবলি -->
+                    <div>
+                        <h3 class="font-bold text-lg text-emerald-900 bg-emerald-50 px-3 py-2 rounded-lg border-l-4 border-emerald-500 mb-4">৪। নিয়োগের শর্তাবলি</h3>
+
+                        <div id="recruitTerms" class="space-y-3"></div>
+
+                        <button type="button" onclick="window.addRecruitTerm()"
+                            class="mt-3 px-4 py-2 bg-sky-600 text-white rounded-lg no-print text-sm">
+                            <i class="fa-solid fa-plus mr-1"></i> নতুন শর্ত যোগ করুন
+                        </button>
+                    </div>
+
+                    <!-- ৫। সম্মতি -->
+                    <div>
+                        <h3 class="font-bold text-lg text-emerald-900 bg-emerald-50 px-3 py-2 rounded-lg border-l-4 border-emerald-500 mb-4">৫। শিক্ষকের সম্মতি</h3>
+                        <p class="text-sm leading-7 text-slate-700">
+                            আমি উপরোক্ত নিয়োগের শর্তাবলি, দায়িত্ব ও সুযোগ-সুবিধা পড়ে বুঝেছি এবং মেনে নিয়ে
+                            অত্র মাদরাসায় দায়িত্ব পালনে সম্মত হলাম।
+                        </p>
+                        <label class="flex items-center gap-2 mt-4 font-bold text-sm">
+                            <input type="checkbox" id="recruitTeacherConsent" class="w-5 h-5">
+                            আমি উপরোক্ত শর্তাবলিতে সম্মত।
+                        </label>
+                    </div>
+
+                    <!-- ৬। অনুমোদন -->
+                    <div>
+                        <h3 class="font-bold text-lg text-emerald-900 bg-emerald-50 px-3 py-2 rounded-lg border-l-4 border-emerald-500 mb-4">৬। কর্তৃপক্ষের অনুমোদন</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 pt-2">
+                            <div class="text-center">
+                                <select id="recruitPrincipal" class="w-full border-b p-2 text-center">
+                                    <option value="">মুহতামিম নির্বাচন করুন</option>
+                                </select>
+                                <p class="font-bold mt-2 text-sm">মুহতামিম</p>
+                                <p class="text-xs text-slate-500">স্বাক্ষর ও তারিখ</p>
+                            </div>
+                            <div class="text-center">
+                                <select id="recruitSecretary" class="w-full border-b p-2 text-center">
+                                    <option value="">সেক্রেটারি নির্বাচন করুন</option>
+                                </select>
+                                <p class="font-bold mt-2 text-sm">সেক্রেটারি</p>
+                                <p class="text-xs text-slate-500">স্বাক্ষর ও তারিখ</p>
+                            </div>
+                            <div class="text-center">
+                                <select id="recruitChairman" class="w-full border-b p-2 text-center">
+                                    <option value="">সভাপতি নির্বাচন করুন</option>
+                                </select>
+                                <p class="font-bold mt-2 text-sm">সভাপতি</p>
+                                <p class="text-xs text-slate-500">স্বাক্ষর ও তারিখ</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- বাটনসমূহ -->
+                    <div class="border-t pt-5 flex flex-wrap gap-2 sm:gap-3 justify-center no-print">
+                        <button type="button" onclick="window.saveRecruitmentForm()"
+                            class="px-4 py-2 sm:px-6 sm:py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm sm:text-base">
+                            <i class="fa-solid fa-floppy-disk mr-1"></i> সেভ করুন
+                        </button>
+                        <button type="button" onclick="window.print()"
+                            class="px-4 py-2 sm:px-6 sm:py-3 bg-sky-600 text-white rounded-xl font-bold text-sm sm:text-base">
+                            <i class="fa-solid fa-print mr-1"></i> প্রিন্ট করুন
+                        </button>
+                        <button type="button" onclick="switchTeacherSub('recruitment')"
+                            class="px-4 py-2 sm:px-6 sm:py-3 bg-slate-600 text-white rounded-xl font-bold text-sm sm:text-base">
+                            ফিরে যান
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        `;
+
+        // ===== শিক্ষক ও দায়িত্বশীল তালিকা থেকে অনুমোদনকারীর নাম =====
+        window.loadRecruitmentApprovers = function (savedData = {}) {
+            const teachers = Array.isArray(configData?.teachers)
+                ? configData.teachers
+                : [];
+
+            const approvers = teachers
+                .filter(t => t && t.name && !t.remark?.type)
+                .map(t => ({
+                    name: String(t.name).trim(),
+                    post: String(t.post || '').trim()
+                }));
+
+            const fields = [
+                { id: 'recruitPrincipal', label: 'মুহতামিম', saved: savedData.principal },
+                { id: 'recruitSecretary', label: 'সেক্রেটারি', saved: savedData.secretary },
+                { id: 'recruitChairman', label: 'সভাপতি', saved: savedData.chairman }
+            ];
+
+            fields.forEach(field => {
+                const select = document.getElementById(field.id);
+                if (!select) return;
+
+                select.innerHTML =
+                    `<option value="">${field.label} নির্বাচন করুন</option>`;
+
+                approvers.forEach(person => {
+                    const option = document.createElement('option');
+                    option.value = person.name;
+                    option.textContent = person.post
+                        ? `${person.name} — ${person.post}`
+                        : person.name;
+                    select.appendChild(option);
+                });
+
+                if (field.saved) select.value = field.saved;
+            });
+        };
+
+        window.loadRecruitmentApprovers();
+
+        /* ============ ফটো প্রিভিউ ============ */
+        window.previewRecruitPhoto = function (input) {
+            const file = input.files?.[0];
+            const preview = document.getElementById('recruitPhotoPreview');
+            if (!file || !preview) return;
+
+            if (file.size > 2 * 1024 * 1024) {
+                alert('ছবির আকার ২ MB এর কম হতে হবে।');
+                input.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = e => {
+                preview.src = e.target.result;
+                preview.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        };
+
+        /* ============ বয়স হিসাব ============ */
+        window.calculateRecruitAge = function () {
+            const value = document.getElementById('recruitBirthDate')?.value;
+            const output = document.getElementById('recruitAge');
+            if (!output) return;
+
+            if (!value) { output.value = ''; return; }
+
+            const birth = new Date(value + 'T00:00:00');
+            const today = new Date();
+
+            if (isNaN(birth.getTime())) { output.value = 'সঠিক তারিখ দিন'; return; }
+            if (birth > today) { output.value = 'সঠিক জন্মতারিখ দিন'; return; }
+
+            const { y, m, d } = dateDiffYMD(birth, today);
+            output.value = `${y} বছর ${m} মাস ${d} দিন`;
+        };
+
+        /* ============ খেদমতের সারি ============ */
+        window.addRecruitServiceRow = function (data = null) {
+            const area = document.getElementById('recruitServiceRows');
+            if (!area) return;
+            const id = ++window.recruitmentServiceCount;
+
+            const wrap = document.createElement('div');
+            wrap.className = 'recruit-service-row border rounded-xl p-4 bg-slate-50 space-y-3';
+            wrap.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <b class="recruit-row-label">প্রতিষ্ঠান ${id}</b>
+                    <button type="button"
+                        class="text-red-600 font-bold no-print remove-service-btn">মুছে ফেলুন</button>
+                </div>
+                <input class="recruit-institution w-full border rounded-lg p-3" placeholder="প্রতিষ্ঠানের নাম">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-sm">যোগদানের তারিখ</label>
+                        <input type="date" class="recruit-service-start w-full border rounded-lg p-3">
+                    </div>
+                    <div>
+                        <label class="text-sm">ছাড়ার তারিখ</label>
+                        <input type="date" class="recruit-service-end w-full border rounded-lg p-3">
+                    </div>
+                </div>
+                <p class="text-sm text-emerald-700 font-bold recruit-service-duration">সময়কাল: —</p>
+            `;
+
+            if (data) {
+                wrap.querySelector('.recruit-institution').value = data.institution || '';
+                wrap.querySelector('.recruit-service-start').value = data.start || '';
+                wrap.querySelector('.recruit-service-end').value = data.end || '';
+            }
+
+            wrap.querySelector('.remove-service-btn').onclick = () => {
+                wrap.remove();
+                window.recalculateAllExperiences();
+            };
+            wrap.querySelector('.recruit-service-start').onchange = window.recalculateAllExperiences;
+            wrap.querySelector('.recruit-service-end').onchange = window.recalculateAllExperiences;
+
+            area.appendChild(wrap);
+            window.recalculateAllExperiences();
+        };
+
+        /* ============ প্রতিটি সারির সময়কাল ============ */
+        window.recalculateAllExperiences = function () {
+            const rows = [...document.querySelectorAll('.recruit-service-row')];
+            let total = { y: 0, m: 0, d: 0 };
+            const today = new Date();
+
+            rows.forEach((row, index) => {
+                const label = row.querySelector('.recruit-row-label');
+                if (label) label.textContent = `প্রতিষ্ঠান ${index + 1}`;
+
+                const startValue = row.querySelector('.recruit-service-start')?.value;
+                const endValue = row.querySelector('.recruit-service-end')?.value;
+                const durationEl = row.querySelector('.recruit-service-duration');
+
+                if (!startValue) {
+                    if (durationEl) durationEl.textContent = 'সময়কাল: —';
+                    return;
+                }
+
+                const start = new Date(startValue + 'T00:00:00');
+                const end = endValue ? new Date(endValue + 'T00:00:00') : today;
+
+                if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) {
+                    if (durationEl) durationEl.textContent = 'সময়কাল: সঠিক তারিখ দিন';
+                    return;
+                }
+
+                const diff = dateDiffYMD(start, end);
+                if (durationEl) durationEl.textContent = `সময়কাল: ${diff.y} বছর ${diff.m} মাস ${diff.d} দিন`;
+                total = addYMD(total, diff);
+            });
+
+            const output = document.getElementById('recruitTotalExperience');
+            if (output) output.value = `${total.y} বছর ${total.m} মাস ${total.d} দিন`;
+        };
+
+        /* ============ শর্তাবলি ============ */
+        function makeTermRow(value = '') {
+            const row = document.createElement('div');
+            row.className = 'flex gap-2 items-start recruit-term-row';
+            row.innerHTML = `
+                <span class="font-bold pt-3 recruit-term-number">।</span>
+                <textarea class="recruit-term flex-1 border rounded-lg p-3" rows="2" placeholder="শর্ত লিখুন">${escapeHtml(value)}</textarea>
+                <button type="button"
+                    class="text-red-600 font-bold pt-3 no-print remove-term-btn">মুছুন</button>
+            `;
+            row.querySelector('.remove-term-btn').onclick = () => {
+                row.remove();
+                renumberTerms();
+            };
+            return row;
+        }
+
+        function renumberTerms() {
+            const area = document.getElementById('recruitTerms');
+            if (!area) return;
+            const rows = [...area.querySelectorAll('.recruit-term-row')];
+            rows.forEach((row, i) => {
+                const num = row.querySelector('.recruit-term-number');
+                if (num) num.textContent = `${i + 1}।`;
+                const ta = row.querySelector('.recruit-term');
+                if (ta) ta.placeholder = `${i + 1} নম্বর শর্ত লিখুন`;
+            });
+            window.recruitmentTermCount = rows.length;
+        }
+
+        window.addRecruitTerm = function (value = '') {
+            const area = document.getElementById('recruitTerms');
+            if (!area) return;
+            area.appendChild(makeTermRow(value));
+            renumberTerms();
+        };
+
+        /* ============ ডেটা সংগ্রহ ============ */
+        window.collectRecruitmentData = function () {
+            const val = id => document.getElementById(id)?.value ?? '';
+            const services = [...document.querySelectorAll('.recruit-service-row')].map(r => ({
+                institution: r.querySelector('.recruit-institution')?.value || '',
+                start: r.querySelector('.recruit-service-start')?.value || '',
+                end: r.querySelector('.recruit-service-end')?.value || ''
+            }));
+            const terms = [...document.querySelectorAll('.recruit-term')].map(t => t.value).filter(v => v.trim() !== '');
+            const photo = document.getElementById('recruitPhotoPreview');
+
+            return {
+                photo: photo && !photo.classList.contains('hidden') ? photo.src : '',
+                teacherName: val('recruitTeacherName'),
+                cardNumber: val('recruitCardNumber').trim(),
+                fatherName: val('recruitFatherName'),
+                birthDate: val('recruitBirthDate'),
+                age: val('recruitAge'),
+                idNumber: val('recruitIdNumber'),
+                phone: val('recruitPhone'),
+                address: val('recruitAddress'),
+                services,
+                totalExperience: val('recruitTotalExperience'),
+                department: val('recruitDepartment'),
+                position: val('recruitPosition'),
+                appointmentDate: val('recruitAppointmentDate'),
+                salary: val('recruitSalary'),
+                bonus: val('recruitBonus'),
+                benefits: val('recruitBenefits'),
+                leavePolicy: val('recruitLeavePolicy'),
+                terms,
+                consent: !!document.getElementById('recruitTeacherConsent')?.checked,
+                principal: val('recruitPrincipal'),
+                secretary: val('recruitSecretary'),
+                chairman: val('recruitChairman'),
+                savedAt: new Date().toISOString()
+            };
+        };
+
+        /* ============ ভ্যালিডেশন ============ */
+        function validateRecruitment(data) {
+            const errs = [];
+            if (!data.teacherName.trim()) errs.push('শিক্ষকের নাম আবশ্যক');
+            if (!data.position.trim()) errs.push('নিয়োগের পদ আবশ্যক');
+            if (!data.appointmentDate) errs.push('নিয়োগের তারিখ আবশ্যক');
+            if (!data.consent) errs.push('শিক্ষকের সম্মতি checkbox টিক দিন');
+            return errs;
+        }
+
+        /* ============ একাধিক ফরম সংরক্ষণের সহায়ক ============ */
+        function getRecruitmentRecords() {
+            return window._recruitmentCache || [];
+        }
+
+        function saveRecruitmentRecords(records) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        }
+
+        /* ============ সেভ ============ */
+        /* ===== একাধিক নিয়োগ ফরম সংরক্ষণ ===== */
+        window.getRecruitmentRecords = function () {
+            return window._recruitmentCache || [];
+        };
+
+        window.saveRecruitmentForm = async function () {
+            const data = window.collectRecruitmentData();
+            const errs = validateRecruitment(data);
+
+            if (errs.length) {
+                alert('অনুগ্রহ করে ঠিক করুন:\n\n• ' + errs.join('\n• '));
+                return;
+            }
+
+            const saveButton = document.querySelector(
+                '#recruitmentFormWrap button[onclick="window.saveRecruitmentForm()"]'
+            );
+
+            try {
+                if (saveButton) {
+                    saveButton.disabled = true;
+                    saveButton.innerHTML =
+                        '<i class="fa-solid fa-spinner fa-spin mr-1"></i> সেভ হচ্ছে...';
+                }
+
+                // ছবি ছোট করে নেওয়া
+                data.photo = await window.compressRecruitmentPhoto(data.photo);
+
+                const editingId = window._editingRecruitmentId || null;
+
+                await window.saveRecruitmentToFirestore(data, editingId);
+
+                window._editingRecruitmentId = null;
+                window.editingRecruitmentId = null;
+
+                alert(
+                    editingId
+                        ? 'নিয়োগ ফরম সফলভাবে আপডেট হয়েছে।'
+                        : 'নিয়োগ ফরম সফলভাবে Firestore-এ সংরক্ষিত হয়েছে।'
+                );
+
+                window._recruitmentLoaded = true;
+                switchTeacherSub('recruitment-list');
+
+            } catch (error) {
+                console.error('Recruitment save error:', error);
+
+                alert(
+                    'ফরম সংরক্ষণ করা যায়নি।\n\n' +
+                    (error.message || 'Firestore Rules ও ইন্টারনেট সংযোগ পরীক্ষা করুন।')
+                );
+
+            } finally {
+                if (saveButton) {
+                    saveButton.disabled = false;
+                    saveButton.innerHTML =
+                        '<i class="fa-solid fa-floppy-disk mr-1"></i> সেভ করুন';
+                }
+            }
+        };
+
+        /* ============ সম্পাদনার ফরম লোড ============ */
+        window.loadRecruitmentForm = async function () {
+            try {
+                // Firestore থেকে ডেটা না এলে আগে লোড
+                if (!window._recruitmentLoaded) {
+                    await window.loadRecruitmentFromFirestore();
+                }
+
+                const records = window.getRecruitmentRecords();
+
+                const editingId =
+                    window._editingRecruitmentId ||
+                    window.editingRecruitmentId;
+
+                const data = editingId
+                    ? records.find(r => r.id === editingId)
+                    : null;
+
+                if (!data) return false;
+
+                const setVal = (id, value) => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = value ?? '';
+                };
+
+                setVal('recruitTeacherName', data.teacherName);
+                setVal('recruitCardNumber', data.cardNumber);
+                setVal('recruitFatherName', data.fatherName);
+                setVal('recruitBirthDate', data.birthDate);
+                setVal('recruitIdNumber', data.idNumber);
+                setVal('recruitPhone', data.phone);
+                setVal('recruitAddress', data.address);
+                setVal('recruitDepartment', data.department);
+                setVal('recruitPosition', data.position);
+                setVal('recruitAppointmentDate', data.appointmentDate);
+                setVal('recruitSalary', data.salary);
+                setVal('recruitBonus', data.bonus);
+                setVal('recruitBenefits', data.benefits);
+                setVal('recruitLeavePolicy', data.leavePolicy);
+                setVal('recruitPrincipal', data.principal);
+                setVal('recruitSecretary', data.secretary);
+                setVal('recruitChairman', data.chairman);
+
+                // ছবি
+                const preview = document.getElementById('recruitPhotoPreview');
+
+                if (preview) {
+                    if (data.photo) {
+                        preview.src = data.photo;
+                        preview.classList.remove('hidden');
+                    } else {
+                        preview.src = '';
+                        preview.classList.add('hidden');
+                    }
+                }
+
+                // সম্মতি
+                const consentEl = document.getElementById('recruitTeacherConsent');
+                if (consentEl) {
+                    consentEl.checked = !!data.consent;
+                }
+
+                // আগের খেদমতের সারি ও শর্তাবলি
+                document.getElementById('recruitServiceRows').innerHTML = '';
+                document.getElementById('recruitTerms').innerHTML = '';
+
+                (data.services || []).forEach(s => {
+                    window.addRecruitServiceRow(s);
+                });
+
+                (data.terms || []).forEach(t => {
+                    window.addRecruitTerm(t);
+                });
+
+                if (!data.services?.length) {
+                    window.addRecruitServiceRow();
+                }
+
+                if (!data.terms?.length) {
+                    window.addRecruitTerm();
+                }
+
+                window._editingRecruitmentId = data.id;
+
+                window.calculateRecruitAge();
+                window.recalculateAllExperiences();
+
+                return true;
+
+            } catch (error) {
+                console.error('Recruitment form load error:', error);
+                alert('এডিটের ফরম লোড করা যায়নি।');
+                return false;
+            }
+        };
+
+        /* ============ ফরম রিসেট: সেভ করা রেকর্ড অক্ষত থাকবে ============ */
+        window.resetRecruitmentForm = function () {
+            if (!confirm('বর্তমান ফরমের লেখা মুছে নতুন ফরম শুরু করবেন?')) return;
+
+            [
+                'recruitTeacherName', 'recruitCardNumber', 'recruitFatherName', 'recruitBirthDate',
+                'recruitIdNumber', 'recruitPhone', 'recruitAddress',
+                'recruitDepartment', 'recruitPosition', 'recruitAppointmentDate',
+                'recruitSalary', 'recruitBonus', 'recruitBenefits',
+                'recruitLeavePolicy', 'recruitPrincipal', 'recruitSecretary',
+                'recruitChairman'
+            ].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+
+            const preview = document.getElementById('recruitPhotoPreview');
+            if (preview) {
+                preview.src = '';
+                preview.classList.add('hidden');
+            }
+
+            const photoInput = document.getElementById('recruitTeacherPhoto');
+            if (photoInput) photoInput.value = '';
+
+            const consentEl = document.getElementById('recruitTeacherConsent');
+            if (consentEl) consentEl.checked = false;
+
+            document.getElementById('recruitServiceRows').innerHTML = '';
+            document.getElementById('recruitTerms').innerHTML = '';
+            window.recruitmentServiceCount = 0;
+            window.recruitmentTermCount = 0;
+            
+            window.addRecruitServiceRow();
+            window.addRecruitTerm();
+            window.addRecruitTerm();
+            window.addRecruitTerm();
+            window.calculateRecruitAge();
+            window.recalculateAllExperiences();
+        };
+
+        /* ============ ইনিশিয়ালাইজ ============ */
+        // ডিফল্ট ৩টি টার্ম
+        window.addRecruitTerm();
+        window.addRecruitTerm();
+        window.addRecruitTerm();
+
+        // ডিফল্ট ১টি খেদমতের সারি
+        window.addRecruitServiceRow();
+
+        // সেভ করা ডেটা থাকলে লোড
+        window.loadRecruitmentForm();
+
+        return;
+    }
     // ★ নতুন পেজগুলোর জন্য হ্যান্ডেল
     if (_currentTeacherSub === 'former' || _currentTeacherSub === 'noticed' || _currentTeacherSub === 'plan') {
         if (typeof renderTeacherSpecialPage === 'function') {
@@ -30650,78 +32401,446 @@ function renderTeacherDetailContent() {
             return;
         }
     }
-
-    const deptKeyMap = { shariah: 'শরীয়াহ', hifz: 'হিফযুল কুরআন', noorani: 'নূরানী-নাযেরা', non_res: 'অনাবাসিক' };
+   
+    const deptKeyMap = {
+        shariah: 'শরীয়াহ',
+        hifz: 'হিফযুল কুরআন',
+        noorani: 'নূরানী-নাযেরা',
+        non_res: 'অনাবাসিক',
+        other: 'অন্যান্য'
+    };
     const deptName = deptKeyMap[_currentTeacherSub];
 
     const subLabels = {
         shariah:  { bn: 'শরীয়াহ বিভাগ',      icon: 'fa-mosque',     color: 'emerald' },
         hifz:     { bn: 'হিফযুল কুরআন বিভাগ',  icon: 'fa-quran',      color: 'indigo'  },
         noorani:  { bn: 'নূরানী-নাযেরা বিভাগ', icon: 'fa-book-quran', color: 'amber'   },
-        non_res:  { bn: 'অনাবাসিক বিভাগ',     icon: 'fa-school',     color: 'teal'    }
+        non_res:  { bn: 'অনাবাসিক বিভাগ',     icon: 'fa-school',     color: 'teal'    },
+        other:    { bn: 'অন্যান্য বিভাগ',      icon: 'fa-layer-group', color: 'slate' }
     };
     const info = subLabels[_currentTeacherSub];
+
+    // বিভাগ পরিবর্তন হলে আবার কার্ড ভিউ দিয়ে শুরু
+    if (window._teacherDirectoryViewSub !== _currentTeacherSub) {
+        window._teacherDirectoryViewSub = _currentTeacherSub;
+        window._teacherDirectoryView = 'cards';
+    }
+
+    // কার্ড / লিস্ট বাটনের কাজ
+    window.setTeacherDirectoryView = function (view) {
+        window._teacherDirectoryView = view === 'list' ? 'list' : 'cards';
+        window._teacherDirectoryViewSub = _currentTeacherSub;
+        renderTeacherDetailContent();
+    };
+
+    // শিক্ষক পরিচিতির তথ্য আগে লোড করুন
+    if (!window._teacherDirectoryLoaded) {
+        container.innerHTML = `
+            <div class="text-center py-12 text-slate-500">
+                <i class="fa-solid fa-spinner fa-spin text-3xl mb-3"></i>
+                <p>শিক্ষক পরিচিতি লোড হচ্ছে...</p>
+            </div>
+        `;
+
+        window.loadTeacherDirectoryFromFirestore()
+            .then(() => {
+                if (_currentTeacherSub === window._teacherDirectoryViewSub) {
+                    renderTeacherDetailContent();
+                }
+            })
+            .catch(error => {
+                console.error('শিক্ষক পরিচিতি লোড ব্যর্থ:', error);
+                container.innerHTML = `
+                    <div class="text-center py-8 text-rose-600">
+                        <p class="font-bold">শিক্ষক পরিচিতি লোড করা যায়নি।</p>
+                        <p class="text-sm mt-2">ইন্টারনেট ও Firestore Rules পরীক্ষা করুন।</p>
+                        <button onclick="window._teacherDirectoryLoaded=false; renderTeacherDetailContent()"
+                            class="mt-3 px-4 py-2 bg-sky-600 text-white rounded-lg">
+                            আবার চেষ্টা করুন
+                        </button>
+                    </div>
+                `;
+            });
+
+        return;
+    }
+
+    // এডমিন প্রথমবার বিভাগীয় তালিকা খুললে পুরোনো নিয়োগ ফরমগুলোও সিঙ্ক হবে
+    if (
+        currentUserData?.role === 'admin' &&
+        !window._teacherDirectoryBackfillDone
+    ) {
+        const requestedSub = _currentTeacherSub;
+
+        container.innerHTML = `
+            <div class="text-center py-12 text-slate-500">
+                <i class="fa-solid fa-spinner fa-spin text-3xl mb-3"></i>
+                <p>শিক্ষক তালিকা আপডেট হচ্ছে...</p>
+            </div>
+        `;
+
+        window.ensureRecruitmentDirectoryBackfill()
+            .then(() => {
+                if (_currentTeacherSub === requestedSub) {
+                    renderTeacherDetailContent();
+                }
+            })
+            .catch(error => {
+                console.error('নিয়োগ ফরম সিঙ্ক ব্যর্থ:', error);
+                container.innerHTML = `
+                    <div class="text-center py-8 text-rose-600">
+                        শিক্ষক তালিকা আপডেট করা যায়নি।
+                        <button onclick="renderTeacherDetailContent()"
+                            class="block mx-auto mt-3 px-4 py-2 bg-sky-600 text-white rounded-lg">
+                            আবার চেষ্টা করুন
+                        </button>
+                    </div>
+                `;
+            });
+
+        return;
+    }
 
     const allTeachers = configData?.teachers || [];
     const list = allTeachers.filter(t => t.dept === deptName);
 
+    const directory = window._teacherDirectoryCache || [];
+
+    function findDirectoryTeacher(t) {
+        return directory.find(d =>
+            (t.recruitmentId && d.id === t.recruitmentId) ||
+            (t.card && String(d.cardNumber || '').trim() === String(t.card).trim())
+        );
+    }
+
+    // পুরোনো লিস্ট টেবিল
     let tableRows = '';
 
     if (list.length === 0) {
-        tableRows = `<tr><td colspan="7" class="p-10 text-center text-slate-400"><i class="fa-solid fa-user-slash text-4xl mb-2"></i><p class="font-bold text-slate-600">এই বিভাগে কোনো শিক্ষক নেই</p></td></tr>`;
+        tableRows = `
+            <tr>
+                <td colspan="7" class="p-10 text-center text-slate-400">
+                    <i class="fa-solid fa-user-slash text-4xl mb-2"></i>
+                    <p class="font-bold text-slate-600">এই বিভাগে কোনো শিক্ষক নেই</p>
+                </td>
+            </tr>`;
     } else {
         list.forEach((t, i) => {
-            const mobile = (t.mobile || '-').split(',').map(m => m.trim()).filter(Boolean);
-            const mobileHTML = mobile.length > 1 ? mobile.map(m => `<div>${m}</div>`).join('') : (mobile[0] || '-');
-            
-            // ★ মন্তব্য ব্যাজ
+            const mobile = (t.mobile || '-')
+                .split(',')
+                .map(m => m.trim())
+                .filter(Boolean);
+
+            const mobileHTML = mobile.length > 1
+                ? mobile.map(m => `<div>${escapeHtml(m)}</div>`).join('')
+                : escapeHtml(mobile[0] || '-');
+
             let remarkHTML = '<span class="text-slate-400 text-[10px] italic">— ক্লিক করুন —</span>';
+
             if (t.remark && t.remark.type) {
-                remarkHTML = `<span class="badge bg-amber-100 text-amber-800 text-[10px] border border-amber-300">${t.remark.type}</span>`;
+                remarkHTML = `
+                    <span class="badge bg-amber-100 text-amber-800 text-[10px] border border-amber-300">
+                        ${escapeHtml(t.remark.type)}
+                    </span>`;
             }
 
             tableRows += `
                 <tr class="border-b hover:bg-slate-50 transition">
                     <td class="p-3 text-xs text-center font-bold text-slate-500">${i + 1}</td>
-                    <td class="p-3 text-sm font-bold text-slate-800">${t.name || '-'}</td>
-                    <td class="p-3 text-xs text-slate-700">${t.post || '-'}</td>
-                    <td class="p-3 text-xs font-mono text-slate-700">${t.card || '-'}</td>
-                    <td class="p-3 text-xs text-slate-700">${t.joinDate || '-'}</td>
+                    <td class="p-3 text-sm font-bold text-slate-800">${escapeHtml(t.name || '-')}</td>
+                    <td class="p-3 text-xs text-slate-700">${escapeHtml(t.post || '-')}</td>
+                    <td class="p-3 text-xs font-mono text-slate-700">${escapeHtml(t.card || '-')}</td>
+                    <td class="p-3 text-xs text-slate-700">${escapeHtml(t.joinDate || '-')}</td>
                     <td class="p-3 text-xs font-mono text-slate-700 leading-snug">${mobileHTML}</td>
-                    <td class="p-3 text-xs text-center cursor-pointer" onclick="openTeacherRemarkModal('${t.name.replace(/'/g, "\\'")}')">${remarkHTML}</td>
+                    <td class="p-3 text-xs text-center cursor-pointer"
+                        onclick="openTeacherRemarkModal('${String(t.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">
+                        ${remarkHTML}
+                    </td>
                 </tr>`;
         });
     }
 
+    // কার্ড তৈরি
+    let teacherCards = '';
+
+    if (list.length === 0) {
+        teacherCards = `
+            <div class="col-span-full bg-white border rounded-xl p-10 text-center text-slate-400">
+                <i class="fa-solid fa-user-slash text-4xl mb-2"></i>
+                <p class="font-bold text-slate-600">এই বিভাগে কোনো শিক্ষক নেই</p>
+            </div>`;
+    } else {
+        teacherCards = list.map((t, i) => {
+            const d = findDirectoryTeacher(t) || {};
+
+            const photo = d.photo || t.photo || '';
+            const name = t.name || d.teacherName || '-';
+            const post = t.post || d.position || '-';
+            const card = t.card || d.cardNumber || '-';
+            const mobile = t.mobile || d.phone || '-';
+            const joinDate = t.joinDate || d.appointmentDate || '-';
+            const experience = d.totalExperience || '-';
+
+            return `
+                <article class="group relative bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.08)] hover:shadow-[0_20px_40px_-12px_rgba(4,120,87,0.25)] hover:-translate-y-1.5 transition-all duration-500 ease-out">
+
+                    <!-- Premium Header with Pattern -->
+                    <div class="relative h-32 overflow-hidden"
+                        style="background:linear-gradient(135deg,#022c22 0%,#064e3b 25%,#047857 60%,#0d9488 100%);">
+
+                        <!-- Decorative circles -->
+                        <div class="absolute -right-10 -top-16 w-48 h-48 rounded-full border border-white/10"></div>
+                        <div class="absolute -right-2 -top-8 w-28 h-28 rounded-full border border-white/15"></div>
+                        <div class="absolute -right-20 top-10 w-32 h-32 rounded-full bg-white/[0.03]"></div>
+                        <div class="absolute -left-12 -bottom-16 w-40 h-40 rounded-full bg-white/[0.04]"></div>
+                        <div class="absolute left-1/2 -bottom-8 w-24 h-24 rounded-full border border-white/5"></div>
+
+                        <!-- Subtle dot pattern -->
+                        <div class="absolute inset-0 opacity-[0.07]"
+                            style="background-image:radial-gradient(circle, #fff 1px, transparent 1px);background-size:16px 16px;"></div>
+
+                        <div class="relative z-10 flex justify-between items-start p-4">
+                            <div class="text-white">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <div class="w-1 h-1 rounded-full bg-emerald-300 animate-pulse"></div>
+                                    <p class="text-[9px] tracking-[2.5px] uppercase opacity-75 font-semibold">
+                                        Teacher Profile
+                                    </p>
+                                </div>
+                                <p class="font-bold text-[15px] mt-0.5 tracking-tight">
+                                    শিক্ষক পরিচিতি
+                                </p>
+                            </div>
+
+                            <div class="px-3 py-1.5 rounded-full text-[10px] font-bold text-white
+                                border border-white/25 bg-white/15 backdrop-blur-sm
+                                shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
+                                ${escapeHtml(info.bn)}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Teacher Photo -->
+                    <div class="relative flex justify-center -mt-[68px] z-20">
+                        <div class="relative">
+                            <!-- Glow ring -->
+                            <div class="absolute inset-0 rounded-full bg-gradient-to-br from-emerald-400/40 to-teal-500/40 blur-md scale-110"></div>
+
+                            <div class="relative w-[120px] h-[120px] rounded-full p-[3px]
+                                bg-gradient-to-br from-emerald-400 via-teal-400 to-emerald-600
+                                shadow-[0_8px_24px_-6px_rgba(4,120,87,0.4)]">
+                                <div class="w-full h-full rounded-full p-[3px] bg-white">
+                                    <div class="w-full h-full rounded-full overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200">
+                                        ${photo
+                                            ? `<img src="${escapeHtml(photo)}"
+                                                alt="${escapeHtml(name)}"
+                                                class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">`
+                                            : `<div class="w-full h-full flex items-center justify-center text-slate-400">
+                                                <i class="fa-solid fa-user text-5xl"></i>
+                                            </div>`
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Verified badge -->
+                            <div class="absolute bottom-1.5 right-1.5 w-7 h-7 rounded-full
+                                bg-gradient-to-br from-emerald-500 to-teal-600
+                                border-[2.5px] border-white shadow-md
+                                flex items-center justify-center">
+                                <i class="fa-solid fa-check text-white text-[9px]"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Name & Designation -->
+                    <div class="text-center px-4 pt-4 pb-3">
+                        <h4 class="text-[17px] font-extrabold text-slate-800 leading-tight tracking-tight">
+                            ${escapeHtml(name)}
+                        </h4>
+
+                        <div class="inline-flex items-center gap-1.5 mt-2.5 px-3.5 py-1.5 rounded-full
+                            bg-gradient-to-r from-emerald-50 to-teal-50
+                            border border-emerald-200/60
+                            shadow-[0_2px_8px_-2px_rgba(4,120,87,0.15)]">
+                            <i class="fa-solid fa-award text-emerald-600 text-[10px]"></i>
+                            <span class="text-[11px] font-bold text-emerald-800">
+                                ${escapeHtml(post)}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Card Number -->
+                    <div class="mx-4 mb-4 rounded-xl p-3.5 flex items-center justify-between relative overflow-hidden"
+                        style="background:linear-gradient(110deg,#f0fdf4 0%,#ecfeff 100%);border:1px solid #d1fae5;">
+
+                        <!-- Watermark -->
+                        <div class="absolute -right-4 -bottom-4 opacity-[0.06]">
+                            <i class="fa-solid fa-id-card text-[70px] text-emerald-900"></i>
+                        </div>
+
+                        <div class="relative z-10">
+                            <p class="text-[9px] text-slate-500 font-bold tracking-[1.5px] mb-1">
+                                TEACHER CARD NUMBER
+                            </p>
+                            <p class="font-extrabold text-[15px] text-slate-800 tracking-[1.5px] font-mono">
+                                ${escapeHtml(card)}
+                            </p>
+                        </div>
+
+                        <div class="relative z-10 w-11 h-11 rounded-xl
+                            bg-gradient-to-br from-white to-emerald-50
+                            flex items-center justify-center
+                            shadow-[0_2px_10px_-2px_rgba(4,120,87,0.2)]
+                            border border-emerald-100">
+                            <i class="fa-solid fa-id-card text-emerald-700 text-lg"></i>
+                        </div>
+                    </div>
+
+                    <!-- Information -->
+                    <div class="px-4 pb-4 space-y-2">
+
+                        <!-- Mobile -->
+                        <div class="flex items-center gap-3 p-3 rounded-xl
+                            bg-gradient-to-r from-slate-50 to-blue-50/40
+                            border border-slate-200/60
+                            hover:border-blue-200 transition-colors duration-300">
+                            <div class="w-9 h-9 rounded-lg
+                                bg-gradient-to-br from-blue-500 to-blue-600
+                                flex items-center justify-center shrink-0
+                                shadow-[0_2px_8px_-2px_rgba(37,99,235,0.4)]">
+                                <i class="fa-solid fa-phone text-white text-[13px]"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-[9px] text-slate-400 font-bold tracking-wide uppercase">মোবাইল নম্বর</p>
+                                <p class="text-[13px] font-bold text-slate-700 break-all font-mono">
+                                    ${escapeHtml(mobile)}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+
+                            <!-- Join Date -->
+                            <div class="p-3 rounded-xl
+                                bg-gradient-to-br from-amber-50 to-orange-50/60
+                                border border-amber-200/60
+                                hover:border-amber-300 transition-colors duration-300">
+                                <div class="flex items-center gap-1.5 mb-2">
+                                    <div class="w-5 h-5 rounded-md bg-amber-100 flex items-center justify-center">
+                                        <i class="fa-solid fa-calendar-check text-amber-600 text-[9px]"></i>
+                                    </div>
+                                    <span class="text-[9px] font-bold text-amber-700 uppercase tracking-wide">যোগদান</span>
+                                </div>
+                                <p class="text-[11px] font-bold text-slate-700 break-words leading-tight">
+                                    ${escapeHtml(joinDate)}
+                                </p>
+                            </div>
+
+                            <!-- Experience -->
+                            <div class="p-3 rounded-xl
+                                bg-gradient-to-br from-indigo-50 to-violet-50/60
+                                border border-indigo-200/60
+                                hover:border-indigo-300 transition-colors duration-300">
+                                <div class="flex items-center gap-1.5 mb-2">
+                                    <div class="w-5 h-5 rounded-md bg-indigo-100 flex items-center justify-center">
+                                        <i class="fa-solid fa-clock text-indigo-600 text-[9px]"></i>
+                                    </div>
+                                    <span class="text-[9px] font-bold text-indigo-700 uppercase tracking-wide">অভিজ্ঞতা</span>
+                                </div>
+                                <p class="text-[11px] font-bold text-slate-700 break-words leading-tight">
+                                    ${escapeHtml(experience)}
+                                </p>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="relative px-4 py-3 flex items-center justify-between overflow-hidden"
+                        style="background:linear-gradient(90deg,#022c22 0%,#064e3b 50%,#047857 100%);">
+
+                        <div class="absolute inset-0 opacity-10"
+                            style="background-image:radial-gradient(circle, #fff 1px, transparent 1px);background-size:12px 12px;"></div>
+
+                        <div class="relative flex items-center gap-2 text-white">
+                            <div class="w-6 h-6 rounded-md bg-white/10 border border-white/20 flex items-center justify-center">
+                                <i class="fa-solid fa-mosque text-[10px]"></i>
+                            </div>
+                            <span class="text-[10px] font-bold tracking-wider">
+                                শিক্ষক পরিচিতি
+                            </span>
+                        </div>
+
+                        <div class="relative px-2.5 py-1 rounded-md bg-white/10 border border-white/20">
+                            <span class="text-[10px] font-bold text-emerald-100 font-mono">
+                                ${String(i + 1).padStart(2, '0')}
+                            </span>
+                        </div>
+                    </div>
+
+                </article>`;
+        }).join('');
+    }
+
+    const isCardView = window._teacherDirectoryView !== 'list';
+
     container.innerHTML = `
         <div class="space-y-4">
+
             <div class="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-slate-200">
                 <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
                     <i class="fa-solid ${info.icon} text-${info.color}-600"></i>
                     ${info.bn}
-                    <span class="badge bg-${info.color}-100 text-${info.color}-800 ml-2">${list.length} জন</span>
+                    <span class="badge bg-${info.color}-100 text-${info.color}-800 ml-2">
+                        ${list.length} জন
+                    </span>
                 </h3>
+
+                <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-lg">
+                    <button type="button"
+                        onclick="window.setTeacherDirectoryView('cards')"
+                        class="px-4 py-2 rounded-md text-sm font-bold transition
+                        ${isCardView ? 'bg-white text-sky-700 shadow-sm' : 'text-slate-600'}">
+                        <i class="fa-solid fa-grip mr-1"></i> কার্ড
+                    </button>
+
+                    <button type="button"
+                        onclick="window.setTeacherDirectoryView('list')"
+                        class="px-4 py-2 rounded-md text-sm font-bold transition
+                        ${!isCardView ? 'bg-white text-sky-700 shadow-sm' : 'text-slate-600'}">
+                        <i class="fa-solid fa-list mr-1"></i> লিস্ট
+                    </button>
+                </div>
             </div>
-            <div class="overflow-x-auto border border-slate-200 rounded-lg">
-                <table class="w-full text-left text-sm border-collapse">
-                    <thead class="bg-slate-100 sticky top-0">
-                        <tr>
-                            <th class="p-3 text-xs font-bold text-slate-700 text-center w-12 border-b-2 border-slate-300">ক্রম</th>
-                            <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300">নাম</th>
-                            <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300">পদবী</th>
-                            <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300">কার্ড নম্বর</th>
-                            <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300">যোগদান</th>
-                            <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300">মোবাইল</th>
-                            <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300 text-center">মন্তব্য</th>
-                        </tr>
-                    </thead>
-                    <tbody>${tableRows}</tbody>
-                </table>
+
+            <div class="${isCardView ? '' : 'hidden'}">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    ${teacherCards}
+                </div>
+            </div>
+
+            <div class="${!isCardView ? '' : 'hidden'}">
+                <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                    <table class="w-full text-left text-sm border-collapse">
+                        <thead class="bg-slate-100 sticky top-0">
+                            <tr>
+                                <th class="p-3 text-xs font-bold text-slate-700 text-center w-12 border-b-2 border-slate-300">ক্রম</th>
+                                <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300">নাম</th>
+                                <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300">পদবী</th>
+                                <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300">কার্ড নম্বর</th>
+                                <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300">যোগদান</th>
+                                <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300">মোবাইল</th>
+                                <th class="p-3 text-xs font-bold text-slate-700 border-b-2 border-slate-300 text-center">মন্তব্য</th>
+                            </tr>
+                        </thead>
+                        <tbody>${tableRows}</tbody>
+                    </table>
+                </div>
             </div>
         </div>
     `;
 }
-
 
 // ═══════════════════════════════════════════════════════
 // শিক্ষক ও গার্ডিয়ান লগইন ইতিহাস ডিলিট ব্যবস্থা
@@ -31585,7 +33704,13 @@ window.printTeacherList = function() {
     const area = document.getElementById('teacher-list-print-area');
     if (!area) { showToast('⚠️ প্রিন্ট করার মতো কিছু নেই', 'warn'); return; }
 
-    const deptLabels = { shariah: 'শরীয়াহ', hifz: 'হিফযুল কুরআন', noorani: 'নূরানী-নাযেরা', non_res: 'অনাবাসিক' };
+    const deptLabels = {
+        shariah: 'শরীয়াহ',
+        hifz: 'হিফযুল কুরআন',
+        noorani: 'নূরানী-নাযেরা',
+        non_res: 'অনাবাসিক',
+        other: 'অন্যান্য'
+    };
     const deptName = deptLabels[_currentTeacherSub] || '';
     const madrasaBn = settings.madrasaName || 'জামিয়া ইসলামিয়া';
     const madrasaAr = settings.madrasaNameAr || '';
@@ -31623,7 +33748,13 @@ window.printTeacherList = function() {
 };
 
 window.exportTeacherListCSV = function() {
-    const deptKeyMap = { shariah: 'শরীয়াহ', hifz: 'হিফযুল কুরআন', noorani: 'নূরানী-নাযেরা', non_res: 'অনাবাসিক' };
+    const deptKeyMap = {
+        shariah: 'শরীয়াহ',
+        hifz: 'হিফযুল কুরআন',
+        noorani: 'নূরানী-নাযেরা',
+        non_res: 'অনাবাসিক',
+        other: 'অন্যান্য'
+    };
     const deptName = deptKeyMap[_currentTeacherSub];
     if (!deptName) return;
 
@@ -39245,9 +41376,18 @@ window.deleteBook = async function(idx) {
 // ═══════════════════ ADMIN: শিক্ষক ম্যানেজমেন্ট ═══════════════════
 let adminTeacherSearch = '';
 
-window.renderAdminTeacher = function() {
+window.renderAdminTeacher = async function() {
     const content = document.getElementById('adm-content');
     if (!content) return;
+
+    // আগে সেভ করা নিয়োগ ফরমগুলো একবার মূল তালিকায় যুক্ত হবে
+    if (!window._teacherDirectoryBackfillDone) {
+        try {
+            await window.ensureRecruitmentDirectoryBackfill();
+        } catch (error) {
+            console.error('শিক্ষক তালিকা সিঙ্ক ব্যর্থ:', error);
+        }
+    }
 
     const allTeachers = configData?.teachers || [];
     const search = adminTeacherSearch.toLowerCase();
@@ -58597,24 +60737,36 @@ window.switchTpTab = async function(tab) {
                         <i class="fa-solid fa-file-circle-exclamation text-rose-500"></i>
                         রিপোর্ট
                     </h3>
-                    <div class="grid grid-cols-3 gap-2">
+                    <div class="grid grid-cols-4 gap-1 sm:gap-2">
+                        
+                        <button onclick="switchTeacherPortalReportView('recruitment')"
+                            style="background-color:#d97706 !important;color:#ffffff !important;-webkit-appearance:none;appearance:none;"
+                            class="rounded-lg p-1.5 sm:p-3 min-h-[48px] text-[10px] sm:text-xs font-bold leading-tight flex flex-col sm:flex-row items-center justify-center gap-1">
+                            <i class="fa-solid fa-file-signature sm:mr-1 text-sm sm:text-base"></i>
+                            <span>নিয়োগ তথ্য</span>
+                        </button>
+
                         <button onclick="switchTeacherPortalReportView('received')"
                             style="background-color:#0284c7 !important;color:#ffffff !important;-webkit-appearance:none;appearance:none;"
-                            class="rounded-lg p-3 text-xs font-bold">
-                            প্রাপ্ত রিপোর্ট
+                            class="rounded-lg p-1.5 sm:p-3 min-h-[48px] text-[10px] sm:text-xs font-bold leading-tight flex flex-col sm:flex-row items-center justify-center gap-1">
+                            <i class="fa-solid fa-inbox sm:mr-1 text-sm sm:text-base"></i>
+                            <span>প্রাপ্ত রিপোর্ট</span>
                         </button>
 
                         <button onclick="switchTeacherPortalReportView('send')"
                             style="background-color:#059669 !important;color:#ffffff !important;-webkit-appearance:none;appearance:none;"
-                            class="rounded-lg p-3 text-xs font-bold">
-                            রিপোর্ট প্রেরণ
+                            class="rounded-lg p-1.5 sm:p-3 min-h-[48px] text-[10px] sm:text-xs font-bold leading-tight flex flex-col sm:flex-row items-center justify-center gap-1">
+                            <i class="fa-solid fa-paper-plane sm:mr-1 text-sm sm:text-base"></i>
+                            <span>রিপোর্ট প্রেরণ</span>
                         </button>
 
                         <button onclick="switchTeacherPortalReportView('student')"
                             style="background-color:#7c3aed !important;color:#ffffff !important;-webkit-appearance:none;appearance:none;"
-                            class="rounded-lg p-3 text-xs font-bold">
-                            শিক্ষার্থী রিপোর্ট
+                            class="rounded-lg p-1.5 sm:p-3 min-h-[48px] text-[10px] sm:text-xs font-bold leading-tight flex flex-col sm:flex-row items-center justify-center gap-1">
+                            <i class="fa-solid fa-user-graduate sm:mr-1 text-sm sm:text-base"></i>
+                            <span>শিক্ষার্থী রিপোর্ট</span>
                         </button>
+
                     </div>
                 </div>
 
@@ -70386,7 +72538,22 @@ async function renderTeacherLeaveManagement(container) {
                 return true; 
             });
         }
-
+        if (myApps.length === 0) {
+            container.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-16 px-4 text-center">
+                    <div class="w-16 h-16 rounded-full bg-teal-50 flex items-center justify-center mb-4">
+                        <i class="fa-solid fa-calendar-check text-3xl text-teal-500"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-700 mb-2">
+                        কোনো ছুটির আবেদন নেই
+                    </h3>
+                    <p class="text-sm text-slate-500">
+                        এখনো কোনো শিক্ষক ছুটির আবেদন জমা দেননি।
+                    </p>
+                </div>
+            `;
+            return;
+        }
         // নতুন আগে
         myApps.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
@@ -70569,7 +72736,7 @@ console.log('✅ শিক্ষকদের ছুটির আবেদন ম
 
 // ─── গ্লোবাল স্টেট ───
 window._acctNew = {
-    subPage: '',           // '', 'dashboard', 'budget', 'income', 'expense', 'monthly', 'annual', 'donor'
+    subPage: '',           // '', 'dashboard', 'budget', 'income', 'expense', 'monthly', 'annual', 'donor',
     currentYearId: '',     // বর্তমান অর্থবছরের id
     currentYear: null,     // { id, name, startDate, endDate, openingBalance }
     budgetData: null,      // { columns: [], rows: [], yearId }
@@ -84036,7 +86203,13 @@ async function loadTeacherAttStatuses(type, date) {
             st.records = existing;
         } catch (err) { console.warn('load teacher att:', err); }
 
-        const deptKeyMap = { shariah: 'শরীয়াহ', hifz: 'হিফযুল কুরআন', noorani: 'নূরানী-নাযেরা', non_res: 'অনাবাসিক' };
+        const deptKeyMap = {
+            shariah: 'শরীয়াহ',
+            hifz: 'হিফযুল কুরআন',
+            noorani: 'নূরানী-নাযেরা',
+            non_res: 'অনাবাসিক',
+            other: 'অন্যান্য'
+        };
         const expectedTeacherDept = deptKeyMap[st.dept] || st.dept;
         
         const teachers = (configData?.teachers || []).filter(t => {
@@ -86709,12 +88882,19 @@ window.switchTeacherPortalReportView = async function(view) {
     if (!root) return;
 
     if (view === 'send') {
+
         renderTeacherPortalSendForm(root);
 
     } else if (view === 'student') {
+
         await renderTeacherStudentReports(root);
 
+    } else if (view === 'recruitment') {
+
+        await window.renderTeacherPortalRecruitment(root);
+
     } else {
+
         await renderTeacherPortalReceived(root);
     }
 };
@@ -86942,6 +89122,268 @@ window.renderTeacherPortalReceived = async function(root) {
 
     } catch (err) {
         root.innerHTML = `<p class="text-red-500">${err.message}</p>`;
+    }
+};
+
+// =========================================================
+// শিক্ষক প্রোফাইল: নিজের নিয়োগ তথ্য দেখা
+// কার্ড নম্বর দিয়ে নিজের ফরম শনাক্ত করা হবে
+// =========================================================
+
+window.renderTeacherPortalRecruitment = async function(root) {
+
+    root.innerHTML = `
+        <div class="bg-white border rounded-xl p-6 text-center">
+            <i class="fa-solid fa-spinner fa-spin text-2xl text-amber-600"></i>
+            <p class="text-sm text-slate-500 mt-2">নিজের নিয়োগ তথ্য লোড হচ্ছে...</p>
+        </div>
+    `;
+
+    try {
+
+        const authUser =
+            window.fbAuth?.currentUser || window.currentUser;
+
+        if (!authUser?.uid) {
+            throw new Error('শিক্ষকের লগইন তথ্য পাওয়া যায়নি।');
+        }
+
+        const {
+            doc,
+            getDoc,
+            collection,
+            query,
+            where,
+            getDocs
+        } = window.fbFuncs;
+
+        if (!window.fbDB || !getDoc || !getDocs || !query || !where) {
+            throw new Error('Firebase সংযোগ পাওয়া যায়নি।');
+        }
+
+        // Firebase users ডকুমেন্ট থেকে নিজের তথ্য সংগ্রহ
+        const userSnap = await getDoc(
+            doc(window.fbDB, 'users', authUser.uid)
+        );
+
+        if (!userSnap.exists()) {
+            throw new Error('আপনার অ্যাকাউন্টের তথ্য পাওয়া যায়নি।');
+        }
+
+        const userData = userSnap.data();
+
+        if (userData.role !== 'teacher') {
+            throw new Error('এই অংশটি শুধু শিক্ষকদের জন্য।');
+        }
+
+        const cardNumber = String(
+            userData.cardNumber || ''
+        ).trim();
+
+        if (!cardNumber) {
+            throw new Error(
+                'আপনার অ্যাকাউন্টে শিক্ষক কার্ড নম্বর যুক্ত নেই। প্রশাসনের সঙ্গে যোগাযোগ করুন।'
+            );
+        }
+
+        // শুধু নিজের কার্ড নম্বরের নিয়োগ ফরম সংগ্রহ
+        const recruitmentQuery = query(
+            collection(window.fbDB, 'teacherRecruitments'),
+            where('cardNumber', '==', cardNumber)
+        );
+
+        const snap = await getDocs(recruitmentQuery);
+
+        const records = snap.docs.map(d => ({
+            id: d.id,
+            ...d.data()
+        }));
+
+        if (!records.length) {
+
+            root.innerHTML = `
+                <div class="bg-white border rounded-xl p-6 sm:p-10 text-center">
+                    <div class="w-14 h-14 mx-auto rounded-full bg-amber-50 text-amber-600 flex items-center justify-center text-2xl mb-3">
+                        <i class="fa-solid fa-file-circle-question"></i>
+                    </div>
+
+                    <h3 class="font-bold text-slate-700">
+                        নিয়োগ তথ্য পাওয়া যায়নি
+                    </h3>
+
+                    <p class="text-sm text-slate-500 mt-2">
+                        আপনার কার্ড নম্বরের সঙ্গে যুক্ত কোনো নিয়োগ ফরম পাওয়া যায়নি।
+                    </p>
+
+                    <p class="text-xs text-slate-400 mt-3">
+                        কার্ড নম্বর: ${escapeHtml(cardNumber)}
+                    </p>
+                </div>
+            `;
+
+            return;
+        }
+
+        // নতুন ফরম আগে দেখানোর জন্য সাজানো
+        records.sort((a, b) => {
+            const timeA = a.createdAt?.seconds
+                ? a.createdAt.seconds
+                : 0;
+
+            const timeB = b.createdAt?.seconds
+                ? b.createdAt.seconds
+                : 0;
+
+            return timeB - timeA;
+        });
+
+        const fields = [
+            ['শিক্ষকের নাম', 'teacherName'],
+            ['শিক্ষক কার্ড নম্বর', 'cardNumber'],
+            ['পিতার নাম', 'fatherName'],
+            ['জন্মতারিখ', 'birthDate'],
+            ['বয়স', 'age'],
+            ['পরিচয়পত্র নম্বর', 'idNumber'],
+            ['মোবাইল', 'phone'],
+            ['ঠিকানা', 'address'],
+            ['মোট অভিজ্ঞতা', 'totalExperience'],
+            ['নিয়োগ বিভাগ', 'department'],
+            ['নিয়োগের পদ', 'position'],
+            ['নিয়োগের তারিখ', 'appointmentDate'],
+            ['মাসিক বেতন', 'salary'],
+            ['বোনাস', 'bonus'],
+            ['অন্যান্য সুবিধা', 'benefits'],
+            ['ছুটির নীতি', 'leavePolicy'],
+            ['অধ্যক্ষের অনুমোদন', 'principal'],
+            ['সচিবের অনুমোদন', 'secretary'],
+            ['সভাপতির অনুমোদন', 'chairman']
+        ];
+
+        root.innerHTML = `
+            <div class="max-w-4xl mx-auto space-y-4">
+
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 sm:p-4">
+                    <div class="flex items-center gap-2 text-amber-800">
+                        <i class="fa-solid fa-file-signature text-lg"></i>
+                        <h3 class="font-bold">আমার নিয়োগ তথ্য</h3>
+                    </div>
+
+                    <p class="text-xs text-amber-700 mt-1">
+                        এখানে আপনার নিজের নিয়োগ ফরমের তথ্য দেখানো হচ্ছে।
+                    </p>
+                </div>
+
+                ${records.map((r, index) => {
+
+                    const serviceHTML = (r.services || []).map((s, i) => `
+                        <div class="bg-slate-50 rounded-lg p-3 mb-2 text-sm">
+                            <b>${i + 1}. ${escapeHtml(s.institution || 'প্রতিষ্ঠানের নাম নেই')}</b>
+                            <p class="text-slate-600 mt-1">
+                                ${escapeHtml(s.start || '—')}
+                                থেকে
+                                ${escapeHtml(s.end || 'বর্তমান')}
+                            </p>
+                        </div>
+                    `).join('');
+
+                    const termsHTML = (r.terms || []).map((t, i) => `
+                        <p class="text-sm text-slate-700 border-b py-2">
+                            ${i + 1}. ${escapeHtml(t)}
+                        </p>
+                    `).join('');
+
+                    return `
+                        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+
+                            <div class="bg-slate-50 border-b p-3 sm:p-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h3 class="font-bold text-slate-800">
+                                        নিয়োগ ফরম ${records.length > 1 ? (index + 1) : ''}
+                                    </h3>
+
+                                    <span class="text-xs bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full">
+                                        <i class="fa-solid fa-lock mr-1"></i>
+                                        শুধু দেখার জন্য
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="p-3 sm:p-5 space-y-4">
+
+                                ${r.photo ? `
+                                    <div class="flex justify-center">
+                                        <img
+                                            src="${String(r.photo).startsWith('data:image/') ? escapeHtml(r.photo) : ''}"
+                                            alt="শিক্ষকের ছবি"
+                                            class="w-28 h-28 sm:w-32 sm:h-32 object-cover rounded-xl border shadow-sm">
+                                    </div>
+                                ` : ''}
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+
+                                    ${fields.map(([label, key]) => `
+                                        <div class="border rounded-lg p-3 min-w-0">
+                                            <p class="text-xs text-slate-500 mb-1">
+                                                ${label}
+                                            </p>
+                                            <p class="text-sm font-semibold text-slate-800 whitespace-pre-wrap break-words">
+                                                ${escapeHtml(r[key] || '—')}
+                                            </p>
+                                        </div>
+                                    `).join('')}
+
+                                </div>
+
+                                <div class="border rounded-lg p-3">
+                                    <h4 class="font-bold text-sm text-slate-700 mb-3">
+                                        পূর্ববর্তী প্রতিষ্ঠানের খেদমত
+                                    </h4>
+
+                                    ${serviceHTML || '<p class="text-sm text-slate-400">কোনো তথ্য নেই</p>'}
+                                </div>
+
+                                <div class="border rounded-lg p-3">
+                                    <h4 class="font-bold text-sm text-slate-700 mb-2">
+                                        নিয়োগের শর্তাবলি
+                                    </h4>
+
+                                    ${termsHTML || '<p class="text-sm text-slate-400">কোনো তথ্য নেই</p>'}
+                                </div>
+
+                                <div class="bg-slate-50 rounded-lg p-3">
+                                    <p class="text-sm font-bold text-slate-700">
+                                        শিক্ষকের সম্মতি:
+                                        <span class="${r.consent ? 'text-emerald-600' : 'text-rose-600'}">
+                                            ${r.consent ? 'হ্যাঁ' : 'না'}
+                                        </span>
+                                    </p>
+                                </div>
+
+                            </div>
+                        </div>
+                    `;
+
+                }).join('')}
+
+            </div>
+        `;
+
+    } catch (error) {
+
+        console.error('নিজের নিয়োগ তথ্য লোড ব্যর্থ:', error);
+
+        root.innerHTML = `
+            <div class="bg-rose-50 border border-rose-200 rounded-xl p-4 sm:p-5 text-rose-700">
+                <div class="font-bold mb-2">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                    নিয়োগ তথ্য লোড করা যায়নি
+                </div>
+
+                <p class="text-sm break-words">
+                    ${escapeHtml(error.message || 'অজানা সমস্যা হয়েছে।')}
+                </p>
+            </div>
+        `;
     }
 };
 
