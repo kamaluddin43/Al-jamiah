@@ -72792,6 +72792,8 @@ window.renderAccountingMainMenu = function() {
             ${[
                 { page:'budget',       label:' বাজেট',              icon:'fa-clipboard-list',      color:'indigo' },
                 { page:'studentdues',  label:' ছাত্রপ্রদেয়',          icon:'fa-user-graduate',       color:'violet' },
+                { page:'salary',      label:' বেতন-ভাতা',             icon:'fa-money-bill-wave',      color:'emerald' },
+                { page:'matbakh',      label:' মাতবাখ ব্যবস্থাপনা',    icon:'fa-utensils',             color:'cyan' },
                 { page:'mahfil',       label:' মাহফিল',                icon:'fa-mosque',               color:'amber' },
                 { page:'income',       label:' আয়',                  icon:'fa-arrow-down',          color:'emerald' },
                 { page:'expense',      label:' ব্যয়',                 icon:'fa-arrow-up',            color:'rose' },
@@ -72799,7 +72801,11 @@ window.renderAccountingMainMenu = function() {
                 { page:'annual',       label:' বার্ষিক রিপোর্ট',     icon:'fa-chart-line',          color:'amber' },
                 { page:'donor',        label:' দাতা তালিকা',         icon:'fa-hand-holding-heart',  color:'pink' }
             ].map(b => `
-                <button onclick="${b.page === 'studentdues' ? "openStudentDuesPage('')" : "openAcctPageNew('" + b.page + "')"}" 
+                <button onclick="${b.page === 'studentdues'
+                                    ? "openStudentDuesPage('')"
+                                    : b.page === 'boarding'
+                                        ? "openBoardingManagement()"
+                                        : "openAcctPageNew('" + b.page + "')"}" 
                         class="group bg-white border border-slate-200 rounded-2xl p-5 md:p-7 shadow-md hover:shadow-xl transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-3 min-h-[140px] md:min-h-[170px]">
                     <!-- ★★★ এখানে আইকনের রঙ ও রাউন্ডেড বক্স যোগ করা হয়েছে ★★★ -->
                     <i class="fa-solid ${b.icon} text-white bg-${b.color}-500 rounded-xl w-12 h-12 flex items-center justify-center text-3xl md:text-4xl group-hover:scale-110 transition-transform"></i>
@@ -73186,6 +73192,10 @@ window.openAcctPageNew = async function(page) {
 
     try {
         if (page === 'budget')  await renderAcctBudget(container);
+        else if (page === 'salary') {
+            await window.renderTeacherPayrollMain(container);
+        }
+        else if (page === 'matbakh') await window.renderMatbakhManagement(container);
         else if (page === 'mahfil')  await renderAcctMahfil(container);
         else if (page === 'income')  await renderAcctIncome(container);
         else if (page === 'expense') await renderAcctExpenseNew(container);
@@ -74607,7 +74617,8 @@ async function renderAcctIncome(container) {
     filtered.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
     const total = filtered.reduce((a, r) => a + (Number(r.amount) || 0), 0);
-    const totalGeneral = filtered.filter(r => r._source === 'general').reduce((a, r) => a + (Number(r.amount) || 0), 0);
+    const totalGeneral = filtered.filter(r => r._source === 'general' && r.sourceType !== 'matbakh').reduce((a, r) => a + (Number(r.amount) || 0), 0);
+    const totalMatbakh = filtered.filter(r => r.sourceType === 'matbakh').reduce((a, r) => a + (Number(r.amount) || 0), 0);
     const totalMahfil  = filtered.filter(r => r._source === 'mahfil').reduce((a, r) => a + (Number(r.amount) || 0), 0);
 
     // ─── ক্যাটাগরি লিস্ট (সাধারণ + মাহফিল) ───
@@ -74649,7 +74660,7 @@ async function renderAcctIncome(container) {
             <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
                 <div>
                     <h3 class="text-base font-bold text-slate-800"><i class="fa-solid fa-arrow-down text-emerald-600"></i> আয় ব্যবস্থাপনা</h3>
-                    <p class="text-xs text-slate-500 mt-1">${year?.name || 'সব অর্থবছর'} — সাধারণ + মাহফিল</p>
+                    <p class="text-xs text-slate-500 mt-1">${year?.name || 'সব অর্থবছর'} — সাধারণ + মাতবাখ + মাহফিল</p>
                 </div>
                 <div class="flex gap-2 flex-wrap">
                     <button onclick="exportAcctIncomeCSV()" class="px-3 py-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 text-xs font-bold rounded-lg">
@@ -74961,35 +74972,53 @@ async function renderAcctExpenseNew(container) {
     filtered.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
     const total = filtered.reduce((a, r) => a + (Number(r.amount) || 0), 0);
-    const totalGeneral = filtered.filter(r => r._source === 'general').reduce((a, r) => a + (Number(r.amount) || 0), 0);
-    const totalMahfil  = filtered.filter(r => r._source === 'mahfil').reduce((a, r) => a + (Number(r.amount) || 0), 0);
 
-    const catOptions = ['শিক্ষক-কর্মচারী বেতন','খাবার','বিদ্যুৎ বিল','গ্যাস বিল','পানি বিল','ভবন ভাড়া','চিকিৎসা','শিক্ষা উপকরণ','অফিস','ভবন মেরামত','পরিবহন','আপ্যায়ন','অনুষ্ঠান','পরিচ্ছন্নতা','ইন্টারনেট','আসবাবপত্র','সম্পত্তি','অন্যান্য ব্যয়'];
+    // সাধারণ ব্যয় থেকে মাতবাখের ব্যয় আলাদা রাখা
+    const totalMatbakh = filtered
+        .filter(r => r._source === 'general' && r.sourceType === 'matbakh')
+        .reduce((a, r) => a + (Number(r.amount) || 0), 0);
+
+    const totalGeneral = filtered
+        .filter(r => r._source === 'general' && r.sourceType !== 'matbakh')
+        .reduce((a, r) => a + (Number(r.amount) || 0), 0);
+
+    const totalMahfil = filtered
+        .filter(r => r._source === 'mahfil')
+        .reduce((a, r) => a + (Number(r.amount) || 0), 0);
+
+    const catOptions = ['শিক্ষক-কর্মচারী বেতন','মাতবাখ ব্যয়','খাবার','বিদ্যুৎ বিল','গ্যাস বিল','পানি বিল','ভবন ভাড়া','চিকিৎসা','শিক্ষা উপকরণ','অফিস','ভবন মেরামত','পরিবহন','আপ্যায়ন','অনুষ্ঠান','পরিচ্ছন্নতা','ইন্টারনেট','আসবাবপত্র','সম্পত্তি','অন্যান্য ব্যয়'];
 
     // ─── টেবিল সারি ───
     let rowsHTML = filtered.map((r, i) => {
         const isMahfil = r._source === 'mahfil';
-        const rowBg = isMahfil ? 'hover:bg-amber-50' : 'hover:bg-rose-50';
-        const catColor = isMahfil ? 'text-amber-800' : 'text-rose-800';
+        const isMatbakh = r.sourceType === 'matbakh';
+
+        const rowBg = isMahfil ? 'hover:bg-amber-50' : (isMatbakh ? 'hover:bg-cyan-50' : 'hover:bg-rose-50');
+        const catColor = isMahfil ? 'text-amber-800' : (isMatbakh ? 'text-cyan-800' : 'text-rose-800');
+
         const badge = isMahfil
-            ? `<span class="inline-block bg-amber-100 text-amber-800 text-[9px] font-bold px-1.5 py-0.5 rounded ml-1"><i class="fa-solid fa-mosque"></i> মাহফিল</span>`
-            : '';
-        const actions = isMahfil
-            ? `<span class="text-[10px] text-amber-700 italic">মাহফিল মডিউলে</span>`
+            ? `<span class="inline-block bg-amber-100 text-amber-800 text-[9px] font-bold px-1.5 py-0.5 rounded ml-1">মাহফিল</span>`
+            : (isMatbakh
+                ? `<span class="inline-block bg-cyan-100 text-cyan-800 text-[9px] font-bold px-1.5 py-0.5 rounded ml-1">মাতবাখ</span>`
+                : '');
+
+        const actions = (isMahfil || isMatbakh)
+            ? `<span class="text-[10px] ${isMatbakh ? 'text-cyan-700' : 'text-amber-700'} italic">${isMatbakh ? 'মাতবাখ মডিউলে' : 'মাহফিল মডিউলে'}</span>`
             : `
                 <button onclick="editAcctExpenseNew('${r.id}')" class="text-blue-600 p-1" title="এডিট"><i class="fa-solid fa-pen text-xs"></i></button>
                 <button onclick="printAcctExpenseVoucher('${r.id}')" class="text-emerald-600 p-1" title="ভাউচার প্রিন্ট"><i class="fa-solid fa-print text-xs"></i></button>
                 ${r.receiptData ? `<button onclick="viewExpenseReceipt('${r.id}')" class="text-amber-600 p-1" title="বিল/রসিদ"><i class="fa-solid fa-paperclip text-xs"></i></button>` : ''}
                 <button onclick="deleteAcctExpenseNew('${r.id}')" class="text-red-600 p-1" title="ডিলিট"><i class="fa-solid fa-trash text-xs"></i></button>
-              `;
+            `;
+
         return `
-            <tr class="border-b ${rowBg} text-xs ${isMahfil ? 'bg-amber-50/30' : ''}">
+            <tr class="border-b ${rowBg} text-xs ${isMahfil ? 'bg-amber-50/30' : (isMatbakh ? 'bg-cyan-50/30' : '')}">
                 <td class="p-2 text-center text-slate-500">${i + 1}</td>
                 <td class="p-2 text-center">${r.date || '—'}</td>
                 <td class="p-2 font-bold ${catColor}">${r.category || '—'}${badge}</td>
                 <td class="p-2">${r.payee || '—'}</td>
                 <td class="p-2 text-center font-mono">${r.voucherNo || '—'}</td>
-                <td class="p-2 text-right font-bold ${isMahfil ? 'text-amber-700' : 'text-rose-700'}">${(Number(r.amount) || 0).toLocaleString('bn-BD')}</td>
+                <td class="p-2 text-right font-bold">${(Number(r.amount) || 0).toLocaleString('bn-BD')}</td>
                 <td class="p-2 text-center whitespace-nowrap">${actions}</td>
             </tr>
         `;
@@ -75012,7 +75041,7 @@ async function renderAcctExpenseNew(container) {
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-2 mb-3">
                 <div class="bg-rose-50 border border-rose-200 rounded-lg p-3 text-center">
                     <p class="text-[10px] font-bold text-rose-800">সর্বমোট ব্যয়</p>
                     <p class="text-lg font-bold text-rose-900">৳ ${total.toLocaleString('bn-BD')}</p>
@@ -75020,6 +75049,10 @@ async function renderAcctExpenseNew(container) {
                 <div class="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
                     <p class="text-[10px] font-bold text-orange-800">সাধারণ</p>
                     <p class="text-lg font-bold text-orange-900">৳ ${totalGeneral.toLocaleString('bn-BD')}</p>
+                </div>
+                <div class="bg-cyan-50 border border-cyan-200 rounded-lg p-3 text-center">
+                    <p class="text-[10px] font-bold text-cyan-800">মাতবাখ</p>
+                    <p class="text-lg font-bold text-cyan-900">৳ ${totalMatbakh.toLocaleString('bn-BD')}</p>
                 </div>
                 <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-center">
                     <p class="text-[10px] font-bold text-amber-800"><i class="fa-solid fa-mosque"></i> মাহফিল</p>
@@ -75477,24 +75510,75 @@ window.saveAcctExpenseWithVoucher = async function() {
     }
 };
 
+
 window.deleteAcctExpenseFromModal = async function(id) {
-    if (!confirm('এই ব্যয়টি মুছে ফেলবেন? এর রসিদ/বিল ডকুমেন্টও মুছে যাবে।')) return;
+    if (!confirm('এই ব্যয়টি মুছে ফেলবেন? বেতন-ভাতার সঙ্গে যুক্ত পরিশোধের রেকর্ডও মুছে যাবে।')) return;
+
     try {
         const { deleteDoc, doc, getDoc } = window.fbFuncs;
-        const oldSnap = await getDoc(doc(window.fbDB, ACCT_FS.EXPENSE, id));
-        const oldData = oldSnap.exists() ? oldSnap.data() : {};
-        
-        await deleteDoc(doc(window.fbDB, ACCT_FS.EXPENSE, id));
-        await logAcctAudit('expense_delete', { recordId: id, oldValue: oldData });
-        
+
+        // প্রথমে ব্যয়ের রেকর্ড সংগ্রহ
+        const expenseRef = doc(window.fbDB, ACCT_FS.EXPENSE, id);
+        const oldSnap = await getDoc(expenseRef);
+
+        if (!oldSnap.exists()) {
+            return showToast('⚠️ ব্যয়ের রেকর্ড পাওয়া যায়নি', 'warn');
+        }
+
+        const oldData = oldSnap.data();
+
+        // বেতন-ভাতার সঙ্গে যুক্ত পেমেন্টের আইডি সংগ্রহ
+        const salaryPaymentId =
+            oldData.sourceType === 'salary'
+                ? oldData.salaryPaymentId
+                : null;
+
+        // ব্যয়ের রেকর্ড ডিলিট
+        await deleteDoc(expenseRef);
+
+        // বেতন-ভাতার পেমেন্ট রেকর্ডও ডিলিট
+        if (salaryPaymentId) {
+            const paymentRef = doc(
+                window.fbDB,
+                TEACHER_PAYROLL_FS.PAYMENTS,
+                salaryPaymentId
+            );
+
+            const paymentSnap = await getDoc(paymentRef);
+
+            if (paymentSnap.exists()) {
+                await deleteDoc(paymentRef);
+            }
+        }
+
+        // অডিট লগ
+        await logAcctAudit('expense_delete', {
+            recordId: id,
+            oldValue: oldData,
+            salaryPaymentDeleted: !!salaryPaymentId
+        });
+
         document.getElementById('acct-expense-form-modal')?.remove();
-        showToast('🗑️ মুছে ফেলা হয়েছে', 'info');
+
+        showToast(
+            salaryPaymentId
+                ? '✅ ব্যয় ও বেতন-ভাতার পরিশোধের রেকর্ড মুছে ফেলা হয়েছে'
+                : '🗑️ ব্যয় মুছে ফেলা হয়েছে',
+            'success'
+        );
+
         openAcctPageNew('expense');
+
     } catch (err) {
-        showToast('❌ ' + err.message, 'error');
+        console.error('deleteAcctExpenseFromModal:', err);
+        showToast('❌ ডিলিট ব্যর্থ: ' + err.message, 'error');
     }
 };
 
+// ব্যয়ের তালিকার ডিলেট বাটনের জন্য Global Function
+window.deleteAcctExpenseNew = async function(id) {
+    return window.deleteAcctExpenseFromModal(id);
+};
 // ═══════════════════════════════════════════════════════════════
 // 【 ব্যয় এডিট মোড 】
 // ═══════════════════════════════════════════════════════════════
@@ -77917,8 +78001,23 @@ window.deleteAcctIncomeFromModal = async function(id) {
         const { deleteDoc, doc, getDoc } = window.fbFuncs;
         const oldSnap = await getDoc(doc(window.fbDB, ACCT_FS.INCOME, id));
         const oldData = oldSnap.exists() ? oldSnap.data() : {};
-        
-        await deleteDoc(doc(window.fbDB, ACCT_FS.INCOME, id));
+
+        // বেতন-ভাতার পেমেন্ট হলে সংশ্লিষ্ট পেমেন্ট রেকর্ডও মুছে যাবে
+        if (
+            oldData.sourceType === 'salary' &&
+            oldData.salaryPaymentId
+        ) {
+            await deleteDoc(
+                doc(
+                    window.fbDB,
+                    'teacherPayrollPayments',
+                    oldData.salaryPaymentId
+                )
+            );
+        }
+
+        // আয়-ব্যয়ের ব্যয় রেকর্ড মুছে ফেলা
+        await deleteDoc(doc(window.fbDB, ACCT_FS.EXPENSE, id));
         await logAcctAudit('income_delete', { recordId: id, oldValue: oldData });
         
         document.getElementById('acct-income-form-modal')?.remove();
@@ -92031,5 +92130,2102 @@ window.selectInvigilationRoutine = function(encodedId) {
     }
 })();
 </script>
+<script>
+// ============================================================
+// মাতবাখ ব্যবস্থাপনা — হিসাব বিভাগের সঙ্গে সমন্বিত
+// ডাটা ACCT_FS.EXPENSE-এ সংরক্ষিত হবে
+// ============================================================
+
+window._matbakhState = window._matbakhState || {
+    yearId: '',
+    month: '',
+    exactDate: '',
+    editId: '',
+    categories: [
+        'চাল', 'ডাল', 'তেল', 'লবন', 'মুদি আইটেম',
+        'আলু', 'পেয়াজ', 'রসুন', 'মসলা', 'মুরগী',
+        'মাছ', 'গরু', 'খাসি', 'তরকারী', 'হাড়ি-পাতিল',
+        'গ্যাস', 'লাকড়ি', 'বাবুর্চি বেতন', 'যাতায়াত খরচ'
+    ]
+};
+
+window.openMatbakhManagement = function() {
+    return window.openAcctPageNew('matbakh');
+};
+
+// ---------- ছোট হেল্পার ----------
+function matbakhTk(n) {
+    return '৳ ' + (Number(n) || 0).toLocaleString('bn-BD');
+}
+
+function matbakhBn(n) {
+    return (Number(n) || 0).toLocaleString('bn-BD');
+}
+
+window.renderMatbakhManagement = async function(container) {
+    const state = window._matbakhState;
+    const { collection, getDocs, query, where } = window.fbFuncs;
+
+    container.innerHTML = `
+        <div class="text-center py-16">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-cyan-100 text-cyan-700 mb-3">
+                <i class="fa-solid fa-circle-notch fa-spin text-2xl"></i>
+            </div>
+            <p class="text-sm text-slate-600">মাতবাখের হিসাব লোড হচ্ছে...</p>
+        </div>`;
+
+    try {
+        // ---- অর্থবছর লোড ----
+        const yearSnap = await getDocs(
+            collection(window.fbDB, ACCT_FS.YEARS)
+        );
+
+        const years = [];
+        yearSnap.forEach(d => years.push({ id: d.id, ...d.data() }));
+
+        years.sort((a, b) =>
+            String(b.startDate || '').localeCompare(String(a.startDate || ''))
+        );
+
+        if (!years.length) {
+            container.innerHTML = `
+                <div class="bg-white rounded-2xl p-10 text-center shadow-sm border border-cyan-100">
+                    <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center">
+                        <i class="fa-solid fa-calendar-plus text-2xl"></i>
+                    </div>
+                    <p class="font-bold text-slate-700 mb-1">কোনো অর্থবছর নেই</p>
+                    <p class="text-sm text-slate-500">প্রথমে হিসাব বিভাগে একটি অর্থবছর তৈরি করুন।</p>
+                </div>`;
+            return;
+        }
+
+        if (!years.some(y => y.id === state.yearId)) {
+            state.yearId =
+                window._acctNew?.currentYear?.id ||
+                years.find(y => y.isActive)?.id ||
+                years[0].id;
+        }
+
+        const selectedYear =
+            years.find(y => y.id === state.yearId) || years[0];
+
+        // ---- মাস তৈরি ----
+        const start = new Date(
+            (selectedYear.startDate || new Date().getFullYear() + '-01-01') +
+            'T00:00:00'
+        );
+
+        const end = new Date(
+            (selectedYear.endDate || new Date().getFullYear() + '-12-31') +
+            'T00:00:00'
+        );
+
+        const months = [];
+
+        if (!isNaN(start.getTime()) && !isNaN(end.getTime())) {
+            for (
+                let d = new Date(start.getFullYear(), start.getMonth(), 1),
+                    stop = new Date(end.getFullYear(), end.getMonth(), 1);
+                d <= stop;
+                d.setMonth(d.getMonth() + 1)
+            ) {
+                const key =
+                    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+                months.push({
+                    key,
+                    label: d.toLocaleDateString('bn-BD', {
+                        year: 'numeric',
+                        month: 'long'
+                    })
+                });
+            }
+        }
+
+        const currentMonth = new Date().toISOString().slice(0, 7);
+
+        if (!months.some(m => m.key === state.month)) {
+            state.month = months.some(m => m.key === currentMonth)
+                ? currentMonth
+                : (months[0]?.key || currentMonth);
+        }
+
+        // ---- ব্যয় লোড ----
+        const expenseSnap = await getDocs(query(
+            collection(window.fbDB, ACCT_FS.EXPENSE),
+            where('yearId', '==', selectedYear.id)
+        ));
+
+        const records = [];
+        expenseSnap.forEach(d => {
+            const r = { id: d.id, ...d.data() };
+            if (r.sourceType === 'matbakh') records.push(r);
+        });
+
+        records.sort((a, b) =>
+            String(b.date || '').localeCompare(String(a.date || ''))
+        );
+
+        // ---- খাত তালিকা ----
+        const usedCategories = records.flatMap(r =>
+            (r.matbakhItems || [])
+                .map(x => x.category)
+                .filter(Boolean)
+        );
+
+        state.categories = [...new Set([
+            ...state.categories,
+            ...usedCategories
+        ])];
+
+        // ---- ফিল্টার ----
+        const filtered = records.filter(r => {
+            if (state.exactDate) return r.date === state.exactDate;
+            return !state.month ||
+                String(r.date || '').startsWith(state.month);
+        });
+
+        const total = filtered.reduce(
+            (sum, r) => sum + (Number(r.amount) || 0),
+            0
+        );
+
+        const totalItems = filtered.reduce(
+            (sum, r) => sum + (Array.isArray(r.matbakhItems)
+                ? r.matbakhItems.length : 0),
+            0
+        );
+
+        // ---- অপশন ----
+        const yearOptions = years.map(y => `
+            <option value="${escapeHtml(y.id)}"
+                ${y.id === state.yearId ? 'selected' : ''}>
+                ${escapeHtml(y.name || 'অর্থবছর')}
+            </option>
+        `).join('');
+
+        const monthOptions = months.map(m => `
+            <option value="${m.key}"
+                ${m.key === state.month ? 'selected' : ''}>
+                ${m.label}
+            </option>
+        `).join('');
+
+        // ---- টেবিল সারি ----
+        let serial = 0;
+
+        const rowsHTML = filtered.flatMap(r => {
+            const items = Array.isArray(r.matbakhItems)
+                ? r.matbakhItems
+                : [];
+
+            return items.map((item, index) => {
+                serial++;
+                const first = index === 0;
+
+                return `
+                    <tr class="border-b border-slate-100 hover:bg-cyan-50/60 transition-colors text-xs align-top">
+                        <td class="p-2.5 text-center text-slate-500">
+                            ${matbakhBn(serial)}
+                        </td>
+
+                        <td class="p-2.5 text-center whitespace-nowrap text-slate-700">
+                            ${escapeHtml(r.date || '—')}
+                        </td>
+
+                        <td class="p-2.5 font-semibold text-slate-800">
+                            ${escapeHtml(item.category || '—')}
+                        </td>
+
+                        <td class="p-2.5 text-right font-bold text-rose-700 tabular-nums">
+                            ${matbakhBn(item.amount)}
+                        </td>
+
+                        <td class="p-2.5 text-center">
+                            ${first ? `
+                                <span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[11px]">
+                                    ${escapeHtml(r.voucherNo || '—')}
+                                </span>
+                            ` : ''}
+                        </td>
+
+                        <td class="p-2.5 text-slate-600">
+                            <div class="flex items-center justify-between gap-2 min-w-[150px]">
+                                <span class="min-w-0 break-words">
+                                    ${first ? escapeHtml(r.note || '—') : ''}
+                                </span>
+
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button
+                                        onclick="editMatbakhExpense('${r.id}')"
+                                        class="w-7 h-7 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 inline-flex items-center justify-center"
+                                        title="এডিট" aria-label="এডিট">
+                                        <i class="fa-solid fa-pen text-[11px]"></i>
+                                    </button>
+
+                                    <button
+                                        onclick="deleteMatbakhExpense('${r.id}')"
+                                        class="w-7 h-7 rounded-md bg-red-50 text-red-700 hover:bg-red-100 inline-flex items-center justify-center"
+                                        title="মুছুন" aria-label="মুছুন">
+                                        <i class="fa-solid fa-trash text-[11px]"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </td>
+
+                    </tr>
+                `;
+            });
+        }).join('') || `
+            <tr>
+                <td colspan="6" class="p-10 text-center">
+                    <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
+                        <i class="fa-solid fa-utensils text-xl"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-500">এই সময়ের কোনো মাতবাখ খরচ পাওয়া যায়নি।</p>
+                    <p class="text-xs text-slate-400 mt-1">উপরের ফরম থেকে নতুন এন্ট্রি যোগ করুন।</p>
+                </td>
+            </tr>`;
+
+        // ---- রেন্ডার ----
+        container.innerHTML = `
+            <div class="bg-white rounded-2xl shadow-sm border border-cyan-100 p-3 md:p-6">
+
+                <!-- হেডার -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-600 to-teal-600 text-white flex items-center justify-center shadow">
+                            <i class="fa-solid fa-utensils"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800 leading-tight">
+                                মাতবাখ ব্যবস্থাপনা
+                            </h3>
+                            <p class="text-xs text-slate-500">
+                                রান্না-পাকানো ও খাবারের বাজার খরচ
+                            </p>
+                        </div>
+                    </div>
+
+                    <button onclick="printMatbakhReport()"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg shadow-sm transition">
+                        <i class="fa-solid fa-print"></i> প্রিন্ট
+                    </button>
+                </div>
+
+                <!-- ফিল্টার -->
+                <div class="grid grid-cols-3 gap-1.5 sm:gap-2.5 bg-cyan-50/70 border border-cyan-100 rounded-xl p-2 sm:p-3 mb-4">
+
+                    <div class="min-w-0">
+                        <label class="block text-[9px] sm:text-[11px] font-bold text-slate-600 mb-1 whitespace-nowrap">
+                            অর্থবছর
+                        </label>
+                        <select
+                            onchange="_matbakhState.yearId=this.value; _matbakhState.month=''; _matbakhState.exactDate=''; openMatbakhManagement()"
+                            class="w-full min-w-0 border border-slate-200 rounded-lg p-1 sm:p-2 text-[10px] sm:text-sm bg-white focus:ring-2 focus:ring-cyan-300 focus:border-cyan-400 outline-none">
+                            ${yearOptions}
+                        </select>
+                    </div>
+
+                    <div class="min-w-0">
+                        <label class="block text-[9px] sm:text-[11px] font-bold text-slate-600 mb-1 whitespace-nowrap">
+                            মাস
+                        </label>
+                        <select
+                            onchange="_matbakhState.month=this.value; _matbakhState.exactDate=''; openMatbakhManagement()"
+                            class="w-full min-w-0 border border-slate-200 rounded-lg p-1 sm:p-2 text-[10px] sm:text-sm bg-white focus:ring-2 focus:ring-cyan-300 focus:border-cyan-400 outline-none">
+                            ${monthOptions}
+                        </select>
+                    </div>
+
+                    <div class="min-w-0">
+                        <label class="block text-[9px] sm:text-[11px] font-bold text-slate-600 mb-1 whitespace-nowrap">
+                            নির্দিষ্ট তারিখ
+                        </label>
+                        <div class="flex min-w-0 gap-1">
+                            <input
+                                type="date"
+                                value="${escapeHtml(state.exactDate)}"
+                                onchange="_matbakhState.exactDate=this.value; openMatbakhManagement()"
+                                class="w-full min-w-0 border border-slate-200 rounded-lg p-1 sm:p-2 text-[10px] sm:text-sm bg-white focus:ring-2 focus:ring-cyan-300 focus:border-cyan-400 outline-none">
+                            ${state.exactDate ? `
+                                <button
+                                    onclick="_matbakhState.exactDate=''; openMatbakhManagement()"
+                                    class="shrink-0 px-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700"
+                                    title="তারিখ ফিল্টার মুছুন">
+                                    <i class="fa-solid fa-xmark text-xs"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- সামারি কার্ড -->
+                <div class="grid grid-cols-3 gap-1.5 sm:gap-2.5 mb-5">
+
+                    <div class="bg-gradient-to-br from-cyan-600 to-teal-700 text-white rounded-xl p-2 sm:p-3.5 shadow-sm min-w-0">
+                        <p class="text-[9px] sm:text-[11px] font-semibold text-cyan-100 mb-0.5 truncate">মোট ব্যয়</p>
+                        <p class="text-sm sm:text-xl font-bold tabular-nums truncate">${matbakhTk(total)}</p>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-xl p-2 sm:p-3.5 shadow-sm min-w-0">
+                        <p class="text-[9px] sm:text-[11px] font-semibold text-slate-500 mb-0.5 truncate">মোট ভাউচার</p>
+                        <p class="text-sm sm:text-xl font-bold text-slate-800 tabular-nums truncate">
+                            ${matbakhBn(filtered.length)}
+                        </p>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-xl p-2 sm:p-3.5 shadow-sm min-w-0">
+                        <p class="text-[9px] sm:text-[11px] font-semibold text-slate-500 mb-0.5 truncate">মোট আইটেম</p>
+                        <p class="text-sm sm:text-xl font-bold text-slate-800 tabular-nums truncate">
+                            ${matbakhBn(totalItems)}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- এন্ট্রি ফরম -->
+                <div id="matbakh-entry-form"
+                    class="border border-cyan-200 rounded-xl p-2.5 sm:p-3 md:p-4 mb-5 bg-white shadow-sm">
+
+                    <div class="flex items-center justify-between gap-2 mb-2.5 sm:mb-3">
+                        <h4 class="font-bold text-xs sm:text-sm text-cyan-900 flex items-center gap-1.5 sm:gap-2 min-w-0"
+                            id="matbakh-form-title">
+                            <i class="fa-solid fa-plus-circle text-cyan-600 shrink-0"></i>
+                            <span class="truncate">নতুন মাতবাখ খরচ এন্ট্রি</span>
+                        </h4>
+                    </div>
+
+                    <!-- তারিখ ও ভাউচার: মোবাইলেও এক লাইন -->
+                    <div class="grid grid-cols-2 gap-2 sm:gap-2.5 mb-3">
+                        <div class="min-w-0">
+                            <label class="block text-[10px] sm:text-[11px] font-bold text-slate-600 mb-1">
+                                তারিখ <span class="text-rose-500">*</span>
+                            </label>
+                            <input id="matbakh-date"
+                                type="date"
+                                value="${new Date().toISOString().slice(0,10)}"
+                                class="w-full min-w-0 border border-slate-200 rounded-lg p-1.5 sm:p-2 text-xs sm:text-sm bg-white focus:ring-2 focus:ring-cyan-300 focus:border-cyan-400 outline-none">
+                        </div>
+
+                        <div class="min-w-0">
+                            <label class="block text-[10px] sm:text-[11px] font-bold text-slate-600 mb-1">ভাউচার নং</label>
+                            <input id="matbakh-voucher"
+                                type="text"
+                                placeholder="স্বয়ংক্রিয়"
+                                class="w-full min-w-0 border border-slate-200 rounded-lg p-1.5 sm:p-2 text-xs sm:text-sm bg-white focus:ring-2 focus:ring-cyan-300 focus:border-cyan-400 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <label class="text-[10px] sm:text-[11px] font-bold text-slate-600 truncate">
+                            মাতবাখের ব্যয়ের বিবরণ
+                        </label>
+
+                        <button type="button"
+                            onclick="addMatbakhItemRow()"
+                            class="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 bg-cyan-100 hover:bg-cyan-200 text-cyan-800 text-[10px] sm:text-xs font-bold rounded-lg transition shrink-0">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>নতুন</span>
+                        </button>
+                    </div>
+
+                    <!-- আইটেম টেবিল: মোবাইলে সংকুচিত -->
+                    <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                        <table class="w-full border-collapse" style="min-width:320px">
+                            <thead class="bg-cyan-800 text-white">
+                                <tr>
+                                    <th class="p-1.5 sm:p-2 text-[10px] sm:text-xs w-8 sm:w-12">ক্রম</th>
+                                    <th class="p-1.5 sm:p-2 text-[10px] sm:text-xs text-left">ব্যয়ের খাত</th>
+                                    <th class="p-1.5 sm:p-2 text-[10px] sm:text-xs text-right w-20 sm:w-32">টাকা</th>
+                                    <th class="p-1.5 sm:p-2 text-[10px] sm:text-xs w-8 sm:w-12">বাদ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="matbakh-item-rows" class="bg-white"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-3 flex items-center justify-between bg-cyan-50 border border-cyan-100 rounded-lg px-2.5 sm:px-3 py-2">
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-600">সাব-টোটাল</span>
+                        <span id="matbakh-form-subtotal" class="text-sm sm:text-base font-bold text-cyan-900 tabular-nums">৳ ০</span>
+                    </div>
+
+                    <div class="mt-3">
+                        <label class="block text-[10px] sm:text-[11px] font-bold text-slate-600 mb-1">মন্তব্য</label>
+                        <textarea id="matbakh-note"
+                            rows="2"
+                            placeholder="প্রয়োজনীয় মন্তব্য লিখুন"
+                            class="w-full border border-slate-200 rounded-lg p-1.5 sm:p-2 text-xs sm:text-sm bg-white focus:ring-2 focus:ring-cyan-300 focus:border-cyan-400 outline-none resize-y"></textarea>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 mt-3">
+                        <button id="matbakh-save-btn"
+                            onclick="saveMatbakhExpense()"
+                            class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 bg-cyan-700 hover:bg-cyan-800 text-white text-xs sm:text-sm font-bold rounded-lg shadow-sm transition disabled:opacity-60 disabled:cursor-not-allowed">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            হিসাব সংরক্ষণ
+                        </button>
+
+                        <button onclick="resetMatbakhForm()"
+                            class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-lg transition">
+                            <i class="fa-solid fa-rotate-left"></i> নতুন এন্ট্রি
+                        </button>
+                    </div>
+                </div>
+
+                <!-- চার্ট -->
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full border-collapse" style="min-width:650px">
+                        <thead class="bg-cyan-800 text-white sticky top-0">
+                            <tr>
+                                <th class="p-2.5 text-xs w-16">ক্রমিক</th>
+                                <th class="p-2.5 text-xs">তারিখ</th>
+                                <th class="p-2.5 text-xs text-left">ব্যয়ের খাত</th>
+                                <th class="p-2.5 text-xs text-right">টাকা</th>
+                                <th class="p-2.5 text-xs">ভাউচার নং</th>
+                                <th class="p-2.5 text-xs text-left">মন্তব্য</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>${rowsHTML}</tbody>
+
+                        <tfoot class="bg-cyan-100 font-bold">
+                            <tr>
+                                <td colspan="3" class="p-3 text-right text-slate-700">সর্বমোট</td>
+                                <td class="p-3 text-right text-rose-800 tabular-nums">${matbakhTk(total)}</td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>`;
+
+        window._matbakhSelectedYear = selectedYear;
+
+        // এডিট মোডে থাকলে ফর্ম পুনরুদ্ধার, নাহলে প্রথম খালি সারি
+        if (state.editId) {
+            await loadMatbakhEditForm(state.editId);
+        } else {
+            window.addMatbakhItemRow();
+        }
+
+        updateMatbakhSubtotal();
+
+    } catch (err) {
+        console.error('Matbakh load:', err);
+
+        container.innerHTML = `
+            <div class="bg-red-50 border border-red-200 rounded-xl p-5 text-red-700">
+                <p class="font-bold mb-1"><i class="fa-solid fa-triangle-exclamation"></i> মাতবাখের হিসাব লোড করা যায়নি</p>
+                <p class="text-sm">${escapeHtml(err.message)}</p>
+            </div>`;
+    }
+};
+
+
+// ---------- আইটেম সারি ----------
+window.addMatbakhItemRow = function(category = '', amount = '') {
+    const host = document.getElementById('matbakh-item-rows');
+    if (!host) return;
+
+    const state = window._matbakhState;
+
+    if (category && !state.categories.includes(category)) {
+        state.categories.push(category);
+    }
+
+    const options = state.categories.map(c => `
+        <option value="${escapeHtml(c)}"
+            ${c === category ? 'selected' : ''}>
+            ${escapeHtml(c)}
+        </option>
+    `).join('');
+
+    const row = document.createElement('tr');
+    row.className = 'border-b border-slate-100 hover:bg-cyan-50/60 transition-colors text-[11px] sm:text-xs';
+
+    row.innerHTML = `
+        <td class="p-1 sm:p-2 text-center text-slate-500 matbakh-serial"></td>
+
+        <td class="p-1 sm:p-2 min-w-0">
+            <select
+                class="matbakh-item-category w-full min-w-0 border border-slate-200 rounded-md sm:rounded-lg p-1 sm:p-2 text-[11px] sm:text-sm bg-white focus:ring-2 focus:ring-cyan-300 focus:border-cyan-400 outline-none"
+                onchange="handleMatbakhCategoryChange(this)">
+                <option value="">খাত নির্বাচন</option>
+                ${options}
+                <option value="__new__">＋ নতুন খাত</option>
+            </select>
+        </td>
+
+        <td class="p-1 sm:p-2">
+            <input
+                type="number"
+                min="0"
+                step="0.01"
+                class="matbakh-item-amount w-full min-w-0 border border-slate-200 rounded-md sm:rounded-lg p-1 sm:p-2 text-[11px] sm:text-sm text-right bg-white focus:ring-2 focus:ring-cyan-300 focus:border-cyan-400 outline-none tabular-nums"
+                placeholder="টাকা"
+                value="${escapeHtml(amount)}"
+                oninput="updateMatbakhSubtotal()">
+        </td>
+
+        <td class="p-1 sm:p-2 text-center">
+            <button type="button"
+                onclick="this.closest('tr').remove(); updateMatbakhSerials(); updateMatbakhSubtotal();"
+                class="w-6 h-6 sm:w-8 sm:h-8 rounded-md bg-red-50 text-red-600 hover:bg-red-100 inline-flex items-center justify-center"
+                title="আইটেম বাদ দিন" aria-label="আইটেম বাদ দিন">
+                <i class="fa-solid fa-trash text-[10px] sm:text-xs"></i>
+            </button>
+        </td>
+    `;
+
+    host.appendChild(row);
+    updateMatbakhSerials();
+    updateMatbakhSubtotal();
+};
+
+
+// ---------- নতুন খাত ----------
+window.handleMatbakhCategoryChange = function(select) {
+    if (select.value !== '__new__') {
+        updateMatbakhSubtotal();
+        return;
+    }
+
+    const name = prompt('নতুন ব্যয়ের খাতের নাম লিখুন:');
+
+    if (!name || !name.trim()) {
+        select.value = '';
+        return;
+    }
+
+    const category = name.trim();
+    const state = window._matbakhState;
+
+    if (!state.categories.includes(category)) {
+        state.categories.push(category);
+    }
+
+    const option = document.createElement('option');
+    option.value = category;
+    option.textContent = category;
+
+    select.insertBefore(option, select.options[select.options.length - 1]);
+    select.value = category;
+};
+
+
+// ---------- ক্রমিক ----------
+window.updateMatbakhSerials = function() {
+    const rows = document.querySelectorAll('#matbakh-item-rows tr');
+
+    rows.forEach((row, index) => {
+        const cell = row.querySelector('.matbakh-serial');
+        if (cell) cell.textContent = matbakhBn(index + 1);
+    });
+};
+
+
+// ---------- সাব-টোটাল ----------
+window.updateMatbakhSubtotal = function() {
+    const el = document.getElementById('matbakh-form-subtotal');
+    if (!el) return;
+
+    let sum = 0;
+
+    document.querySelectorAll('#matbakh-item-rows .matbakh-item-amount')
+        .forEach(inp => {
+            sum += Number(inp.value) || 0;
+        });
+
+    el.textContent = matbakhTk(sum);
+};
+
+
+// ---------- ফরম রিসেট ----------
+window.resetMatbakhForm = function() {
+    window._matbakhState.editId = '';
+
+    const date = document.getElementById('matbakh-date');
+    const voucher = document.getElementById('matbakh-voucher');
+    const note = document.getElementById('matbakh-note');
+    const rows = document.getElementById('matbakh-item-rows');
+    const title = document.getElementById('matbakh-form-title');
+    const btn = document.getElementById('matbakh-save-btn');
+    const form = document.getElementById('matbakh-entry-form');
+
+    if (date) date.value = new Date().toISOString().slice(0, 10);
+    if (voucher) voucher.value = '';
+    if (note) note.value = '';
+    if (rows) rows.innerHTML = '';
+
+    if (title) {
+        title.innerHTML = `
+            <i class="fa-solid fa-plus-circle text-cyan-600"></i>
+            নতুন মাতবাখ খরচ এন্ট্রি`;
+    }
+
+    if (form) {
+        form.classList.remove('ring-2', 'ring-amber-300', 'border-amber-300');
+        form.classList.add('border-cyan-200');
+    }
+
+    if (btn) {
+        btn.innerHTML =
+            '<i class="fa-solid fa-floppy-disk"></i> হিসাব সংরক্ষণ';
+    }
+
+    window.addMatbakhItemRow();
+    updateMatbakhSubtotal();
+};
+
+
+// ---------- এডিট ফরম লোড ----------
+async function loadMatbakhEditForm(id) {
+    const { doc, getDoc } = window.fbFuncs;
+
+    const snap = await getDoc(doc(window.fbDB, ACCT_FS.EXPENSE, id));
+
+    if (!snap.exists() || snap.data().sourceType !== 'matbakh') {
+        showToast('মাতবাখের রেকর্ড পাওয়া যায়নি', 'error');
+        return;
+    }
+
+    const data = snap.data();
+
+    window._matbakhState.editId = id;
+
+    const dateEl = document.getElementById('matbakh-date');
+    const voucherEl = document.getElementById('matbakh-voucher');
+    const noteEl = document.getElementById('matbakh-note');
+
+    if (dateEl) dateEl.value = data.date || '';
+    if (voucherEl) voucherEl.value = data.voucherNo || '';
+    if (noteEl) noteEl.value = data.note || '';
+
+    const host = document.getElementById('matbakh-item-rows');
+    host.innerHTML = '';
+
+    (data.matbakhItems || []).forEach(item => {
+        window.addMatbakhItemRow(item.category, item.amount);
+    });
+
+    if (!data.matbakhItems?.length) {
+        window.addMatbakhItemRow();
+    }
+
+    const title = document.getElementById('matbakh-form-title');
+    const btn = document.getElementById('matbakh-save-btn');
+    const form = document.getElementById('matbakh-entry-form');
+
+    if (title) {
+        title.innerHTML = `
+            <i class="fa-solid fa-pen-to-square text-amber-600"></i>
+            মাতবাখের হিসাব সম্পাদনা`;
+    }
+
+    if (btn) {
+        btn.innerHTML =
+            '<i class="fa-solid fa-check"></i> পরিবর্তন সংরক্ষণ';
+    }
+
+    if (form) {
+        form.classList.remove('border-cyan-200');
+        form.classList.add('ring-2', 'ring-amber-300', 'border-amber-300');
+    }
+
+    updateMatbakhSubtotal();
+}
+
+
+// ---------- এডিট (বাহ্যিক API) ----------
+window.editMatbakhExpense = async function(id) {
+    try {
+        await loadMatbakhEditForm(id);
+
+        document.getElementById('matbakh-form-title')?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+        });
+    } catch (err) {
+        showToast('এডিট লোড হয়নি: ' + err.message, 'error');
+    }
+};
+
+
+// ---------- সেভ ----------
+window.saveMatbakhExpense = async function() {
+    const state = window._matbakhState;
+    const year = window._matbakhSelectedYear;
+
+    if (!year) {
+        return showToast('প্রথমে অর্থবছর নির্বাচন করুন', 'warn');
+    }
+
+    const date =
+        document.getElementById('matbakh-date')?.value || '';
+
+    const voucherInput =
+        document.getElementById('matbakh-voucher');
+
+    const note =
+        document.getElementById('matbakh-note')?.value.trim() || '';
+
+    // FIX: tr সারি থেকে আইটেম সংগ্রহ
+    const rows = [
+        ...document.querySelectorAll('#matbakh-item-rows tr')
+    ];
+
+    const items = rows.map(row => ({
+        category:
+            row.querySelector('.matbakh-item-category')?.value.trim() || '',
+        amount:
+            Number(row.querySelector('.matbakh-item-amount')?.value) || 0
+    })).filter(x => x.category && x.amount > 0);
+
+    if (!date) {
+        return showToast('তারিখ নির্বাচন করুন', 'warn');
+    }
+
+    if (!items.length) {
+        return showToast('কমপক্ষে একটি খাত ও টাকার পরিমাণ দিন', 'warn');
+    }
+
+    const total = items.reduce((sum, x) => sum + x.amount, 0);
+
+    const btn = document.getElementById('matbakh-save-btn');
+    const oldHTML = btn?.innerHTML || '';
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML =
+            '<i class="fa-solid fa-spinner fa-spin"></i> সংরক্ষণ হচ্ছে';
+    }
+
+    try {
+        const {
+            addDoc,
+            setDoc,
+            doc,
+            collection,
+            getDoc,
+            serverTimestamp
+        } = window.fbFuncs;
+
+        let voucherNo = voucherInput?.value.trim() || '';
+
+        if (!voucherNo && state.editId) {
+            const oldSnap = await getDoc(
+                doc(window.fbDB, ACCT_FS.EXPENSE, state.editId)
+            );
+            voucherNo = oldSnap.data()?.voucherNo || '';
+        }
+
+        if (!voucherNo) {
+            voucherNo = await generateVoucherNo(true);
+        }
+
+        const payload = {
+            yearId: year.id,
+            yearName: year.name || '',
+            date,
+            voucherNo,
+
+            category: 'মাতবাখ ব্যয়',
+            payee: 'মাতবাখ',
+            amount: total,
+            method: 'cash',
+            note,
+
+            sourceType: 'matbakh',
+            matbakhItems: items,
+
+            updatedAt: serverTimestamp(),
+            updatedBy: currentUser?.uid || 'unknown'
+        };
+
+        if (state.editId) {
+            await setDoc(
+                doc(window.fbDB, ACCT_FS.EXPENSE, state.editId),
+                payload,
+                { merge: true }
+            );
+
+            await logAcctAudit('matbakh_expense_edit', {
+                recordId: state.editId,
+                newValue: payload
+            });
+
+            showToast('মাতবাখের হিসাব আপডেট হয়েছে', 'success');
+        } else {
+            payload.createdAt = serverTimestamp();
+            payload.createdBy = currentUser?.uid || 'unknown';
+
+            const ref = await addDoc(
+                collection(window.fbDB, ACCT_FS.EXPENSE),
+                payload
+            );
+
+            await logAcctAudit('matbakh_expense_create', {
+                recordId: ref.id,
+                newValue: payload
+            });
+
+            showToast('মাতবাখের হিসাব সংরক্ষিত হয়েছে', 'success');
+        }
+
+        state.editId = '';
+        state.month = String(date).slice(0, 7);
+        state.exactDate = '';
+
+        await window.openAcctPageNew('matbakh');
+
+    } catch (err) {
+        console.error('Matbakh save:', err);
+        showToast('সংরক্ষণ ব্যর্থ: ' + err.message, 'error');
+
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = oldHTML;
+        }
+    }
+};
+
+
+// ---------- ডিলিট ----------
+window.deleteMatbakhExpense = async function(id) {
+    if (!confirm(
+        'এই দিনের সম্পূর্ণ মাতবাখ ভাউচার ও এর সব আইটেম মুছে ফেলবেন?'
+    )) return;
+
+    try {
+        const { doc, getDoc, deleteDoc } = window.fbFuncs;
+
+        const ref = doc(window.fbDB, ACCT_FS.EXPENSE, id);
+        const snap = await getDoc(ref);
+        const oldValue = snap.exists() ? snap.data() : {};
+
+        await deleteDoc(ref);
+
+        await logAcctAudit('matbakh_expense_delete', {
+            recordId: id,
+            oldValue
+        });
+
+        showToast('মাতবাখের হিসাব মুছে ফেলা হয়েছে', 'success');
+
+        await window.openAcctPageNew('matbakh');
+    } catch (err) {
+        showToast('মুছতে সমস্যা হয়েছে: ' + err.message, 'error');
+    }
+};
+
+
+// ---------- প্রিন্ট ----------
+window.printMatbakhReport = function() {
+    const el = document.querySelector('#acct-content .bg-white');
+    if (!el) return;
+
+    const w = window.open('', '_blank');
+
+    if (!w) {
+        return showToast('প্রিন্ট উইন্ডো খুলতে অনুমতি দিন', 'warn');
+    }
+
+    // ক্লোন করে অবাঞ্ছিত অংশ সরাই
+    const clone = el.cloneNode(true);
+
+    clone.querySelectorAll(
+        'button, #matbakh-entry-form, .bg-cyan-50\\/70, [onclick]'
+    ).forEach(n => {
+        // ইনপুট/সিলেক্ট ফিল্টার বাদ
+        if (n.tagName === 'INPUT' || n.tagName === 'SELECT') return;
+        if (n.closest('#matbakh-entry-form')) return;
+        if (n.matches('#matbakh-entry-form')) return;
+        if (n.matches('.bg-cyan-50\\/70')) n.remove();
+        else if (n.tagName === 'BUTTON') n.remove();
+        else n.remove();
+    });
+
+    // ফিল্টার গ্রিড বাদ
+    const filterGrid = clone.querySelector('.bg-cyan-50\\/70');
+    if (filterGrid) filterGrid.remove();
+
+    const wDoc = w.document;
+
+    wDoc.write(`
+        <html>
+        <head>
+            <title>মাতবাখ ব্যয়ের হিসাব</title>
+            <meta charset="UTF-8">
+
+            <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+
+            <style>
+                * { box-sizing: border-box; }
+
+                body {
+                    font-family: 'Hind Siliguri', sans-serif;
+                    padding: 10px;
+                    color: #1e293b;
+                }
+
+                h3 { font-size: 18px; margin: 0 0 2px; }
+                p  { margin: 0; }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-top: 8px;
+                }
+
+                th, td {
+                    border: 1px solid #94a3b8;
+                    padding: 6px;
+                    font-size: 12px;
+                    vertical-align: top;
+                }
+
+                th {
+                    background: #155e75;
+                    color: #fff;
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
+                }
+
+                tfoot td {
+                    background: #cffafe;
+                    font-weight: 700;
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
+                }
+
+                /* হেডার আইকন/গ্রেডিয়েন্ট প্রিন্টে সরল */
+                .bg-gradient-to-br {
+                    background: #0e7490 !important;
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
+                }
+
+                .shadow-sm, .shadow { box-shadow: none !important; }
+
+                @page {
+                    size: A4 portrait;
+                    margin: 10mm;
+                }
+            </style>
+        </head>
+        <body>${clone.innerHTML}</body>
+        </html>
+    `);
+
+    wDoc.close();
+
+    w.onload = () => {
+        w.focus();
+        w.print();
+    };
+};
+
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// শিক্ষক বেতন-ভাতা ব্যবস্থাপনা (v2 — মোবাইল-বান্ধব)
+// Recruitment + Teacher Attendance + Accounting Expense
+// ═══════════════════════════════════════════════════════════════
+
+window._salaryState = window._salaryState || {
+    month: new Date().toISOString().slice(0, 7),
+    rows: [],
+    payments: [],
+    payrolls: [],
+    settings: [],
+    attendance: [],
+    yearAttendance: [],
+    search: '',
+    filter: 'all',        // all | due | paid | partial
+    expanded: {}          // teacherId -> boolean
+};
+
+const TEACHER_PAYROLL_FS = {
+    PAYROLL: 'teacherPayrolls',
+    PAYMENTS: 'teacherPayrollPayments',
+    SETTINGS: 'teacherPayrollSettings'
+};
+
+function salaryNumber(v) {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function salaryEsc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+}
+
+function salaryMoney(v) {
+    return '৳ ' + salaryNumber(v).toLocaleString('bn-BD', {
+        maximumFractionDigits: 2
+    });
+}
+
+function salaryDocId(teacherId, month) {
+    return String(teacherId).replace(/[^a-zA-Z0-9_-]/g, '_') + '_' + month;
+}
+
+function salaryIsMobile() {
+    return window.matchMedia('(max-width: 767px)').matches;
+}
+
+// ─── মূল পেজ ───
+window.renderTeacherPayrollMain = async function (container) {
+    const st = window._salaryState;
+
+    // হিসাব বিভাগের অর্থবছরগুলো লোড
+    const { collection, getDocs } = window.fbFuncs;
+    const yearSnap = await getDocs(
+        collection(window.fbDB, ACCT_FS.YEARS)
+    );
+
+    st.financialYears = yearSnap.docs.map(d => ({
+        id: d.id,
+        ...d.data()
+    })).sort((a, b) =>
+        String(b.startDate || '').localeCompare(String(a.startDate || ''))
+    );
+
+    // প্রথমবার অর্থবছর নির্বাচন
+    if (!st.financialYears.some(y => y.id === st.yearId)) {
+        const today = new Date();
+        const todayStr = [
+            today.getFullYear(),
+            String(today.getMonth() + 1).padStart(2, '0'),
+            String(today.getDate()).padStart(2, '0')
+        ].join('-');
+
+        const currentYear = st.financialYears.find(y =>
+            y.startDate && y.endDate &&
+            todayStr >= y.startDate && todayStr <= y.endDate
+        );
+
+        const activeYear = st.financialYears.find(y => y.isActive);
+
+        st.yearId = (
+            currentYear ||
+            activeYear ||
+            st.financialYears[0]
+        )?.id || '';
+    }
+
+    st.financialYear =
+        st.financialYears.find(y => y.id === st.yearId) || null;
+
+    // নির্বাচিত অর্থবছরের মাসের সীমা
+    const fyStartMonth = st.financialYear?.startDate?.slice(0, 7) || '';
+    const fyEndMonth = st.financialYear?.endDate?.slice(0, 7) || '';
+
+    if (
+        !st.month ||
+        (fyStartMonth && st.month < fyStartMonth) ||
+        (fyEndMonth && st.month > fyEndMonth)
+    ) {
+        const today = new Date();
+        const currentMonth = [
+            today.getFullYear(),
+            String(today.getMonth() + 1).padStart(2, '0')
+        ].join('-');
+
+        st.month = (
+            currentMonth >= fyStartMonth &&
+            currentMonth <= fyEndMonth
+        ) ? currentMonth : fyStartMonth;
+    }
+
+    container.innerHTML = `
+        <div class="bg-white rounded-xl border border-emerald-200 p-3 md:p-6">
+            <!-- হেডার -->
+            <div class="flex items-start justify-between flex-wrap gap-2 mb-4">
+                <div class="min-w-0">
+                    <h2 class="text-base md:text-xl font-bold text-emerald-900 leading-tight">
+                        <i class="fa-solid fa-money-bill-wave"></i>
+                        বেতন-ভাতা ব্যবস্থাপনা
+                    </h2>
+                    <p class="text-[11px] md:text-xs text-slate-500 mt-1">
+                        শিক্ষক নিয়োগ, হাজিরা ও হিসাব বিভাগের সঙ্গে সংযুক্ত
+                    </p>
+                </div>
+                <button onclick="openAcctPageNew('salary')"
+                    class="px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-bold active:scale-95 transition">
+                    <i class="fa-solid fa-rotate"></i> রিফ্রেশ
+                </button>
+            </div>
+
+            <!-- কন্ট্রোল বার -->
+            <div class="space-y-3 mb-4">
+
+            <!-- অর্থবছর + বেতন মাস — মোবাইলে পাশাপাশি -->
+            <div class="grid grid-cols-2 gap-2 mb-2">
+                <div>
+                    <label class="text-[11px] font-bold text-slate-600">অর্থ বছর</label>
+                    <select id="salary-year"
+                        onchange="changeTeacherPayrollYear(this.value)"
+                        class="w-full border border-slate-300 rounded-lg p-2 text-sm mt-1 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                        ${st.financialYears.length
+                            ? st.financialYears.map(y => `
+                                <option value="${salaryEsc(y.id)}"
+                                    ${y.id === st.yearId ? 'selected' : ''}>
+                                    ${salaryEsc(y.name || 'নামহীন অর্থবছর')}
+                                    ${y.isActive ? ' (সক্রিয়)' : ''}
+                                </option>
+                            `).join('')
+                            : '<option value="">কোনো অর্থবছর নেই</option>'
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-600">বেতন মাস</label>
+                    <input type="month" id="salary-month"
+                        value="${salaryEsc(st.month)}"
+                        min="${salaryEsc(fyStartMonth)}"
+                        max="${salaryEsc(fyEndMonth)}"
+                        ${!st.financialYear ? 'disabled' : ''}
+                        onchange="_salaryState.month=this.value; openAcctPageNew('salary')"
+                        class="w-full border border-slate-300 rounded-lg p-2 text-sm mt-1 focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+            </div>
+
+            <!-- মোট নির্ধারিত + পরিশোধ + বাকি — মোবাইলে এক লাইনে -->
+            <div class="grid grid-cols-3 gap-1.5 md:gap-2 mb-3">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2 md:p-3">
+                    <p class="text-[9px] md:text-[10px] text-emerald-700 font-bold leading-tight">মোট নির্ধারিত</p>
+                    <p id="salary-total-due" class="text-xs md:text-lg font-bold text-emerald-900 leading-tight mt-0.5">—</p>
+                </div>
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-2 md:p-3">
+                    <p class="text-[9px] md:text-[10px] text-blue-700 font-bold leading-tight">পরিশোধ</p>
+                    <p id="salary-total-paid" class="text-xs md:text-lg font-bold text-blue-900 leading-tight mt-0.5">—</p>
+                </div>
+                <div class="bg-red-50 border border-red-200 rounded-lg p-2 md:p-3">
+                    <p class="text-[9px] md:text-[10px] text-red-700 font-bold leading-tight">বাকি</p>
+                    <p id="salary-total-remaining" class="text-xs md:text-lg font-bold text-red-900 leading-tight mt-0.5">—</p>
+                </div>
+            </div>
+
+            <!-- সার্চ + ফিল্টার -->
+            <div class="flex flex-col sm:flex-row gap-2 mb-4">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input id="salary-search" type="text"
+                        placeholder="শিক্ষকের নাম খুঁজুন..."
+                        value="${salaryEsc(st.search)}"
+                        oninput="_salaryState.search=this.value; renderTeacherPayrollRows()"
+                        class="w-full border border-slate-300 rounded-lg pl-9 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <div class="flex gap-1 bg-slate-100 p-1 rounded-lg overflow-x-auto">
+                    ${['all:সব', 'due:বাকি', 'partial:আংশিক', 'paid:পরিশোধিত'].map(f => {
+                        const [k, label] = f.split(':');
+                        const active = st.filter === k;
+                        return `<button onclick="_salaryState.filter='${k}'; renderTeacherPayrollRows()"
+                            class="px-3 py-2 rounded-md text-xs font-bold whitespace-nowrap transition ${active ? 'bg-emerald-700 text-white shadow' : 'text-slate-600 hover:bg-white'}">${label}</button>`;
+                    }).join('')}
+                </div>
+            </div>
+
+            <div id="salary-main-content" class="text-center py-8 text-slate-400">
+                <i class="fa-solid fa-circle-notch fa-spin text-2xl"></i>
+                <p class="mt-2 text-sm">শিক্ষক ও হাজিরার তথ্য লোড হচ্ছে...</p>
+            </div>
+        </div>
+    `;
+
+    await loadTeacherPayrollData();
+};
+// ─── অর্থবছর পরিবর্তন ───
+window.changeTeacherPayrollYear = function (yearId) {
+    const st = window._salaryState;
+
+    const selectedYear = (st.financialYears || [])
+        .find(y => y.id === yearId);
+
+    if (!selectedYear) return;
+
+    st.yearId = selectedYear.id;
+    st.financialYear = selectedYear;
+
+    const startMonth = String(selectedYear.startDate || '').slice(0, 7);
+    const endMonth = String(selectedYear.endDate || '').slice(0, 7);
+
+    const today = new Date();
+    const currentMonth = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, '0')
+    ].join('-');
+
+    // আগের মাস নতুন অর্থবছরের মধ্যে থাকলে সেটি রাখবে
+    if (
+        !st.month ||
+        st.month < startMonth ||
+        st.month > endMonth
+    ) {
+        st.month = (
+            currentMonth >= startMonth &&
+            currentMonth <= endMonth
+        ) ? currentMonth : startMonth;
+    }
+
+    st.rows = [];
+    st.attendance = [];
+    st.yearAttendance = [];
+
+    openAcctPageNew('salary');
+};
+// ─── ডাটা লোড ───
+window.loadTeacherPayrollData = async function () {
+    const st = window._salaryState;
+    const month = st.month || new Date().toISOString().slice(0, 7);
+
+    try {
+        const { collection, getDocs, query, where } = window.fbFuncs;
+        if (!window.fbDB) throw new Error('Firebase সংযোগ নেই');
+
+        let teachers = window._recruitmentLoaded
+            ? window._recruitmentCache
+            : await window.loadRecruitmentFromFirestore();
+
+        teachers = (teachers || []).filter(t =>
+            t.teacherName && t.appointmentDate !== ''
+        );
+
+        const selectedYear = st.financialYear;
+
+        if (!selectedYear?.startDate || !selectedYear?.endDate) {
+            throw new Error('প্রথমে হিসাব বিভাগে অর্থবছর তৈরি ও নির্বাচন করুন।');
+        }
+
+        const [year, mon] = month.split('-').map(Number);
+
+        const actualMonthStart = `${month}-01`;
+        const actualMonthEnd =
+            `${month}-${String(new Date(year, mon, 0).getDate()).padStart(2, '0')}`;
+
+        // অর্থবছরের বাইরের তারিখ বাদ
+        const monthStart = actualMonthStart < selectedYear.startDate
+            ? selectedYear.startDate
+            : actualMonthStart;
+
+        const monthEnd = actualMonthEnd > selectedYear.endDate
+            ? selectedYear.endDate
+            : actualMonthEnd;
+
+        const yearStart = selectedYear.startDate;
+        const yearEnd = selectedYear.endDate;
+
+        const monthSnap = await getDocs(query(
+            collection(window.fbDB, 'teacherAttendance'),
+            where('date', '>=', monthStart),
+            where('date', '<=', monthEnd)
+        ));
+        const yearSnap = await getDocs(query(
+            collection(window.fbDB, 'teacherAttendance'),
+            where('date', '>=', yearStart),
+            where('date', '<=', yearEnd)
+        ));
+
+        st.attendance = monthSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        st.yearAttendance = yearSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        const payrollSnap = await getDocs(collection(window.fbDB, TEACHER_PAYROLL_FS.PAYROLL));
+        st.payrolls = payrollSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        // সব বেতন পরিশোধের রেকর্ড লোড
+        const paymentSnap = await getDocs(
+            collection(window.fbDB, TEACHER_PAYROLL_FS.PAYMENTS)
+        );
+
+        const allSalaryPayments = paymentSnap.docs.map(d => ({
+            id: d.id,
+            ...d.data()
+        }));
+
+        // আয়-ব্যয়ের মধ্যে বর্তমানে থাকা বেতন পরিশোধের রেকর্ড লোড
+        const expenseSnap = await getDocs(
+            collection(window.fbDB, ACCT_FS.EXPENSE)
+        );
+
+        // আয়-ব্যয়ে থাকা বৈধ বেতন পেমেন্ট আইডি
+        const validSalaryPaymentIds = new Set(
+            expenseSnap.docs
+                .map(d => d.data())
+                .filter(e =>
+                    e.sourceType === 'salary' &&
+                    e.salaryPaymentId
+                )
+                .map(e => e.salaryPaymentId)
+        );
+
+        // শুধু আয়-ব্যয়ে বিদ্যমান পেমেন্টগুলো গণনা হবে
+        st.payments = allSalaryPayments.filter(p =>
+            validSalaryPaymentIds.has(p.id)
+        );
+
+        const settingSnap = await getDocs(collection(window.fbDB, TEACHER_PAYROLL_FS.SETTINGS));
+        st.settings = settingSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        const [y, m] = month.split('-').map(Number);
+        const monthPayments = st.payments.filter(p => p.yearMonth === month);
+
+        st.rows = teachers.map(t => {
+            const teacherId = t.id;
+            const teacherName = String(t.teacherName || '').trim();
+            const payrollId = salaryDocId(teacherId, month);
+            const saved = st.payrolls.find(p => p.id === payrollId) || {};
+            const setting = st.settings.find(s => s.id === teacherId) || {};
+
+            const monthlyAttendance = st.attendance.filter(a =>
+                String(a.teacherName || '').trim() === teacherName
+            );
+            const annualAttendance = st.yearAttendance.filter(a =>
+                String(a.teacherName || '').trim() === teacherName
+            );
+
+            const absentDays = monthlyAttendance.filter(a => a.status === 'absent').length;
+            const annualLeaveTaken = annualAttendance.filter(a => a.status === 'leave').length;
+
+            const baseSalary = salaryNumber(saved.baseSalary ?? t.salary);
+            const dailySalary = baseSalary / 30;
+            const autoDeduction = dailySalary * absentDays;
+
+            const leaveEntitlement = Number(
+                saved.leaveEntitlement ?? setting.annualLeaveDays ?? 15
+            );
+            const unusedLeave = Math.max(0, leaveEntitlement - annualLeaveTaken);
+            const leaveCredit = m === 12 ? unusedLeave * dailySalary : 0;
+
+            const deductionManual = saved.deductionManual === true;
+            const deduction = deductionManual
+                ? salaryNumber(saved.deductionAmount)
+                : autoDeduction;
+
+            const food = salaryNumber(saved.foodAllowance);
+            const exam = salaryNumber(saved.examHonorarium);
+            const other = salaryNumber(saved.otherAllowance);
+
+            const bonus1Factor = Number(saved.bonus1Factor ?? 0);
+            const bonus2Factor = Number(saved.bonus2Factor ?? 0);
+            const bonus1 = baseSalary * bonus1Factor;
+            const bonus2 = baseSalary * bonus2Factor;
+
+            const totalDue = Math.max(0,
+                baseSalary - deduction + food + exam + other + bonus1 + bonus2 + leaveCredit
+            );
+
+            const paid = monthPayments
+                .filter(p => p.payrollId === payrollId)
+                .reduce((sum, p) => sum + salaryNumber(p.amount), 0);
+
+            return {
+                teacherId, teacherName,
+                department: t.department || '',
+                position: t.position || '',
+                recruitmentSalary: salaryNumber(t.salary),
+                recruitmentBonus: t.bonus || '',
+                recruitmentBenefits: t.benefits || '',
+                payrollId, baseSalary, absentDays, annualLeaveTaken,
+                leaveEntitlement, unusedLeave, autoDeduction, deduction,
+                food, exam, other, bonus1Factor, bonus2Factor, bonus1, bonus2,
+                leaveCredit, totalDue, paid,
+                remaining: Math.max(0, totalDue - paid)
+            };
+        });
+
+        renderTeacherPayrollRows();
+
+    } catch (err) {
+        console.error('Teacher payroll load:', err);
+        const area = document.getElementById('salary-main-content');
+        if (area) {
+            area.innerHTML = `
+                <div class="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 text-sm">
+                    <b><i class="fa-solid fa-triangle-exclamation"></i> তথ্য লোড করা যায়নি</b>
+                    <p class="mt-1">${salaryEsc(err.message)}</p>
+                </div>`;
+        }
+    }
+};
+
+// ─── হেল্পার: লাইভ টোটাল আপডেট ───
+window.salaryCalcRow = function (i) {
+    const r = window._salaryState.rows[i];
+    if (!r) return null;
+    const g = id => document.getElementById(id);
+    const v = id => salaryNumber(g(id)?.value);
+
+    const base = v(`sp-base-${i}`);
+    const food = v(`sp-food-${i}`);
+    const exam = v(`sp-exam-${i}`);
+    const other = v(`sp-other-${i}`);
+    const manual = g(`sp-manual-deduct-${i}`)?.checked || false;
+    const deduct = manual ? v(`sp-deduct-${i}`) : r.autoDeduction;
+    const leaveEnt = v(`sp-leave-${i}`);
+    const b1f = Number(g(`sp-bonus1-${i}`)?.value || 0);
+    const b2f = Number(g(`sp-bonus2-${i}`)?.value || 0);
+
+    const [y, m] = window._salaryState.month.split('-').map(Number);
+    const daily = base / 30;
+    const leaveCredit = m === 12
+        ? Math.max(0, leaveEnt - r.annualLeaveTaken) * daily
+        : 0;
+    const total = Math.max(0,
+        base - deduct + food + exam + other + base * b1f + base * b2f + leaveCredit
+    );
+    const remaining = Math.max(0, total - r.paid);
+
+    return { base, food, exam, other, manual, deduct, leaveEnt, b1f, b2f, leaveCredit, total, remaining };
+};
+
+window.salaryLiveUpdate = function (i) {
+    const c = salaryCalcRow(i);
+    if (!c) return;
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    set(`sp-total-${i}`, salaryMoney(c.total));
+    set(`sp-remaining-${i}`, salaryMoney(c.remaining));
+    set(`sp-auto-deduct-${i}`, salaryMoney(c.deduct));
+
+    const remEl = document.getElementById(`sp-remaining-${i}`);
+    if (remEl) {
+        remEl.className = `text-xs font-bold ${c.remaining > 0 ? 'text-red-600' : 'text-emerald-700'}`;
+    }
+    // লাইভ সারাংশ
+    const totals = window._salaryState.rows.map((_, idx) => {
+        if (idx === i) return c;
+        return {
+            total: window._salaryState.rows[idx].totalDue,
+            remaining: window._salaryState.rows[idx].remaining
+        };
+    });
+    const totalDue = totals.reduce((s, t) => s + (t.total || 0), 0);
+    const totalPaid = window._salaryState.rows.reduce((s, rr) => s + rr.paid, 0);
+    const totalRem = Math.max(0, totalDue - totalPaid);
+    const dEl = document.getElementById('salary-total-due');
+    const pEl = document.getElementById('salary-total-paid');
+    const rEl = document.getElementById('salary-total-remaining');
+    if (dEl) dEl.textContent = salaryMoney(totalDue);
+    if (pEl) pEl.textContent = salaryMoney(totalPaid);
+    if (rEl) rEl.textContent = salaryMoney(totalRem);
+};
+
+// ─── রেন্ডার (মোবাইল কার্ড + ডেস্কটপ টেবিল) ───
+window.renderTeacherPayrollRows = function () {
+    const st = window._salaryState;
+    const area = document.getElementById('salary-main-content');
+    if (!area) return;
+
+    const totalDue = st.rows.reduce((s, r) => s + r.totalDue, 0);
+    const totalPaid = st.rows.reduce((s, r) => s + r.paid, 0);
+    const totalRemaining = Math.max(0, totalDue - totalPaid);
+    const dEl = document.getElementById('salary-total-due');
+    const pEl = document.getElementById('salary-total-paid');
+    const rEl = document.getElementById('salary-total-remaining');
+    if (dEl) dEl.textContent = salaryMoney(totalDue);
+    if (pEl) pEl.textContent = salaryMoney(totalPaid);
+    if (rEl) rEl.textContent = salaryMoney(totalRemaining);
+
+    if (!st.rows.length) {
+        area.innerHTML = `
+            <div class="bg-amber-50 border border-amber-200 rounded-lg p-5 text-center">
+                <i class="fa-solid fa-user-slash text-3xl text-amber-500"></i>
+                <p class="font-bold text-amber-800 mt-2">নিয়োগ ফরমে কোনো শিক্ষক পাওয়া যায়নি</p>
+                <p class="text-xs text-slate-500 mt-1">প্রথমে শিক্ষক নিয়োগ ফরমে শিক্ষক যুক্ত করুন।</p>
+            </div>`;
+        return;
+    }
+
+    // ফিল্টার
+    const term = (st.search || '').trim().toLowerCase();
+    const filtered = st.rows.map((r, i) => ({ r, i })).filter(({ r }) => {
+        if (term && !r.teacherName.toLowerCase().includes(term) &&
+            !(r.department || '').toLowerCase().includes(term)) return false;
+        if (st.filter === 'due') return r.remaining > 0;
+        if (st.filter === 'paid') return r.remaining <= 0 && r.paid > 0;
+        if (st.filter === 'partial') return r.paid > 0 && r.remaining > 0;
+        return true;
+    });
+
+    if (!filtered.length) {
+        area.innerHTML = `
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-6 text-center">
+                <i class="fa-solid fa-filter-circle-xmark text-2xl text-slate-400"></i>
+                <p class="font-bold text-slate-700 mt-2">কোনো ফলাফল নেই</p>
+                <p class="text-xs text-slate-500 mt-1">সার্চ বা ফিল্টার পরিবর্তন করুন।</p>
+            </div>`;
+        return;
+    }
+
+    if (salaryIsMobile()) {
+        area.innerHTML = renderMobileCards(filtered);
+    } else {
+        area.innerHTML = renderDesktopTable(filtered);
+    }
+
+    // ইনপুট ইভেন্ট বাইন্ড (লাইভ আপডেট)
+    filtered.forEach(({ i }) => {
+        ['sp-base', 'sp-food', 'sp-exam', 'sp-other', 'sp-deduct', 'sp-leave']
+            .forEach(prefix => {
+                const el = document.getElementById(`${prefix}-${i}`);
+                if (el) el.addEventListener('input', () => salaryLiveUpdate(i));
+            });
+        ['sp-bonus1', 'sp-bonus2', `sp-manual-deduct`].forEach(prefix => {
+            const el = document.getElementById(`${prefix}-${i}`);
+            if (el) el.addEventListener('change', () => salaryLiveUpdate(i));
+        });
+    });
+};
+
+function salaryStatusBadge(r) {
+    if (r.paid <= 0) return `<span class="text-[10px] bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-bold">বাকি</span>`;
+    if (r.remaining > 0) return `<span class="text-[10px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">আংশিক</span>`;
+    return `<span class="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">পরিশোধিত</span>`;
+}
+
+function renderMobileCards(filtered) {
+    return filtered.map(({ r, i }) => {
+        const open = window._salaryState.expanded[r.teacherId] !== false; // ডিফল্ট খোলা
+        return `
+        <div class="border border-slate-200 rounded-xl mb-3 overflow-hidden shadow-sm bg-white">
+            <button onclick="salaryToggleCard('${salaryEsc(r.teacherId)}')"
+                class="w-full p-3 flex items-start justify-between gap-2 bg-gradient-to-r from-emerald-50 to-white text-left">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <b class="text-sm text-slate-800 truncate">${salaryEsc(r.teacherName)}</b>
+                        ${salaryStatusBadge(r)}
+                    </div>
+                    <p class="text-[10px] text-slate-500 mt-0.5 truncate">${salaryEsc(r.department)} · ${salaryEsc(r.position)}</p>
+                    <div class="flex gap-3 mt-1 text-[11px]">
+                        <span class="text-slate-600">মোট: <b>${salaryMoney(r.totalDue)}</b></span>
+                        <span class="${r.remaining > 0 ? 'text-red-600' : 'text-emerald-700'}">বাকি: <b>${salaryMoney(r.remaining)}</b></span>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-${open ? 'up' : 'down'} text-slate-400 mt-1"></i>
+            </button>
+
+            <div class="${open ? '' : 'hidden'}" id="sp-card-body-${i}">
+                <div class="p-2 space-y-1.5 border-t border-slate-100">
+
+                    <!-- মূল বেতন -->
+                    <div class="flex items-center gap-2 bg-slate-50 rounded-md px-2 py-1.5">
+                        <label class="text-[10px] font-bold text-slate-700 shrink-0">মূল বেতন</label>
+                        <input id="sp-base-${i}" type="number" min="0" inputmode="decimal"
+                            value="${r.baseSalary}"
+                            class="flex-1 min-w-0 border border-slate-300 rounded p-1.5 text-xs text-right focus:ring-1 focus:ring-emerald-500 outline-none">
+                        <span class="text-[9px] text-slate-500 shrink-0 hidden sm:inline">নিয়োগ: ${salaryMoney(r.recruitmentSalary)}</span>
+                    </div>
+
+                    <!-- ভাতা ৩টি এক লাইনে -->
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <div>
+                            <label class="text-[9px] font-bold text-slate-600 block truncate">ফুড</label>
+                            <input id="sp-food-${i}" type="number" min="0" inputmode="decimal"
+                                value="${r.food}"
+                                class="w-full border border-slate-300 rounded p-1.5 text-xs text-right focus:ring-1 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[9px] font-bold text-slate-600 block truncate">পরীক্ষা</label>
+                            <input id="sp-exam-${i}" type="number" min="0" inputmode="decimal"
+                                value="${r.exam}"
+                                class="w-full border border-slate-300 rounded p-1.5 text-xs text-right focus:ring-1 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[9px] font-bold text-slate-600 block truncate">অন্যান্য</label>
+                            <input id="sp-other-${i}" type="number" min="0" inputmode="decimal"
+                                value="${r.other}"
+                                class="w-full border border-slate-300 rounded p-1.5 text-xs text-right focus:ring-1 focus:ring-emerald-500 outline-none">
+                        </div>
+                    </div>
+
+                    <!-- বোনাস ২টি এক লাইনে -->
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <div>
+                            <label class="text-[9px] font-bold text-slate-600 block">বোনাস ১</label>
+                            <select id="sp-bonus1-${i}" class="w-full border border-slate-300 rounded p-1.5 text-xs mt-0.5">
+                                <option value="0" ${r.bonus1Factor === 0 ? 'selected' : ''}>বন্ধ</option>
+                                <option value="0.5" ${r.bonus1Factor === 0.5 ? 'selected' : ''}>অর্ধেক</option>
+                                <option value="1" ${r.bonus1Factor === 1 ? 'selected' : ''}>পূর্ণ</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[9px] font-bold text-slate-600 block">বোনাস ২</label>
+                            <select id="sp-bonus2-${i}" class="w-full border border-slate-300 rounded p-1.5 text-xs mt-0.5">
+                                <option value="0" ${r.bonus2Factor === 0 ? 'selected' : ''}>বন্ধ</option>
+                                <option value="0.5" ${r.bonus2Factor === 0.5 ? 'selected' : ''}>অর্ধেক</option>
+                                <option value="1" ${r.bonus2Factor === 1 ? 'selected' : ''}>পূর্ণ</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- হাজিরা + ছুটি + ছুটির অধিকার — এক ব্লকে ৩ কলাম -->
+                    <div class="bg-amber-50 border border-amber-200 rounded-md p-1.5">
+                        <div class="grid grid-cols-3 gap-1.5 items-end">
+                            <div class="text-[10px] leading-tight">
+                                <p class="text-red-700">অনুপস্থিত</p>
+                                <b class="text-slate-800">${r.absentDays} দিন</b>
+                            </div>
+                            <div class="text-[10px] leading-tight">
+                                <p class="text-blue-700">ছুটি</p>
+                                <b class="text-slate-800">${r.annualLeaveTaken} দিন</b>
+                            </div>
+                            <div>
+                                <label class="text-[9px] font-bold text-slate-600 block">ছুটির অধিকার</label>
+                                <input id="sp-leave-${i}" type="number" min="0" inputmode="decimal"
+                                    value="${r.leaveEntitlement}"
+                                    class="w-full border border-slate-300 rounded p-1 text-xs text-right mt-0.5">
+                            </div>
+                        </div>
+                        ${r.leaveCredit > 0
+                            ? `<p class="text-[9px] text-emerald-700 mt-1">অব্যবহৃত: ${salaryMoney(r.leaveCredit)}</p>` : ''}
+                    </div>
+
+                    <!-- কর্তন — চেকবক্স + ইনপুট পাশাপাশি -->
+                    <div class="bg-red-50 border border-red-200 rounded-md p-1.5 flex items-center gap-1.5">
+                        <label class="flex items-center gap-1 text-[10px] font-bold text-red-700 cursor-pointer shrink-0">
+                            <input id="sp-manual-deduct-${i}" type="checkbox"
+                                ${r.deductionManual ? 'checked' : ''}
+                                class="w-3.5 h-3.5 accent-red-600"
+                                onchange="
+                                    document.getElementById('sp-deduct-${i}').disabled=!this.checked;
+                                    if(!this.checked) document.getElementById('sp-deduct-${i}').value='${r.autoDeduction}';
+                                    salaryLiveUpdate(${i});
+                                ">
+                            কর্তন
+                        </label>
+                        <input id="sp-deduct-${i}" type="number" min="0" inputmode="decimal"
+                            value="${r.deduction}"
+                            ${r.deductionManual ? '' : 'disabled'}
+                            class="flex-1 min-w-0 border border-red-200 rounded p-1.5 text-xs text-right bg-white disabled:bg-slate-100">
+                        <span class="text-[9px] text-slate-500 shrink-0">Auto: <span id="sp-auto-deduct-${i}">${salaryMoney(r.autoDeduction)}</span></span>
+                    </div>
+
+                    <!-- সামারি — ৩ কলামে -->
+                    <div class="bg-emerald-50 border border-emerald-300 rounded-md p-1.5">
+                        <div class="grid grid-cols-3 gap-1 text-center">
+                            <div>
+                                <p class="text-[9px] text-slate-500">মোট</p>
+                                <b id="sp-total-${i}" class="text-[11px] text-emerald-900">${salaryMoney(r.totalDue)}</b>
+                            </div>
+                            <div class="border-x border-emerald-200">
+                                <p class="text-[9px] text-slate-500">পরিশোধ</p>
+                                <b class="text-[11px] text-blue-700">${salaryMoney(r.paid)}</b>
+                            </div>
+                            <div>
+                                <p class="text-[9px] text-slate-500">বাকি</p>
+                                <b id="sp-remaining-${i}" class="text-[11px] font-bold ${r.remaining > 0 ? 'text-red-600' : 'text-emerald-700'}">${salaryMoney(r.remaining)}</b>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- বাটন — স্লিম -->
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="saveTeacherPayrollRow(${i})"
+                            class="py-2 bg-blue-600 text-white rounded-md text-[11px] font-bold active:scale-95 transition">
+                            <i class="fa-solid fa-floppy-disk"></i> সেভ
+                        </button>
+                        <button onclick="openTeacherPayrollPayment(${i})"
+                            ${r.remaining <= 0 ? 'disabled' : ''}
+                            class="py-2 ${r.remaining > 0 ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-500'} rounded-md text-[11px] font-bold active:scale-95 transition">
+                            <i class="fa-solid fa-money-bill-transfer"></i> পরিশোধ
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function renderDesktopTable(filtered) {
+    const rows = filtered.map(({ r, i }) => `
+        <tr class="border-b align-top hover:bg-emerald-50/40">
+            <td class="p-2 text-center text-xs">${i + 1}</td>
+            <td class="p-2 min-w-[150px]">
+                <b class="text-sm">${salaryEsc(r.teacherName)}</b>
+                <p class="text-[10px] text-slate-500">${salaryEsc(r.department)} · ${salaryEsc(r.position)}</p>
+                ${r.recruitmentBenefits
+                    ? `<p class="text-[10px] text-indigo-600 mt-1">সুবিধা: ${salaryEsc(r.recruitmentBenefits)}</p>` : ''}
+            </td>
+            <td class="p-2 min-w-[115px]">
+                <label class="text-[10px] text-slate-500">মূল বেতন</label>
+                <input id="sp-base-${i}" type="number" min="0" inputmode="decimal"
+                    value="${r.baseSalary}"
+                    class="w-full border rounded p-1.5 text-xs">
+                <p class="text-[10px] text-slate-500 mt-1">নিয়োগ: ${salaryMoney(r.recruitmentSalary)}</p>
+            </td>
+            <td class="p-2 min-w-[120px]">
+                <label class="text-[10px] text-slate-500">ফুড</label>
+                <input id="sp-food-${i}" type="number" min="0" inputmode="decimal" value="${r.food}"
+                    class="w-full border rounded p-1.5 text-xs mt-1">
+                <label class="text-[10px] text-slate-500 block mt-2">পরীক্ষা</label>
+                <input id="sp-exam-${i}" type="number" min="0" inputmode="decimal" value="${r.exam}"
+                    class="w-full border rounded p-1.5 text-xs mt-1">
+                <label class="text-[10px] text-slate-500 block mt-2">অন্যান্য</label>
+                <input id="sp-other-${i}" type="number" min="0" inputmode="decimal" value="${r.other}"
+                    class="w-full border rounded p-1.5 text-xs mt-1">
+            </td>
+            <td class="p-2 min-w-[130px]">
+                <label class="text-[10px] text-slate-500">বোনাস ১</label>
+                <select id="sp-bonus1-${i}" class="w-full border rounded p-1.5 text-xs mt-1">
+                    <option value="0" ${r.bonus1Factor === 0 ? 'selected' : ''}>বন্ধ</option>
+                    <option value="0.5" ${r.bonus1Factor === 0.5 ? 'selected' : ''}>অর্ধেক</option>
+                    <option value="1" ${r.bonus1Factor === 1 ? 'selected' : ''}>পূর্ণ</option>
+                </select>
+                <label class="text-[10px] text-slate-500 block mt-2">বোনাস ২</label>
+                <select id="sp-bonus2-${i}" class="w-full border rounded p-1.5 text-xs mt-1">
+                    <option value="0" ${r.bonus2Factor === 0 ? 'selected' : ''}>বন্ধ</option>
+                    <option value="0.5" ${r.bonus2Factor === 0.5 ? 'selected' : ''}>অর্ধেক</option>
+                    <option value="1" ${r.bonus2Factor === 1 ? 'selected' : ''}>পূর্ণ</option>
+                </select>
+            </td>
+            <td class="p-2 min-w-[120px]">
+                <p class="text-[10px] text-slate-500">অনুপস্থিত: ${r.absentDays} দিন</p>
+                <p class="text-[10px] text-slate-500">ছুটি: ${r.annualLeaveTaken} দিন</p>
+                <label class="text-[10px] text-slate-500 block mt-2">ছুটির অধিকার</label>
+                <input id="sp-leave-${i}" type="number" min="0" value="${r.leaveEntitlement}"
+                    class="w-full border rounded p-1.5 text-xs mt-1">
+                <label class="text-[10px] text-red-600 block mt-2">
+                    <input id="sp-manual-deduct-${i}" type="checkbox" ${r.deductionManual ? 'checked' : ''}
+                        onchange="
+                            document.getElementById('sp-deduct-${i}').disabled=!this.checked;
+                            if(!this.checked) document.getElementById('sp-deduct-${i}').value='${r.autoDeduction}';
+                            salaryLiveUpdate(${i});
+                        ">
+                    ম্যানুয়াল কর্তন
+                </label>
+                <input id="sp-deduct-${i}" type="number" min="0" value="${r.deduction}"
+                    ${r.deductionManual ? '' : 'disabled'}
+                    class="w-full border border-red-200 rounded p-1.5 text-xs mt-1">
+                <p class="text-[10px] text-slate-500 mt-1">স্বয়ংক্রিয়: <span id="sp-auto-deduct-${i}">${salaryMoney(r.autoDeduction)}</span></p>
+                ${r.leaveCredit > 0
+                    ? `<p class="text-[10px] text-emerald-700 mt-1">অব্যবহৃত: ${salaryMoney(r.leaveCredit)}</p>` : ''}
+            </td>
+            <td class="p-2 min-w-[130px]">
+                <p class="text-xs font-bold text-slate-800">মোট: <span id="sp-total-${i}">${salaryMoney(r.totalDue)}</span></p>
+                <p class="text-[10px] text-emerald-700 mt-1">পরিশোধ: ${salaryMoney(r.paid)}</p>
+                <p class="mt-1">
+                    <span id="sp-remaining-${i}" class="text-xs font-bold ${r.remaining > 0 ? 'text-red-600' : 'text-emerald-700'}">${salaryMoney(r.remaining)}</span>
+                </p>
+                <button onclick="saveTeacherPayrollRow(${i})"
+                    class="w-full mt-2 px-2 py-2 bg-blue-600 text-white rounded text-[11px] font-bold">
+                    <i class="fa-solid fa-floppy-disk"></i> সেভ
+                </button>
+                <button onclick="openTeacherPayrollPayment(${i})"
+                    ${r.remaining <= 0 ? 'disabled' : ''}
+                    class="w-full mt-1 px-2 py-2 ${r.remaining > 0 ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-500'} rounded text-[11px] font-bold">
+                    <i class="fa-solid fa-money-bill-transfer"></i> পরিশোধ
+                </button>
+            </td>
+        </tr>
+    `).join('');
+
+    return `
+        <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left border-collapse" style="min-width:1050px">
+                <thead class="bg-emerald-800 text-white">
+                    <tr>
+                        <th class="p-2 text-xs">#</th>
+                        <th class="p-2 text-xs">শিক্ষক</th>
+                        <th class="p-2 text-xs">মূল বেতন</th>
+                        <th class="p-2 text-xs">ভাতা ও সম্মানী</th>
+                        <th class="p-2 text-xs">বোনাস</th>
+                        <th class="p-2 text-xs">হাজিরা ও ছুটি</th>
+                        <th class="p-2 text-xs">হিসাব ও পরিশোধ</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>
+        <p class="text-[10px] text-slate-500 mt-3">
+            * অনুপস্থিতি শিক্ষক হাজিরা থেকে স্বয়ংক্রিয়। * ছুটির দিনে কর্তন নেই।
+            * ডিসেম্বরে অব্যবহৃত ছুটির অর্থ যোগ হবে।
+        </p>`;
+}
+
+window.salaryToggleCard = function (teacherId) {
+    const st = window._salaryState;
+    st.expanded[teacherId] = st.expanded[teacherId] === false ? true : false;
+    renderTeacherPayrollRows();
+};
+
+// ─── বেতন হিসাব সেভ ───
+window.saveTeacherPayrollRow = async function (index, quiet = false) {
+    const st = window._salaryState;
+    const r = st.rows[index];
+    if (!r) return;
+
+    try {
+        const { doc, setDoc, serverTimestamp } = window.fbFuncs;
+        const c = salaryCalcRow(index);
+
+        if (c.deduct > c.base + c.food + c.exam + c.other + c.base * 2) {
+            throw new Error('বেতন কর্তনের পরিমাণ অস্বাভাবিক বেশি');
+        }
+
+        const payload = {
+            teacherId: r.teacherId, teacherName: r.teacherName,
+            department: r.department, position: r.position,
+            yearMonth: st.month,
+            yearId: st.financialYear?.id || '',
+            yearName: st.financialYear?.name || '',
+            baseSalary: c.base,
+            foodAllowance: c.food, examHonorarium: c.exam, otherAllowance: c.other,
+            bonus1Factor: c.b1f, bonus2Factor: c.b2f,
+            bonus1Amount: c.base * c.b1f, bonus2Amount: c.base * c.b2f,
+            absentDays: r.absentDays, annualLeaveTaken: r.annualLeaveTaken,
+            leaveEntitlement: c.leaveEnt,
+            unusedLeave: Math.max(0, c.leaveEnt - r.annualLeaveTaken),
+            autoDeduction: r.autoDeduction,
+            deductionAmount: c.deduct, deductionManual: c.manual,
+            leaveCredit: c.leaveCredit, totalDue: c.total,
+            updatedAt: serverTimestamp(),
+            updatedBy: window.currentUser?.uid || ''
+        };
+
+        await setDoc(
+            doc(window.fbDB, TEACHER_PAYROLL_FS.PAYROLL, r.payrollId),
+            payload, { merge: true }
+        );
+
+        await setDoc(
+            doc(window.fbDB, TEACHER_PAYROLL_FS.SETTINGS, r.teacherId),
+            {
+                teacherId: r.teacherId, teacherName: r.teacherName,
+                annualLeaveDays: c.leaveEnt,
+                updatedAt: serverTimestamp()
+            }, { merge: true }
+        );
+
+        Object.assign(r, {
+            baseSalary: c.base, food: c.food, exam: c.exam, other: c.other,
+            deduction: c.deduct, deductionManual: c.manual,
+            leaveEntitlement: c.leaveEnt,
+            bonus1Factor: c.b1f, bonus2Factor: c.b2f,
+            bonus1: c.base * c.b1f, bonus2: c.base * c.b2f,
+            leaveCredit: c.leaveCredit, totalDue: c.total,
+            remaining: Math.max(0, c.total - r.paid)
+        });
+
+        if (!quiet) {
+            showToast('✅ বেতন-ভাতার হিসাব সংরক্ষিত', 'success');
+            renderTeacherPayrollRows();
+        }
+        return true;
+    } catch (err) {
+        console.error('saveTeacherPayrollRow:', err);
+        showToast('❌ ' + err.message, 'error');
+        return false;
+    }
+};
+
+// ─── পরিশোধ মোডাল ───
+window.openTeacherPayrollPayment = async function (index) {
+    const saved = await saveTeacherPayrollRow(index, true);
+    if (!saved) return;
+
+    const r = window._salaryState.rows[index];
+    if (!r) return;
+
+    const remaining = Math.max(0, r.totalDue - r.paid);
+    if (remaining <= 0) {
+        return showToast('এই মাসের বেতন সম্পূর্ণ পরিশোধিত', 'info');
+    }
+
+    document.getElementById('teacher-payroll-payment-modal')?.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'teacher-payroll-payment-modal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:99999;display:flex;align-items:flex-end;justify-content:center;padding:0;';
+    if (!salaryIsMobile()) modal.style.alignItems = 'center';
+
+    modal.innerHTML = `
+        <div class="bg-white rounded-t-2xl md:rounded-2xl shadow-2xl w-full md:max-w-md overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="bg-emerald-800 text-white p-3 md:p-4 flex justify-between items-center shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-sm md:text-base">বেতন-ভাতা পরিশোধ</h3>
+                    <p class="text-[11px] text-emerald-100 truncate">${salaryEsc(r.teacherName)}</p>
+                </div>
+                <button onclick="document.getElementById('teacher-payroll-payment-modal').remove()"
+                    class="text-2xl w-8 h-8 flex items-center justify-center rounded-full active:bg-emerald-700">×</button>
+            </div>
+            <div class="p-3 md:p-4 space-y-3 overflow-y-auto">
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-slate-50 rounded-lg p-3">
+                        <p class="text-[10px] text-slate-500">মোট পাওনা</p>
+                        <b class="text-sm">${salaryMoney(r.totalDue)}</b>
+                    </div>
+                    <div class="bg-emerald-50 rounded-lg p-3">
+                        <p class="text-[10px] text-emerald-700">আগে পরিশোধ</p>
+                        <b class="text-sm">${salaryMoney(r.paid)}</b>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold">পরিশোধের ধরন</label>
+                    <select id="sp-pay-type"
+                        onchange="salarySetPayAmount(this.value)"
+                        class="w-full border rounded-lg p-2.5 text-sm mt-1">
+                        <option value="full">পূর্ণ পরিশোধ</option>
+                        <option value="partial">আংশিক পরিশোধ</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold">পরিমাণ</label>
+                    <input id="sp-pay-amount" type="number" min="0.01" max="${remaining}" step="0.01"
+                        inputmode="decimal" value="${remaining}"
+                        class="w-full border rounded-lg p-2.5 text-sm mt-1 font-bold text-lg">
+                    <div class="flex gap-1.5 mt-2">
+                        ${[25, 50, 75, 100].map(pct => `
+                            <button onclick="document.getElementById('sp-pay-amount').value=${(remaining * pct / 100).toFixed(2)}"
+                                class="flex-1 py-1.5 text-[11px] bg-slate-100 rounded font-bold active:scale-95">${pct}%</button>
+                        `).join('')}
+                    </div>
+                    <p class="text-[10px] text-slate-500 mt-1">সর্বোচ্চ: ${salaryMoney(remaining)}</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-xs font-bold">তারিখ</label>
+                        <input id="sp-pay-date" type="date"
+                            value="${new Date().toISOString().slice(0, 10)}"
+                            class="w-full border rounded-lg p-2.5 text-sm mt-1">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold">মাধ্যম</label>
+                        <select id="sp-pay-method" class="w-full border rounded-lg p-2.5 text-sm mt-1">
+                            <option value="cash">নগদ</option>
+                            <option value="bkash">বিকাশ</option>
+                            <option value="nagad">নগদ (নগদ)</option>
+                            <option value="bank">ব্যাংক</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-slate-50 p-3 flex gap-2 shrink-0 border-t">
+                <button onclick="document.getElementById('teacher-payroll-payment-modal').remove()"
+                    class="flex-1 py-3 bg-slate-200 rounded-lg text-xs font-bold active:scale-95">বাতিল</button>
+                <button onclick="saveTeacherPayrollPayment(${index})"
+                    class="flex-1 py-3 bg-emerald-700 text-white rounded-lg text-xs font-bold active:scale-95">
+                    <i class="fa-solid fa-check"></i> নিশ্চিত করুন
+                </button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    // Enter চাপলে সেভ
+    const amtEl = document.getElementById('sp-pay-amount');
+    if (amtEl) {
+        amtEl.focus();
+        amtEl.addEventListener('keydown', e => {
+            if (e.key === 'Enter') saveTeacherPayrollPayment(index);
+        });
+    }
+};
+
+window.salarySetPayAmount = function (type) {
+    const modal = document.getElementById('teacher-payroll-payment-modal');
+    if (!modal) return;
+    const max = Number(document.getElementById('sp-pay-amount')?.max || 0);
+    if (type === 'full') {
+        document.getElementById('sp-pay-amount').value = max;
+    }
+};
+
+// ─── পরিশোধ সেভ + হিসাব বিভাগের ব্যয়ে যুক্ত ───
+window.saveTeacherPayrollPayment = async function (index) {
+    const st = window._salaryState;
+    const r = st.rows[index];
+    if (!r) return;
+
+    const amount = Number(document.getElementById('sp-pay-amount')?.value || 0);
+    const paidAt = document.getElementById('sp-pay-date')?.value;
+    const method = document.getElementById('sp-pay-method')?.value || 'cash';
+    const remaining = Math.max(0, r.totalDue - r.paid);
+
+    if (!amount || amount <= 0) return showToast('⚠️ পরিশোধের পরিমাণ দিন', 'warn');
+    if (amount > remaining + 0.01) return showToast('⚠️ বকেয়ার চেয়ে বেশি পরিশোধ সম্ভব নয়', 'warn');
+    if (!paidAt) return showToast('⚠️ পরিশোধের তারিখ দিন', 'warn');
+    if (
+        !st.financialYear ||
+        paidAt < st.financialYear.startDate ||
+        paidAt > st.financialYear.endDate
+    ) {
+        return showToast(
+            '⚠️ পরিশোধের তারিখ নির্বাচিত অর্থবছরের মধ্যে হতে হবে',
+            'warn'
+        );
+    }
+    if (!confirm(`${r.teacherName} — ${salaryMoney(amount)} পরিশোধ করবেন?`)) return;
+
+    try {
+        const { collection, addDoc, serverTimestamp, doc, deleteDoc } = window.fbFuncs;
+        const receiptNo = 'SAL-' + Date.now();
+
+        const paymentData = {
+            payrollId: r.payrollId, teacherId: r.teacherId,
+            teacherName: r.teacherName, department: r.department, position: r.position,
+            yearMonth: st.month,
+            yearId: window._acctNew?.currentYear?.id || '',
+            yearName: window._acctNew?.currentYear?.name || '',
+            dueAmount: r.totalDue, previousPaid: r.paid,
+            amount,
+            paymentType: amount >= remaining - 0.01 ? 'full' : 'partial',
+            paidAt, method, receiptNo,
+            createdAt: serverTimestamp(),
+            paidBy: window.currentUser?.uid || ''
+        };
+
+        const paymentRef = await addDoc(
+            collection(window.fbDB, TEACHER_PAYROLL_FS.PAYMENTS),
+            paymentData
+        );
+
+        try {
+            await addDoc(collection(window.fbDB, ACCT_FS.EXPENSE), {
+                yearId: paymentData.yearId, yearName: paymentData.yearName,
+                date: paidAt, category: 'শিক্ষক-কর্মচারী বেতন',
+                payee: r.teacherName, amount, method, voucherNo: receiptNo,
+                note: `বেতন-ভাতা: ${st.month} | ${paymentData.paymentType === 'full' ? 'পূর্ণ পরিশোধ' : 'আংশিক পরিশোধ'}`,
+                sourceType: 'salary', salaryPayrollId: r.payrollId,
+                salaryPaymentId: paymentRef.id, teacherId: r.teacherId,
+                updatedAt: serverTimestamp(),
+                updatedBy: window.currentUser?.uid || 'unknown'
+            });
+        } catch (expenseError) {
+            await deleteDoc(doc(window.fbDB, TEACHER_PAYROLL_FS.PAYMENTS, paymentRef.id));
+            throw expenseError;
+        }
+
+        document.getElementById('teacher-payroll-payment-modal')?.remove();
+        showToast('✅ পরিশোধ সম্পন্ন ও হিসাব বিভাগে যুক্ত হয়েছে', 'success');
+        await loadTeacherPayrollData();
+    } catch (err) {
+        console.error('saveTeacherPayrollPayment:', err);
+        showToast('❌ পরিশোধ ব্যর্থ: ' + err.message, 'error');
+    }
+};
+
+// ─── রেসপন্সিভ রি-রেন্ডার ───
+let _salaryResizeTimer;
+window.addEventListener('resize', () => {
+    clearTimeout(_salaryResizeTimer);
+    _salaryResizeTimer = setTimeout(() => {
+        if (document.getElementById('salary-main-content') &&
+            window._salaryState.rows.length) {
+            renderTeacherPayrollRows();
+        }
+    }, 250);
+});
+
+console.log('✅ শিক্ষক বেতন-ভাতা মডিউল v2 (মোবাইল-বান্ধব) লোড হয়েছে');
+</script>
+
 </body>
 </html>
