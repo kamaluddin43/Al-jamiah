@@ -31253,7 +31253,7 @@ function renderTeacherDetailContent() {
                 ['নিয়োগের তারিখ', r.appointmentDate],
                 ['মাসিক বেতন', r.salary],
                 ['বোনাস', r.bonus],
-                ['অন্যান্য সুবিধা', r.benefits],
+                ['দায়িত্ব ভাতা', r.benefits],
                 ['ছুটির নীতি', r.leavePolicy],
                 ['অধ্যক্ষের অনুমোদন', r.principal],
                 ['সচিবের অনুমোদন', r.secretary],
@@ -31841,8 +31841,14 @@ function renderTeacherDetailContent() {
                             </div>
 
                             <div class="col-span-1">
-                                <label class="block text-sm font-bold mb-1 text-slate-700">অন্যান্য সুবিধা</label>
-                                <input id="recruitBenefits" class="w-full border rounded-lg p-2 sm:p-3 text-sm" placeholder="সুবিধা">
+                                <label class="block text-sm font-bold mb-1 text-slate-700">দায়িত্বভাতা</label>
+                                <input
+                                    type="number"
+                                    id="recruitBenefits"
+                                    min="0"
+                                    inputmode="decimal"
+                                    class="w-full border rounded-lg p-2 sm:p-3 text-sm"
+                                    placeholder="টাকার পরিমাণ">
                             </div>
 
                             <div class="col-span-2">
@@ -44248,6 +44254,7 @@ async function tpSaveNewUser() {
             email: email,
             role: 'teacher',
             teacherName: t.name,
+            cardNumber: String(t.card || '').trim(),
             dept: t.dept,
             createdAt: serverTimestamp(),
             createdBy: currentUser?.uid || 'admin'
@@ -60168,6 +60175,9 @@ window.showTeacherPortal = function() {
     // ★ শিক্ষকের পূর্ণ তথ্য বের করুন
     const teacherName = currentUserData.teacherName || currentUserData.name || 'শিক্ষক';
     const teacherMeta = findTeacherByName(teacherName);
+    const teacherCardNumber = String(
+        currentUserData.cardNumber || teacherMeta?.card || ''
+    ).trim();
     const teacherPost = teacherMeta?.post || currentUserData.post || 'শিক্ষক';
     
     console.log('🎓 Teacher Portal opening for:', teacherName, teacherPost);
@@ -60204,7 +60214,7 @@ window.showTeacherPortal = function() {
                     <!-- ডান: শিক্ষকের নাম ও ড্রপডাউন -->
                     <div class="flex items-center gap-3">
                         <div class="text-right"> 
-                            <p class="text-[10px] text-teal-200 leading-tight">আইডি: ${teacherMeta?.card || '—'}</p>
+                            <p class="text-[10px] text-teal-200">আইডি: ${escapeHtml(teacherCardNumber || '—')}</p>
                             <p class="text-xs font-bold text-white leading-tight">${teacherName}</p>
                         </div>
                         <div class="relative">
@@ -72548,7 +72558,7 @@ async function renderTeacherLeaveManagement(container) {
                         কোনো ছুটির আবেদন নেই
                     </h3>
                     <p class="text-sm text-slate-500">
-                        এখনো কোনো শিক্ষক ছুটির আবেদন জমা দেননি।
+                        এখনো কোনো অভিভাবক ছুটির আবেদন জমা দেননি।
                     </p>
                 </div>
             `;
@@ -92336,7 +92346,9 @@ window.renderMatbakhManagement = async function(container) {
                         <td class="p-2.5 font-semibold text-slate-800">
                             ${escapeHtml(item.category || '—')}
                         </td>
-
+                        <td class="p-2.5 text-center text-slate-700">
+                            ${escapeHtml(item.quantity || '—')}
+                        </td>
                         <td class="p-2.5 text-right font-bold text-rose-700 tabular-nums">
                             ${matbakhBn(item.amount)}
                         </td>
@@ -92378,7 +92390,7 @@ window.renderMatbakhManagement = async function(container) {
             });
         }).join('') || `
             <tr>
-                <td colspan="6" class="p-10 text-center">
+                <td colspan="7" class="p-10 text-center">
                     <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
                         <i class="fa-solid fa-utensils text-xl"></i>
                     </div>
@@ -92535,16 +92547,21 @@ window.renderMatbakhManagement = async function(container) {
                         <table class="w-full border-collapse" style="min-width:320px">
                             <thead class="bg-cyan-800 text-white">
                                 <tr>
-                                    <th class="p-1.5 sm:p-2 text-[10px] sm:text-xs w-8 sm:w-12">ক্রম</th>
-                                    <th class="p-1.5 sm:p-2 text-[10px] sm:text-xs text-left">ব্যয়ের খাত</th>
-                                    <th class="p-1.5 sm:p-2 text-[10px] sm:text-xs text-right w-20 sm:w-32">টাকা</th>
-                                    <th class="p-1.5 sm:p-2 text-[10px] sm:text-xs w-8 sm:w-12">বাদ</th>
+                                    <th class="p-2 text-xs">ক্রম</th>
+                                    <th class="p-2 text-xs">ব্যয়ের খাত</th>
+                                    <th class="p-2 text-xs">পরিমাণ</th>
+                                    <th class="p-2 text-xs text-right">টাকা (৳)</th>
+                                    <th class="p-2 text-xs">বাদ</th>
                                 </tr>
                             </thead>
                             <tbody id="matbakh-item-rows" class="bg-white"></tbody>
                         </table>
                     </div>
-
+                    <datalist id="matbakh-category-list">
+                        ${state.categories.map(c => `
+                            <option value="${escapeHtml(c)}"></option>
+                        `).join('')}
+                    </datalist>
                     <div class="mt-3 flex items-center justify-between bg-cyan-50 border border-cyan-100 rounded-lg px-2.5 sm:px-3 py-2">
                         <span class="text-[11px] sm:text-xs font-bold text-slate-600">সাব-টোটাল</span>
                         <span id="matbakh-form-subtotal" class="text-sm sm:text-base font-bold text-cyan-900 tabular-nums">৳ ০</span>
@@ -92581,6 +92598,7 @@ window.renderMatbakhManagement = async function(container) {
                                 <th class="p-2.5 text-xs w-16">ক্রমিক</th>
                                 <th class="p-2.5 text-xs">তারিখ</th>
                                 <th class="p-2.5 text-xs text-left">ব্যয়ের খাত</th>
+                                <th class="p-2.5 text-xs text-center">পরিমাণ</th>
                                 <th class="p-2.5 text-xs text-right">টাকা</th>
                                 <th class="p-2.5 text-xs">ভাউচার নং</th>
                                 <th class="p-2.5 text-xs text-left">মন্তব্য</th>
@@ -92591,7 +92609,7 @@ window.renderMatbakhManagement = async function(container) {
 
                         <tfoot class="bg-cyan-100 font-bold">
                             <tr>
-                                <td colspan="3" class="p-3 text-right text-slate-700">সর্বমোট</td>
+                                <td colspan="4" class="p-3 text-right text-slate-700">সর্বমোট</td>
                                 <td class="p-3 text-right text-rose-800 tabular-nums">${matbakhTk(total)}</td>
                                 <td colspan="2"></td>
                             </tr>
@@ -92624,7 +92642,7 @@ window.renderMatbakhManagement = async function(container) {
 
 
 // ---------- আইটেম সারি ----------
-window.addMatbakhItemRow = function(category = '', amount = '') {
+window.addMatbakhItemRow = function(category = '', quantity = '', amount = '') {
     const host = document.getElementById('matbakh-item-rows');
     if (!host) return;
 
@@ -92648,15 +92666,40 @@ window.addMatbakhItemRow = function(category = '', amount = '') {
         <td class="p-1 sm:p-2 text-center text-slate-500 matbakh-serial"></td>
 
         <td class="p-1 sm:p-2 min-w-0">
-            <select
-                class="matbakh-item-category w-full min-w-0 border border-slate-200 rounded-md sm:rounded-lg p-1 sm:p-2 text-[11px] sm:text-sm bg-white focus:ring-2 focus:ring-cyan-300 focus:border-cyan-400 outline-none"
-                onchange="handleMatbakhCategoryChange(this)">
-                <option value="">খাত নির্বাচন</option>
-                ${options}
-                <option value="__new__">＋ নতুন খাত</option>
-            </select>
-        </td>
+            <div class="flex items-center gap-1 w-full">
 
+                <!-- খাত টাইপ করার ইনপুট -->
+                <input
+                    type="text"
+                    class="matbakh-item-category flex-1 min-w-0 border border-slate-200 rounded-md sm:rounded-lg p-1.5 sm:p-2 text-xs sm:text-sm bg-white focus:ring-2 focus:ring-cyan-300 outline-none"
+                    placeholder="খাত লিখুন"
+                    autocomplete="off"
+                    value="${escapeHtml(category)}">
+
+                <!-- আগের খাত বাছাইয়ের আসল ড্রপডাউন -->
+                <select
+                    class="w-9 sm:w-10 shrink-0 border border-slate-200 rounded-md sm:rounded-lg p-1.5 sm:p-2 text-xs bg-white text-cyan-800 cursor-pointer"
+                    title="আগের খাত থেকে নির্বাচন করুন"
+                    aria-label="ব্যয়ের খাত নির্বাচন"
+                    onchange="
+                        this.previousElementSibling.value = this.value;
+                    ">
+
+                    <option value="" ${category ? '' : 'selected'}>▼</option>
+
+                    ${options}
+
+                </select>
+
+            </div>
+        </td>
+        <td class="p-1 sm:p-2">
+            <input
+                type="text"
+                class="matbakh-item-quantity w-full min-w-0 border border-slate-200 rounded-lg p-2 text-xs sm:text-sm"
+                placeholder="যেমন: ৫ মন"
+                value="${escapeHtml(quantity || '')}">
+        </td>
         <td class="p-1 sm:p-2">
             <input
                 type="number"
@@ -92806,7 +92849,11 @@ async function loadMatbakhEditForm(id) {
     host.innerHTML = '';
 
     (data.matbakhItems || []).forEach(item => {
-        window.addMatbakhItemRow(item.category, item.amount);
+        window.addMatbakhItemRow(
+            item.category || '',
+            item.quantity || '',
+            item.amount ?? ''
+        );
     });
 
     if (!data.matbakhItems?.length) {
@@ -92878,6 +92925,8 @@ window.saveMatbakhExpense = async function() {
     const items = rows.map(row => ({
         category:
             row.querySelector('.matbakh-item-category')?.value.trim() || '',
+        quantity:
+            row.querySelector('.matbakh-item-quantity')?.value.trim() || '',
         amount:
             Number(row.querySelector('.matbakh-item-amount')?.value) || 0
     })).filter(x => x.category && x.amount > 0);
@@ -93495,11 +93544,30 @@ window.loadTeacherPayrollData = async function () {
             const dailySalary = baseSalary / 30;
             const autoDeduction = dailySalary * absentDays;
 
+            // বার্ষিক ছুটির অধিকার শুধু হিসাবের তথ্য হিসেবে থাকবে
             const leaveEntitlement = Number(
                 saved.leaveEntitlement ?? setting.annualLeaveDays ?? 15
             );
+
             const unusedLeave = Math.max(0, leaveEntitlement - annualLeaveTaken);
-            const leaveCredit = m === 12 ? unusedLeave * dailySalary : 0;
+
+            // ছুটির অধিকার ভাতার অটো হিসাব
+            const calculatedLeaveCredit = unusedLeave * dailySalary;
+
+            // অ্যাডমিন অটো হিসাব সংশোধন করেছেন কি না
+            const leaveCreditManual = saved.leaveCreditManual === true;
+
+            // সংশোধিত হিসাব থাকলে সেটি, অন্যথায় অটো হিসাব
+            const leaveCreditAmount = leaveCreditManual
+                ? salaryNumber(saved.leaveCreditAmount)
+                : calculatedLeaveCredit;
+
+            // ভাতা বেতনে যোগ হবে কি না
+            const leaveCreditEnabled = saved.leaveCreditEnabled === true;
+
+            const leaveCredit = leaveCreditEnabled
+                ? leaveCreditAmount
+                : 0;
 
             const deductionManual = saved.deductionManual === true;
             const deduction = deductionManual
@@ -93508,7 +93576,21 @@ window.loadTeacherPayrollData = async function () {
 
             const food = salaryNumber(saved.foodAllowance);
             const exam = salaryNumber(saved.examHonorarium);
-            const other = salaryNumber(saved.otherAllowance);
+
+            // দায়িত্বভাতা নির্ধারণ
+            // ১. আগের মাসের সংরক্ষিত দায়িত্বভাতা থাকলে সেটি
+            // ২. পুরোনো otherAllowance থাকলে সেটি
+            // ৩. কোনোটিতে টাকা না থাকলে নিয়োগ ফরমের benefits
+            const savedDutyAllowance = salaryNumber(saved.dutyAllowance);
+            const oldOtherAllowance = salaryNumber(saved.otherAllowance);
+            const recruitmentDutyAllowance = salaryNumber(t.benefits);
+
+            const other =
+                savedDutyAllowance > 0
+                    ? savedDutyAllowance
+                    : oldOtherAllowance > 0
+                        ? oldOtherAllowance
+                        : recruitmentDutyAllowance;
 
             const bonus1Factor = Number(saved.bonus1Factor ?? 0);
             const bonus2Factor = Number(saved.bonus2Factor ?? 0);
@@ -93533,7 +93615,12 @@ window.loadTeacherPayrollData = async function () {
                 payrollId, baseSalary, absentDays, annualLeaveTaken,
                 leaveEntitlement, unusedLeave, autoDeduction, deduction,
                 food, exam, other, bonus1Factor, bonus2Factor, bonus1, bonus2,
-                leaveCredit, totalDue, paid,
+                calculatedLeaveCredit,
+                leaveCreditManual,
+                leaveCreditAmount,
+                leaveCreditEnabled,
+                leaveCredit,
+                totalDue, paid,
                 remaining: Math.max(0, totalDue - paid)
             };
         });
@@ -93566,53 +93653,138 @@ window.salaryCalcRow = function (i) {
     const other = v(`sp-other-${i}`);
     const manual = g(`sp-manual-deduct-${i}`)?.checked || false;
     const deduct = manual ? v(`sp-deduct-${i}`) : r.autoDeduction;
-    const leaveEnt = v(`sp-leave-${i}`);
+    const leaveEnt = g(`sp-leave-${i}`)
+        ? v(`sp-leave-${i}`)
+        : Number(r.leaveEntitlement ?? 15);
     const b1f = Number(g(`sp-bonus1-${i}`)?.value || 0);
     const b2f = Number(g(`sp-bonus2-${i}`)?.value || 0);
 
-    const [y, m] = window._salaryState.month.split('-').map(Number);
-    const daily = base / 30;
-    const leaveCredit = m === 12
-        ? Math.max(0, leaveEnt - r.annualLeaveTaken) * daily
+    // ছুটির অধিকার ভাতার অটো হিসাব
+    const dailySalary = base / 30;
+    const unusedLeave = Math.max(0, leaveEnt - r.annualLeaveTaken);
+    const calculatedLeaveCredit = unusedLeave * dailySalary;
+
+    // ম্যানুয়াল সংশোধন চালু কি না
+    const leaveCreditManual =
+        g(`sp-leave-credit-manual-${i}`)?.checked || false;
+
+    // সংশোধিত বা অটো হিসাবের পরিমাণ
+    const leaveCreditAmount = leaveCreditManual
+        ? v(`sp-leave-credit-${i}`)
+        : calculatedLeaveCredit;
+
+    // ভাতা যোগ করার অনুমতি
+    const leaveCreditEnabled =
+        g(`sp-leave-credit-toggle-${i}`)?.checked || false;
+
+    const leaveCredit = leaveCreditEnabled
+        ? leaveCreditAmount
         : 0;
     const total = Math.max(0,
         base - deduct + food + exam + other + base * b1f + base * b2f + leaveCredit
     );
     const remaining = Math.max(0, total - r.paid);
 
-    return { base, food, exam, other, manual, deduct, leaveEnt, b1f, b2f, leaveCredit, total, remaining };
+    return {
+        base, food, exam, other, manual, deduct,
+        leaveEnt, b1f, b2f,
+        unusedLeave,
+        calculatedLeaveCredit,
+        leaveCreditManual,
+        leaveCreditAmount,
+        leaveCreditEnabled,
+        leaveCredit,
+        total, remaining
+    };
 };
+
+
 
 window.salaryLiveUpdate = function (i) {
-    const c = salaryCalcRow(i);
+    const c = window.salaryCalcRow(i);
     if (!c) return;
-    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-    set(`sp-total-${i}`, salaryMoney(c.total));
-    set(`sp-remaining-${i}`, salaryMoney(c.remaining));
-    set(`sp-auto-deduct-${i}`, salaryMoney(c.deduct));
 
-    const remEl = document.getElementById(`sp-remaining-${i}`);
-    if (remEl) {
-        remEl.className = `text-xs font-bold ${c.remaining > 0 ? 'text-red-600' : 'text-emerald-700'}`;
-    }
-    // লাইভ সারাংশ
-    const totals = window._salaryState.rows.map((_, idx) => {
-        if (idx === i) return c;
-        return {
-            total: window._salaryState.rows[idx].totalDue,
-            remaining: window._salaryState.rows[idx].remaining
-        };
+    const st = window._salaryState;
+    if (!st || !st.rows || !st.rows[i]) return;
+
+    const r = st.rows[i];
+
+    // লাইভ হিসাব মূল State-এ সংরক্ষণ
+    Object.assign(r, {
+        baseSalary: c.base,
+        food: c.food,
+        exam: c.exam,
+        other: c.other,
+
+        deduction: c.deduct,
+        deductionManual: c.manual,
+
+        leaveEntitlement: c.leaveEnt,
+        unusedLeave: c.unusedLeave,
+
+        bonus1Factor: c.b1f,
+        bonus2Factor: c.b2f,
+        bonus1: c.base * c.b1f,
+        bonus2: c.base * c.b2f,
+
+        leaveCreditEnabled: c.leaveCreditEnabled,
+        leaveCreditManual: c.leaveCreditManual,
+        leaveCreditAmount: c.leaveCreditAmount,
+        calculatedLeaveCredit: c.calculatedLeaveCredit,
+        leaveCredit: c.leaveCredit,
+
+        totalDue: c.total,
+        remaining: c.remaining
     });
-    const totalDue = totals.reduce((s, t) => s + (t.total || 0), 0);
-    const totalPaid = window._salaryState.rows.reduce((s, rr) => s + rr.paid, 0);
-    const totalRem = Math.max(0, totalDue - totalPaid);
-    const dEl = document.getElementById('salary-total-due');
-    const pEl = document.getElementById('salary-total-paid');
-    const rEl = document.getElementById('salary-total-remaining');
-    if (dEl) dEl.textContent = salaryMoney(totalDue);
-    if (pEl) pEl.textContent = salaryMoney(totalPaid);
-    if (rEl) rEl.textContent = salaryMoney(totalRem);
+
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    };
+
+    // বর্তমান শিক্ষকের হিসাব দেখানো
+    setText(`sp-total-${i}`, salaryMoney(c.total));
+    setText(`sp-remaining-${i}`, salaryMoney(c.remaining));
+    setText(`sp-auto-deduct-${i}`, salaryMoney(c.deduct));
+    setText(`sp-leave-credit-auto-${i}`, salaryMoney(c.calculatedLeaveCredit));
+
+    // ম্যানুয়াল সংশোধন বন্ধ থাকলে অটো অঙ্ক বসানো
+    const amountEl = document.getElementById(`sp-leave-credit-${i}`);
+
+    if (amountEl && !c.leaveCreditManual) {
+        amountEl.value = Number(c.calculatedLeaveCredit || 0).toFixed(2);
+    }
+
+    // বাকি টাকার রং
+    const remEl = document.getElementById(`sp-remaining-${i}`);
+
+    if (remEl) {
+        remEl.className =
+            `text-xs font-bold ${
+                c.remaining > 0
+                    ? 'text-red-600'
+                    : 'text-emerald-700'
+            }`;
+    }
+
+    // সব শিক্ষকের মোট হিসাব
+    const totalDue = st.rows.reduce(
+        (sum, row) => sum + salaryNumber(row.totalDue),
+        0
+    );
+
+    const totalPaid = st.rows.reduce(
+        (sum, row) => sum + salaryNumber(row.paid),
+        0
+    );
+
+    const totalRemaining = Math.max(0, totalDue - totalPaid);
+
+    setText('salary-total-due', salaryMoney(totalDue));
+    setText('salary-total-paid', salaryMoney(totalPaid));
+    setText('salary-total-remaining', salaryMoney(totalRemaining));
 };
+
 
 // ─── রেন্ডার (মোবাইল কার্ড + ডেস্কটপ টেবিল) ───
 window.renderTeacherPayrollRows = function () {
@@ -93735,7 +93907,7 @@ function renderMobileCards(filtered) {
                                 class="w-full border border-slate-300 rounded p-1.5 text-xs text-right focus:ring-1 focus:ring-emerald-500 outline-none">
                         </div>
                         <div>
-                            <label class="text-[9px] font-bold text-slate-600 block truncate">অন্যান্য</label>
+                            <label class="text-[9px] font-bold text-slate-600 block truncate">দায়িত্বভাতা</label>
                             <input id="sp-other-${i}" type="number" min="0" inputmode="decimal"
                                 value="${r.other}"
                                 class="w-full border border-slate-300 rounded p-1.5 text-xs text-right focus:ring-1 focus:ring-emerald-500 outline-none">
@@ -93762,26 +93934,103 @@ function renderMobileCards(filtered) {
                         </div>
                     </div>
 
-                    <!-- হাজিরা + ছুটি + ছুটির অধিকার — এক ব্লকে ৩ কলাম -->
-                    <div class="bg-amber-50 border border-amber-200 rounded-md p-1.5">
-                        <div class="grid grid-cols-3 gap-1.5 items-end">
-                            <div class="text-[10px] leading-tight">
+                    <!-- হাজিরা ও ছুটির অধিকার ভাতা -->
+                    <div class="bg-amber-50 border border-amber-200 rounded-md p-2">
+                        <div class="grid grid-cols-2 gap-2 text-[10px] mb-2">
+                            <div>
                                 <p class="text-red-700">অনুপস্থিত</p>
                                 <b class="text-slate-800">${r.absentDays} দিন</b>
                             </div>
-                            <div class="text-[10px] leading-tight">
+                            <div>
                                 <p class="text-blue-700">ছুটি</p>
                                 <b class="text-slate-800">${r.annualLeaveTaken} দিন</b>
                             </div>
-                            <div>
-                                <label class="text-[9px] font-bold text-slate-600 block">ছুটির অধিকার</label>
-                                <input id="sp-leave-${i}" type="number" min="0" inputmode="decimal"
-                                    value="${r.leaveEntitlement}"
-                                    class="w-full border border-slate-300 rounded p-1 text-xs text-right mt-0.5">
-                            </div>
                         </div>
-                        ${r.leaveCredit > 0
-                            ? `<p class="text-[9px] text-emerald-700 mt-1">অব্যবহৃত: ${salaryMoney(r.leaveCredit)}</p>` : ''}
+
+                        <div class="border-t border-amber-200 pt-2">
+
+                            <label class="flex items-center gap-2 text-xs font-bold text-emerald-800">
+                                <input
+                                    id="sp-leave-credit-toggle-${i}"
+                                    type="checkbox"
+                                    ${r.leaveCreditEnabled ? 'checked' : ''}
+                                    onchange="salaryLiveUpdate(${i})"
+                                >
+                                ছুটির অধিকার ভাতা যোগ করুন
+                            </label>
+
+                            <p class="text-[10px] text-slate-600 mt-2">
+                                অটো হিসাব:
+                                <b id="sp-leave-credit-auto-${i}">
+                                    ${salaryMoney(r.calculatedLeaveCredit)}
+                                </b>
+                            </p>
+
+                            <label class="flex items-center gap-2 text-[10px] font-bold text-blue-700 mt-2">
+                                <input
+                                    id="sp-leave-credit-manual-${i}"
+                                    type="checkbox"
+                                    ${r.leaveCreditManual ? 'checked' : ''}
+                                    onchange="
+                                        const a = document.getElementById('sp-leave-credit-${i}');
+                                        const toggle = document.getElementById('sp-leave-credit-toggle-${i}');
+                                        const calc = window.salaryCalcRow(${i});
+
+                                        if (this.checked) {
+                                            // অটো হিসাবের অঙ্ক ইনপুটে বসিয়ে সংশোধনের সুযোগ দেওয়া
+                                            if (a) {
+                                                a.value = Number(calc?.calculatedLeaveCredit || 0).toFixed(2);
+                                                a.readOnly = false;
+                                            }
+
+                                            // সংশোধন চালু করলে ভাতাটি মোট বেতনে যোগ হবে
+                                            if (toggle) toggle.checked = true;
+
+                                        } else {
+                                            // সংশোধন বন্ধ হলে আবার অটো হিসাব ব্যবহার হবে
+                                            if (a) {
+                                                a.value = Number(calc?.calculatedLeaveCredit || 0).toFixed(2);
+                                                a.readOnly = true;
+                                            }
+                                        }
+
+                                        salaryLiveUpdate(${i});
+                                    "
+                                >
+                                অটো হিসাব সংশোধন করুন
+                            </label>
+
+                            <input
+                                id="sp-leave-credit-${i}"
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                inputmode="decimal"
+                                placeholder="ভাতার পরিমাণ"
+                                value="${Number(r.leaveCreditAmount || 0).toFixed(2)}"
+                                ${r.leaveCreditManual ? '' : 'readonly'}
+                                class="w-full border border-amber-300 rounded p-1.5 text-xs mt-2 disabled:bg-slate-100"
+                                oninput="salaryLiveUpdate(${i})"
+                            >
+
+                            <button
+                                type="button"
+                                onclick="
+                                    const m=document.getElementById('sp-leave-credit-manual-${i}');
+                                    const a=document.getElementById('sp-leave-credit-${i}');
+                                    if(m) m.checked=false;
+                                    if(a) a.readOnly=true;
+                                    salaryLiveUpdate(${i});
+                                "
+                                class="text-[10px] text-blue-700 underline mt-2"
+                            >
+                                অটো হিসাব ফিরিয়ে আনুন
+                            </button>
+
+                            <p class="text-[9px] text-slate-500 mt-1">
+                                যেকোনো মাসে ভাতা যোগ ও সংশোধন করা যাবে।
+                            </p>
+                        </div>
                     </div>
 
                     <!-- কর্তন — চেকবক্স + ইনপুট পাশাপাশি -->
@@ -93847,8 +94096,6 @@ function renderDesktopTable(filtered) {
             <td class="p-2 min-w-[150px]">
                 <b class="text-sm">${salaryEsc(r.teacherName)}</b>
                 <p class="text-[10px] text-slate-500">${salaryEsc(r.department)} · ${salaryEsc(r.position)}</p>
-                ${r.recruitmentBenefits
-                    ? `<p class="text-[10px] text-indigo-600 mt-1">সুবিধা: ${salaryEsc(r.recruitmentBenefits)}</p>` : ''}
             </td>
             <td class="p-2 min-w-[115px]">
                 <label class="text-[10px] text-slate-500">মূল বেতন</label>
@@ -93864,7 +94111,7 @@ function renderDesktopTable(filtered) {
                 <label class="text-[10px] text-slate-500 block mt-2">পরীক্ষা</label>
                 <input id="sp-exam-${i}" type="number" min="0" inputmode="decimal" value="${r.exam}"
                     class="w-full border rounded p-1.5 text-xs mt-1">
-                <label class="text-[10px] text-slate-500 block mt-2">অন্যান্য</label>
+                <label class="text-[10px] text-slate-500 block mt-2">দায়িত্বভাতা</label>
                 <input id="sp-other-${i}" type="number" min="0" inputmode="decimal" value="${r.other}"
                     class="w-full border rounded p-1.5 text-xs mt-1">
             </td>
@@ -93885,9 +94132,71 @@ function renderDesktopTable(filtered) {
             <td class="p-2 min-w-[120px]">
                 <p class="text-[10px] text-slate-500">অনুপস্থিত: ${r.absentDays} দিন</p>
                 <p class="text-[10px] text-slate-500">ছুটি: ${r.annualLeaveTaken} দিন</p>
-                <label class="text-[10px] text-slate-500 block mt-2">ছুটির অধিকার</label>
-                <input id="sp-leave-${i}" type="number" min="0" value="${r.leaveEntitlement}"
-                    class="w-full border rounded p-1.5 text-xs mt-1">
+
+                <div class="mt-2 p-2 bg-amber-50 border border-amber-200 rounded">
+
+                    <label class="flex items-center gap-1 text-[11px] font-bold text-emerald-800">
+                        <input
+                            id="sp-leave-credit-toggle-${i}"
+                            type="checkbox"
+                            ${r.leaveCreditEnabled ? 'checked' : ''}
+                            onchange="salaryLiveUpdate(${i})"
+                        >
+                        ছুটির অধিকার ভাতা যোগ করুন
+                    </label>
+
+                    <p class="text-[10px] text-slate-600 mt-2">
+                        অটো হিসাব:
+                        <b id="sp-leave-credit-auto-${i}">
+                            ${salaryMoney(r.calculatedLeaveCredit)}
+                        </b>
+                    </p>
+
+                    <label class="flex items-center gap-1 text-[10px] font-bold text-blue-700 mt-2">
+                        <input
+                            id="sp-leave-credit-manual-${i}"
+                            type="checkbox"
+                            ${r.leaveCreditManual ? 'checked' : ''}
+                            onchange="
+                                const a=document.getElementById('sp-leave-credit-${i}');
+                                if(a) {
+                                    a.readOnly=!this.checked;
+                                    if(!this.checked) {
+                                        a.value=Number(window.salaryCalcRow(${i}).calculatedLeaveCredit || 0).toFixed(2);
+                                    }
+                                }
+                                salaryLiveUpdate(${i});
+                            "
+                        >
+                        অটো হিসাব সংশোধন করুন
+                    </label>
+
+                    <input
+                        id="sp-leave-credit-${i}"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="ভাতার পরিমাণ"
+                        value="${Number(r.leaveCreditAmount || 0).toFixed(2)}"
+                        ${r.leaveCreditManual ? '' : 'readonly'}
+                        class="w-full border rounded p-1.5 text-xs mt-2 disabled:bg-slate-100"
+                        oninput="salaryLiveUpdate(${i})"
+                    >
+
+                    <button
+                        type="button"
+                        onclick="
+                            const m=document.getElementById('sp-leave-credit-manual-${i}');
+                            const a=document.getElementById('sp-leave-credit-${i}');
+                            if(m) m.checked=false;
+                            if(a) a.readOnly=true;
+                            salaryLiveUpdate(${i});
+                        "
+                        class="text-[10px] text-blue-700 underline mt-2"
+                    >
+                        অটো হিসাব ফিরিয়ে আনুন
+                    </button>
+                </div>
                 <label class="text-[10px] text-red-600 block mt-2">
                     <input id="sp-manual-deduct-${i}" type="checkbox" ${r.deductionManual ? 'checked' : ''}
                         onchange="
@@ -93942,7 +94251,7 @@ function renderDesktopTable(filtered) {
         </div>
         <p class="text-[10px] text-slate-500 mt-3">
             * অনুপস্থিতি শিক্ষক হাজিরা থেকে স্বয়ংক্রিয়। * ছুটির দিনে কর্তন নেই।
-            * ডিসেম্বরে অব্যবহৃত ছুটির অর্থ যোগ হবে।
+            * ছুটির অধিকার ভাতা অ্যাডমিন যেকোনো মাসে যোগ ও সংশোধন করতে পারবেন।
         </p>`;
 }
 
@@ -93973,7 +94282,14 @@ window.saveTeacherPayrollRow = async function (index, quiet = false) {
             yearId: st.financialYear?.id || '',
             yearName: st.financialYear?.name || '',
             baseSalary: c.base,
-            foodAllowance: c.food, examHonorarium: c.exam, otherAllowance: c.other,
+            foodAllowance: c.food,
+            examHonorarium: c.exam,
+
+            // নতুন দায়িত্বভাতা
+            dutyAllowance: c.other,
+
+            // পুরোনো হিসাবের সঙ্গে সামঞ্জস্য রাখার জন্য
+            otherAllowance: c.other,
             bonus1Factor: c.b1f, bonus2Factor: c.b2f,
             bonus1Amount: c.base * c.b1f, bonus2Amount: c.base * c.b2f,
             absentDays: r.absentDays, annualLeaveTaken: r.annualLeaveTaken,
@@ -93981,7 +94297,12 @@ window.saveTeacherPayrollRow = async function (index, quiet = false) {
             unusedLeave: Math.max(0, c.leaveEnt - r.annualLeaveTaken),
             autoDeduction: r.autoDeduction,
             deductionAmount: c.deduct, deductionManual: c.manual,
-            leaveCredit: c.leaveCredit, totalDue: c.total,
+            leaveCreditEnabled: c.leaveCreditEnabled,
+            leaveCreditManual: c.leaveCreditManual,
+            leaveCreditAmount: c.leaveCreditAmount,
+            calculatedLeaveCredit: c.calculatedLeaveCredit,
+            leaveCredit: c.leaveCredit,
+            totalDue: c.total,
             updatedAt: serverTimestamp(),
             updatedBy: window.currentUser?.uid || ''
         };
@@ -94006,7 +94327,12 @@ window.saveTeacherPayrollRow = async function (index, quiet = false) {
             leaveEntitlement: c.leaveEnt,
             bonus1Factor: c.b1f, bonus2Factor: c.b2f,
             bonus1: c.base * c.b1f, bonus2: c.base * c.b2f,
-            leaveCredit: c.leaveCredit, totalDue: c.total,
+            leaveCreditEnabled: c.leaveCreditEnabled,
+            leaveCreditManual: c.leaveCreditManual,
+            leaveCreditAmount: c.leaveCreditAmount,
+            calculatedLeaveCredit: c.calculatedLeaveCredit,
+            leaveCredit: c.leaveCredit,
+            totalDue: c.total,
             remaining: Math.max(0, c.total - r.paid)
         });
 
