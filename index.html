@@ -72809,13 +72809,16 @@ window.renderAccountingMainMenu = function() {
                 { page:'expense',      label:' ব্যয়',                 icon:'fa-arrow-up',            color:'rose' },
                 { page:'monthly',      label:' মাসিক রিপোর্ট',       icon:'fa-calendar',            color:'teal' },
                 { page:'annual',       label:' বার্ষিক রিপোর্ট',     icon:'fa-chart-line',          color:'amber' },
-                { page:'donor',        label:' দাতা তালিকা',         icon:'fa-hand-holding-heart',  color:'pink' }
+                { page:'donor',        label:' দাতা তালিকা',         icon:'fa-hand-holding-heart',  color:'pink' },
+                { page:'more',         label:' আরও',                  icon:'fa-ellipsis',            color:'slate' }
             ].map(b => `
-                <button onclick="${b.page === 'studentdues'
-                                    ? "openStudentDuesPage('')"
-                                    : b.page === 'boarding'
-                                        ? "openBoardingManagement()"
-                                        : "openAcctPageNew('" + b.page + "')"}" 
+                <button onclick="${b.page === 'more'
+                                    ? "openAcctMorePage()"
+                                    : b.page === 'studentdues'
+                                        ? "openStudentDuesPage('')"
+                                        : b.page === 'boarding'
+                                            ? "openBoardingManagement()"
+                                            : "openAcctPageNew('" + b.page + "')"}" 
                         class="group bg-white border border-slate-200 rounded-2xl p-5 md:p-7 shadow-md hover:shadow-xl transition-all transform hover:-translate-y-1 flex flex-col items-center justify-center gap-3 min-h-[140px] md:min-h-[170px]">
                     <!-- ★★★ এখানে আইকনের রঙ ও রাউন্ডেড বক্স যোগ করা হয়েছে ★★★ -->
                     <i class="fa-solid ${b.icon} text-white bg-${b.color}-500 rounded-xl w-12 h-12 flex items-center justify-center text-3xl md:text-4xl group-hover:scale-110 transition-transform"></i>
@@ -72824,35 +72827,6 @@ window.renderAccountingMainMenu = function() {
             `).join('')}
         </div>
 
-        <div class="mt-6 flex flex-wrap justify-center gap-2">
-            <button onclick="openAcctDashboardNew()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition flex items-center gap-2">
-                <i class="fa-solid fa-gauge-high"></i> আর্থিক ড্যাশবোর্ড
-            </button>
-            <button onclick="openAcctAccountsNew()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition flex items-center gap-2">
-                <i class="fa-solid fa-building-columns"></i> ক্যাশ ও ব্যাংক
-            </button>
-            <button onclick="openAcctYearManagerNew()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition flex items-center gap-2">
-                <i class="fa-solid fa-calendar-cog"></i> অর্থবছর
-            </button>
-            <button onclick="openAcctBalanceReport()" class="px-4 py-2 bg-cyan-100 hover:bg-cyan-200 text-cyan-700 text-xs font-bold rounded-lg transition flex items-center gap-2">
-                <i class="fa-solid fa-scale-balanced"></i> ব্যালেন্স
-            </button>
-            <button onclick="openAcctCashbook()" class="px-4 py-2 bg-amber-100 hover:bg-amber-200 text-amber-700 text-xs font-bold rounded-lg transition flex items-center gap-2">
-                <i class="fa-solid fa-book"></i> ক্যাশ বুক
-            </button>
-            <button onclick="openAcctTransfers()" class="px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 text-xs font-bold rounded-lg transition flex items-center gap-2">
-                <i class="fa-solid fa-right-left"></i> ট্রান্সফার
-            </button>
-            <button onclick="openAcctFundReport()" class="px-4 py-2 bg-pink-100 hover:bg-pink-200 text-pink-700 text-xs font-bold rounded-lg transition flex items-center gap-2">
-                <i class="fa-solid fa-hand-holding-heart"></i> ফান্ড
-            </button>
-            <button onclick="openAcctDues()" class="px-4 py-2 bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold rounded-lg transition flex items-center gap-2">
-                <i class="fa-solid fa-triangle-exclamation"></i> বকেয়া
-            </button>
-            <button onclick="openAcctAuditLog()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition flex items-center gap-2">
-                <i class="fa-solid fa-clipboard-list"></i> অডিট
-            </button>
-        </div>
     `;
 
     // স্ট্যাটাসবারের হিসাব লোড
@@ -72860,6 +72834,97 @@ window.renderAccountingMainMenu = function() {
         window.loadAccountingMainStatusBar();
     }
 };
+
+// ═══════════════════════════════════════════════════════════════
+// হিসাব বিভাগের আরও মেনু — আলাদা সাব-পেজ
+// ═══════════════════════════════════════════════════════════════
+window.openAcctMorePage = function() {
+
+    const mainMenu = document.getElementById('acct-main-menu');
+    const content = document.getElementById('acct-content');
+    const backBtn = document.getElementById('acct-back-btn');
+
+    if (mainMenu) mainMenu.classList.add('hidden');
+    if (content) content.classList.remove('hidden');
+
+    if (backBtn) {
+        backBtn.classList.remove('hidden');
+        backBtn.classList.add('flex');
+    }
+
+    window._acctNew.subPage = 'more';
+
+    content.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-md p-4 md:p-6">
+
+            <div class="flex items-center justify-center gap-2 mb-6">
+                <i class="fa-solid fa-ellipsis text-slate-600 text-xl"></i>
+                <h2 class="text-lg md:text-xl font-bold text-slate-800">
+                    হিসাব বিভাগের আরও মেনু
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+
+                <button onclick="openAcctDashboardNew()"
+                    class="p-4 bg-slate-50 hover:bg-slate-100 border rounded-xl flex flex-col items-center gap-2">
+                    <i class="fa-solid fa-gauge-high text-2xl text-slate-600"></i>
+                    <span class="text-xs md:text-sm font-bold">আর্থিক ড্যাশবোর্ড</span>
+                </button>
+
+                <button onclick="openAcctAccountsNew()"
+                    class="p-4 bg-slate-50 hover:bg-slate-100 border rounded-xl flex flex-col items-center gap-2">
+                    <i class="fa-solid fa-building-columns text-2xl text-slate-600"></i>
+                    <span class="text-xs md:text-sm font-bold">ক্যাশ ও ব্যাংক</span>
+                </button>
+
+                <button onclick="openAcctYearManagerNew()"
+                    class="p-4 bg-slate-50 hover:bg-slate-100 border rounded-xl flex flex-col items-center gap-2">
+                    <i class="fa-solid fa-calendar-days text-2xl text-slate-600"></i>
+                    <span class="text-xs md:text-sm font-bold">অর্থবছর</span>
+                </button>
+
+                <button onclick="openAcctBalanceReport()"
+                    class="p-4 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 rounded-xl flex flex-col items-center gap-2">
+                    <i class="fa-solid fa-scale-balanced text-2xl text-cyan-600"></i>
+                    <span class="text-xs md:text-sm font-bold">ব্যালেন্স</span>
+                </button>
+
+                <button onclick="openAcctCashbook()"
+                    class="p-4 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl flex flex-col items-center gap-2">
+                    <i class="fa-solid fa-book text-2xl text-amber-600"></i>
+                    <span class="text-xs md:text-sm font-bold">ক্যাশ বুক</span>
+                </button>
+
+                <button onclick="openAcctTransfers()"
+                    class="p-4 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl flex flex-col items-center gap-2">
+                    <i class="fa-solid fa-right-left text-2xl text-blue-600"></i>
+                    <span class="text-xs md:text-sm font-bold">ট্রান্সফার</span>
+                </button>
+
+                <button onclick="openAcctFundReport()"
+                    class="p-4 bg-pink-50 hover:bg-pink-100 border border-pink-200 rounded-xl flex flex-col items-center gap-2">
+                    <i class="fa-solid fa-hand-holding-heart text-2xl text-pink-600"></i>
+                    <span class="text-xs md:text-sm font-bold">ফান্ড</span>
+                </button>
+
+                <button onclick="openAcctDues()"
+                    class="p-4 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl flex flex-col items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-2xl text-red-600"></i>
+                    <span class="text-xs md:text-sm font-bold">বকেয়া</span>
+                </button>
+
+                <button onclick="openAcctAuditLog()"
+                    class="p-4 bg-slate-50 hover:bg-slate-100 border rounded-xl flex flex-col items-center gap-2">
+                    <i class="fa-solid fa-clipboard-list text-2xl text-slate-600"></i>
+                    <span class="text-xs md:text-sm font-bold">অডিট</span>
+                </button>
+
+            </div>
+        </div>
+    `;
+};
+
 // ═══════════════════════════════════════════════════════════
 // ★ হিসাব স্ট্যাটাসবার ক্যাশ — ৬০ সেকেন্ড
 // ═══════════════════════════════════════════════════════════
@@ -81655,82 +81720,242 @@ async function updateHomeStatusBar() {
                         return { startDate, endDate };
                     };
 
-                    // চলমান ইভেন্ট খুঁজি (যার শেষ তারিখ আজ বা আজকের পরে)
-                    let runningEvents = [];
+
+                    // ===== ইভেন্ট বাছাই: চলমান থাকলে তার সময়সীমা, না থাকলে নিকটতম ইভেন্ট =====
+                    const activeEvents = [];
+                    const futureEvents = [];
+
                     events.forEach(e => {
                         const { startDate, endDate } = parseEventDates(e);
-                        if (startDate && endDate) {
-                            // চলমান = শেষ তারিখ আজকের সমান বা বড়
-                            if (endDate >= today) {
-                                runningEvents.push({ ...e, _startDate: startDate, _endDate: endDate });
-                            }
+
+                        if (!startDate || !endDate) return;
+                        if (endDate < today) return;
+
+                        const item = {
+                            ...e,
+                            _startDate: new Date(startDate),
+                            _endDate: new Date(endDate)
+                        };
+
+                        if (item._startDate <= today && item._endDate >= today) {
+                            activeEvents.push(item);
+                        } else if (item._startDate > today) {
+                            futureEvents.push(item);
                         }
                     });
 
-                    // সবচেয়ে কাছের (বা চলমান) ইভেন্ট বের করি
-                    runningEvents.sort((a, b) => a._endDate - b._endDate);
+                    // তারিখ অনুযায়ী সাজানো
+                    activeEvents.sort((a, b) => a._startDate - b._startDate);
+                    futureEvents.sort((a, b) => a._startDate - b._startDate);
 
                     const elNotice = document.getElementById('stat-live-notice');
-                    const elCountdown = document.getElementById('stat-live-countdown'); // নতুন টাইমার স্প্যান
+                    const elCountdown = document.getElementById('stat-live-countdown');
 
-                    // পুরনো টাইমার বন্ধ করি (যদি থাকে)
-                    if (window._liveNoticeTimer) clearInterval(window._liveNoticeTimer);
+                    const elTeacherNotice = document.getElementById('tp-live-event-notice');
+                    const elTeacherCountdown = document.getElementById('tp-live-event-countdown');
 
-                    if (runningEvents.length > 0) {
-                        const activeEv = runningEvents[0]; // সবচেয়ে কাছেরটি
-                        if (elNotice) elNotice.textContent = activeEv.title;
-                        const elTeacherNotice = document.getElementById('tp-live-event-notice');
-                        if (elTeacherNotice) elTeacherNotice.textContent = activeEv.title;
-                        const elTeacherCountdown = document.getElementById('tp-live-event-countdown');
-                        
-                        const updateCountdown = () => {
-                            if (!elCountdown) return;
-                            
-                            const now = new Date();
-                            const target = new Date(activeEv._startDate);
-                            target.setHours(0, 0, 0, 0);
-                            
-                            const diff = target - now;
-                            
-                            if (diff <= 0) {
-                                elCountdown.innerHTML = `<span class="text-red-600 font-bold">শেষ</span>`;
-                                if (elTeacherCountdown) {
-                                    elTeacherCountdown.innerHTML = '<span class="text-red-600 font-bold">শেষ</span>';
-                                }
-                                if (window._liveNoticeTimer) clearInterval(window._liveNoticeTimer);
-                                return;
-                            }
-                            
-                            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-                            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                            const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-                            const secs = Math.floor((diff % (1000 * 60)) / 1000);
-                            
-                            // ★★★ ফরম্যাট: ৬দিন ১৭ঘ. ৩০মি. ২০সে. ★★★
-                            let timeStr = '';
-                            if (days > 0) timeStr += `${toBanglaNumber(days)}দিন `;
-                            if (hours > 0 || days > 0) timeStr += `${toBanglaNumber(hours)}ঘ. `;
-                            timeStr += `${toBanglaNumber(mins)}মি. `;
-                            timeStr += `${toBanglaNumber(secs)}সে.`;
-                            
-                            elCountdown.innerHTML = `(বাকি: ${timeStr})`; 
-                            if (elTeacherCountdown) {
-                                elTeacherCountdown.innerHTML = `(বাকি: ${timeStr})`;
-                            }
-                        };
+                    // আগের টাইমার বন্ধ
+                    if (window._liveNoticeTimer) {
+                        clearInterval(window._liveNoticeTimer);
+                        window._liveNoticeTimer = null;
+                    }
 
-                        // টাইমার চালু করি
-                        updateCountdown();
-                        window._liveNoticeTimer = setInterval(updateCountdown, 1000);
+                    if (window._liveNoticeRotateTimer) {
+                        clearInterval(window._liveNoticeRotateTimer);
+                        window._liveNoticeRotateTimer = null;
+                    }
 
-                    } else {
-                        if (elNotice) elNotice.textContent = 'বর্তমানে কোনো চলমান ইভেন্ট নেই';
-                        const elTeacherNotice = document.getElementById('tp-live-event-notice');
+                    let selectedEvents = [];
+                    let rotateInterval = 6000;
+
+                    // ===== চলমান ইভেন্ট থাকলে =====
+                    if (activeEvents.length > 0) {
+
+                        // সব চলমান ইভেন্টের মধ্যে যার শেষ তারিখ সবচেয়ে পরে
+                        // সেটিকে ভিত্তি ধরে পরবর্তী ৭ দিনের ইভেন্ট নেওয়া হবে
+                        const latestActiveEnd = new Date(
+                            Math.max(...activeEvents.map(e => e._endDate.getTime()))
+                        );
+
+                        latestActiveEnd.setHours(0, 0, 0, 0);
+                        latestActiveEnd.setDate(latestActiveEnd.getDate() + 7);
+
+                        // চলমান ইভেন্ট + চলমান সময়ের মধ্যে এবং
+                        // শেষ হওয়ার পরবর্তী ৭ দিনের মধ্যে শুরু হওয়া ইভেন্ট
+                        selectedEvents = [
+                            ...activeEvents,
+                            ...futureEvents.filter(e =>
+                                e._startDate <= latestActiveEnd
+                            )
+                        ];
+
+                        rotateInterval = 5000;
+
+                    // ===== চলমান ইভেন্ট না থাকলে =====
+                    } else if (futureEvents.length > 0) {
+
+                        // সবচেয়ে নিকটতম ইভেন্ট
+                        const nearestStart = new Date(futureEvents[0]._startDate);
+                        nearestStart.setHours(0, 0, 0, 0);
+
+                        // নিকটতম ইভেন্টের দিন থেকে পরবর্তী ৭ দিনের ইভেন্ট
+                        const sevenDaysLater = new Date(nearestStart);
+                        sevenDaysLater.setDate(sevenDaysLater.getDate() + 7);
+
+                        selectedEvents = futureEvents.filter(e =>
+                            e._startDate <= sevenDaysLater
+                        );
+
+                        rotateInterval = 6000;
+                    }
+
+                    // ===== ইভেন্ট না থাকলে =====
+                    if (selectedEvents.length === 0) {
+
+                        if (elNotice) {
+                            elNotice.textContent = 'বর্তমানে কোনো চলমান বা আসন্ন ইভেন্ট নেই';
+                        }
+
                         if (elTeacherNotice) {
                             elTeacherNotice.textContent = 'বর্তমানে কোনো চলমান বা আসন্ন ইভেন্ট নেই';
                         }
+
                         if (elCountdown) elCountdown.innerHTML = '';
+                        if (elTeacherCountdown) elTeacherCountdown.innerHTML = '';
+
+                    } else {
+
+                        let currentEventIndex = 0;
+
+                        // বাংলা সময় তৈরি
+                        const makeRemainingTime = (milliseconds) => {
+                            const diff = Math.max(0, milliseconds);
+
+                            const days = Math.floor(diff / 86400000);
+                            const hours = Math.floor((diff % 86400000) / 3600000);
+                            const mins = Math.floor((diff % 3600000) / 60000);
+                            const secs = Math.floor((diff % 60000) / 1000);
+
+                            let result = '';
+
+                            if (days > 0) result += `${toBanglaNumber(days)} দিন `;
+                            if (hours > 0 || days > 0) result += `${toBanglaNumber(hours)} ঘ. `;
+
+                            result += `${toBanglaNumber(mins)} মি. `;
+                            result += `${toBanglaNumber(secs)} সে.`;
+
+                            return result;
+                        };
+
+                        // বর্তমান ইভেন্টের কাউন্টডাউন
+                        const updateCurrentEventCountdown = () => {
+
+                            const ev = selectedEvents[currentEventIndex];
+                            if (!ev) return;
+
+                            const now = new Date();
+
+                            const start = new Date(ev._startDate);
+                            start.setHours(0, 0, 0, 0);
+
+                            const end = new Date(ev._endDate);
+                            end.setHours(0, 0, 0, 0);
+
+                            const isRunning = start <= today && end >= today;
+
+                            let message = '';
+
+                            if (isRunning) {
+
+                                // আজ কততম দিন
+                                const todayStart = new Date(now);
+                                todayStart.setHours(0, 0, 0, 0);
+
+                                const elapsedDays = Math.floor(
+                                    (todayStart - start) / 86400000
+                                ) + 1;
+
+                                // শেষ দিনের পরের দিন রাত ১২টা পর্যন্ত সময়
+                                const endTarget = new Date(end);
+                                endTarget.setDate(endTarget.getDate() + 1);
+
+                                const remaining = makeRemainingTime(endTarget - now);
+
+                                message =
+                                    `ইভেন্ট চলমান, আজ ${toBanglaNumber(elapsedDays)}তম দিন, শেষ হতে বাকি ${remaining}`;
+
+                            } else {
+
+                                // ভবিষ্যতের ইভেন্ট
+                                const remaining = makeRemainingTime(start - now);
+
+                                message = `শুরু হতে বাকি ${remaining}`;
+                            }
+
+                            if (elCountdown) {
+                                elCountdown.textContent = `(${message})`;
+                            }
+
+                            if (elTeacherCountdown) {
+                                elTeacherCountdown.textContent = `(${message})`;
+                            }
+                        };
+
+                        // কোন ইভেন্ট দেখানো হবে
+                        const renderCurrentEvent = () => {
+
+                            const ev = selectedEvents[currentEventIndex];
+                            if (!ev) return;
+
+                            if (elNotice) {
+                                elNotice.textContent = ev.title || 'ইভেন্ট';
+                            }
+
+                            if (elTeacherNotice) {
+                                elTeacherNotice.textContent = ev.title || 'ইভেন্ট';
+                            }
+
+                            updateCurrentEventCountdown();
+                        };
+
+                        // প্রথম ইভেন্ট দেখাই
+                        renderCurrentEvent();
+
+                        // প্রতি সেকেন্ডে কাউন্টডাউন আপডেট
+                        let lastDateKey = new Date().toDateString();
+
+                        window._liveNoticeTimer = setInterval(() => {
+
+                            // নতুন দিন শুরু হলে ইভেন্টের তালিকা আবার হিসাব
+                            const currentDateKey = new Date().toDateString();
+
+                            if (currentDateKey !== lastDateKey) {
+                                lastDateKey = currentDateKey;
+                                updateHomeStatusBar();
+                                return;
+                            }
+
+                            updateCurrentEventCountdown();
+
+                        }, 1000);
+
+                        // একাধিক ইভেন্ট থাকলে নির্ধারিত সময় পরপর পরিবর্তন
+                        if (selectedEvents.length > 1) {
+
+                            window._liveNoticeRotateTimer = setInterval(() => {
+
+                                currentEventIndex++;
+
+                                if (currentEventIndex >= selectedEvents.length) {
+                                    currentEventIndex = 0;
+                                }
+
+                                renderCurrentEvent();
+
+                            }, rotateInterval);
+                        }
                     }
+
                 }
             } catch (e) {
                 console.warn('notice load:', e);
@@ -91922,16 +92147,22 @@ window.selectInvigilationRoutine = function(encodedId) {
             return;
         }
 
-        // শিক্ষক পোর্টাল
+        // শিক্ষক পোর্টাল: প্রতিবার লগইনের পর সরাসরি হোম/ড্যাশবোর্ড
         if (teacherPortal) {
             restoreFinished = true;
             restorePending = false;
 
-            const page = saved.teacher || 'dashboard';
+            // আগের সাব-পেইজের নাম মুছে ড্যাশবোর্ডকে ডিফল্ট রাখি
+            saved.teacher = 'dashboard';
 
-            setTimeout(() => {
-                window.switchTpTab(page);
-            }, 300);
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+            } catch (e) {
+                console.warn('Teacher dashboard state save error:', e);
+            }
+
+            // showTeacherPortal() ইতিমধ্যেই ড্যাশবোর্ড দেখিয়ে রেখেছে।
+            // তাই এখানে switchTpTab() কল করার প্রয়োজন নেই।
 
             return;
         }
